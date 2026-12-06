@@ -197,7 +197,8 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
   text-overflow: ellipsis;
 }
 .c.editable { cursor: text; }
-.c-saleType.editable { cursor: pointer; }
+.c-saleType.editable,
+.c-team.editable { cursor: pointer; }
 
 .c-num {
   justify-content: flex-end;

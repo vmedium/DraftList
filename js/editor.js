@@ -62,6 +62,17 @@
       addOpt(input, '', 'Regular (no type)');
       types.forEach(function (t) { addOpt(input, t, t); });
       input.value = data.saleType;
+    } else if (field === 'team') {
+      // Dropdown of the teams not yet taken by another spot (plus this row's
+      // current team, so it can be kept or swapped).
+      input = document.createElement('select');
+      var st = DL.store.state, used = {};
+      st.rows.forEach(function (r, i) { if (r.team && i !== row) used[r.team.toLowerCase()] = 1; });
+      var free = st.teams.filter(function (t) { return !used[t.toLowerCase()]; });
+      if (data.team && free.indexOf(data.team) < 0) free.unshift(data.team);
+      addOpt(input, '', free.length ? '— Pick a team (' + (free.length - (data.team ? 1 : 0)) + ' left) —' : '— No teams left —');
+      free.forEach(function (t) { addOpt(input, t, t); });
+      input.value = data.team || '';
     } else {
       input = document.createElement('input');
       input.type = 'text';
@@ -73,10 +84,6 @@
       } else {
         input.value = data[field] || '';
         input.maxLength = 60;
-      }
-      if (field === 'team') {
-        DL.buildDatalist(row);
-        input.setAttribute('list', 'team-options');
       }
     }
     input.className = 'cell-input';
@@ -91,7 +98,7 @@
 
     input.addEventListener('keydown', onKey);
     input.addEventListener('blur', onBlur);
-    if (field === 'saleType') {
+    if (input.tagName === 'SELECT') {
       input.addEventListener('change', onSelectChange);
       // Only a mouse/picker choice commits + advances on 'change'. Keyboard
       // type-ahead / arrows on a closed select also fire 'change', so those
@@ -101,8 +108,8 @@
     }
 
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-    if (field !== 'saleType') input.select();
-    if (field === 'saleType' && opts.openPicker && typeof input.showPicker === 'function') {
+    if (input.tagName !== 'SELECT') input.select();
+    if (input.tagName === 'SELECT' && opts.openPicker && typeof input.showPicker === 'function') {
       try { input.showPicker(); } catch (e) { /* needs user activation; the dropdown still works */ }
     }
     return true;
@@ -172,7 +179,7 @@
 
   function onKey(e) {
     e.stopPropagation(); // keep global shortcuts out of the way while typing
-    var isSelect = cur && cur.field === 'saleType';
+    var isSelect = cur && cur.input.tagName === 'SELECT';
     if (isSelect && e.key !== 'Enter' && e.key !== 'Tab') cur.picked = false;
     switch (e.key) {
       case 'Enter':
@@ -204,7 +211,11 @@
 
   function onSelectChange(e) {
     // Picking a sale type commits and moves on to the next cell (usually price).
-    if (cur && cur.input === e.target && cur.picked) move(1, 'tab');
+    // Picking a team in Assigning goes straight down to the next team cell.
+    if (cur && cur.input === e.target && cur.picked) {
+      var assigning = cur.field === 'team' && DL.store.state.phase === 'assigning';
+      move(1, assigning ? 'enter' : 'tab');
+    }
   }
 
   // Event delegation on the list. mousedown (not click) so we can stop the

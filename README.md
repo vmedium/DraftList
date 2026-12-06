@@ -58,7 +58,7 @@ The team column is hidden or dimmed during Filling (setting). Unsold rows show a
 
 ### 2. Assigning
 
-After sell-out, randomize however you normally do (on stream, wheel, cards), then switch to **Assigning** and type each spot's team into the Team cell. Autocomplete suggests teams from the active list.
+After sell-out, randomize however you normally do (on stream, wheel, cards), then switch to **Assigning** and click each spot's Team cell. It opens a dropdown of the teams that are still left (taken teams are removed, and the header shows how many remain). Picking a team saves it and moves down to the next team cell; from the keyboard, type a letter to jump, then Enter.
 
 **Randomize teams (optional, off by default).** Turn it on in **Settings → Data**. A "Randomize teams" button then appears in **Settings → Session**; it asks for confirmation, shuffles the still-unassigned teams onto rows, and logs the time of the shuffle. Most hosts randomize on camera and type the results in manually, which is why this is off by default.
 
