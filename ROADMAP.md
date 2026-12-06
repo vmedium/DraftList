@@ -28,7 +28,7 @@ Where this goes after the demo. Phases are ordered by value per effort. Each pha
 
 ---
 
-## Phase 2: Local companion server
+## Phase 2: Local companion server (done, as part of the OBS plugin)
 
 A small app on the streaming computer that is the single source of truth.
 
@@ -86,7 +86,7 @@ A small app on the streaming computer that is the single source of truth.
 
 ---
 
-## Phase 3: OBS integration
+## Phase 3: OBS integration (in progress: macOS plugin with source + dock in `obs-plugin/`; Windows build and signing still to do)
 
 Steps, cheapest first.
 

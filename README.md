@@ -185,16 +185,21 @@ If the saved list in `localStorage` ever can't be read, the page starts with an 
 
 ---
 
-## Adding to OBS (brief)
+## Using it in OBS
 
-1. **Sources → + → Browser**.
-2. URL: your GitHub Pages URL, or tick **Local file** and pick `index.html`.
-3. Width **1080**, Height **1920**.
-4. In settings, set Preview background to **transparent** so only the box shows over your scene.
+**Recommended: the Draft List OBS plugin** (macOS, in [`obs-plugin/`](obs-plugin/README.md)). After installing it:
 
-**Important: OBS has its own storage.** The OBS Browser Source is a separate embedded browser with its own `localStorage`. Data you type in Chrome **will not show up** in OBS. For v1:
+1. In a scene, **+ → Draft List** adds the overlay (1080 × 1920, transparent, display only).
+2. **Docks → Draft List** opens the editor inside OBS. Type there; the overlay updates right away.
+3. The list is saved by the plugin, so it survives restarts.
 
-- Enter data in the OBS source itself: right-click the source → **Interact**, then click and type in the list there; or
-- Set it up in Chrome, **Export JSON**, then open Interact in OBS and **Import JSON**.
+**Without the plugin** (any OS): add a **Browser** source with your GitHub Pages URL plus `?view=overlay`, at 1080 × 1920. Note that OBS's browser keeps its own storage, so data typed in Chrome won't show there; type into the source with right-click → **Interact** (open it without `?view=overlay` to get the editor).
 
-The roadmap's Phase 2 (local companion server) removes this limitation. See [ROADMAP.md](ROADMAP.md).
+### Views
+
+| URL | What it shows |
+| --- | --- |
+| `index.html` or `?view=control` | The editor (list + gear/settings) |
+| `?view=overlay` | On-stream view: list only, transparent, not clickable, never saves |
+
+When the page is served by the plugin (or `tools/devserver.py`), every view shares one list through the local server. On GitHub Pages or from a file, each browser keeps its own list in localStorage.

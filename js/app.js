@@ -133,6 +133,7 @@
   /* ---------- cross-tab sync (another tab of the same origin edited data) ---------- */
 
   function onStorage(e) {
+    if (DL.sync && DL.sync.mode === 'server') return; // server mode syncs over /api/events
     if (e.key !== DL.KEYS.settings && e.key !== DL.KEYS.state) return;
     if (e.key === DL.KEYS.settings) DL.loadSettings();
     else DL.loadState(); // also clears the undo stack (stale entries would revert the other tab's edits)
@@ -147,12 +148,26 @@
     // Optional URL override for the preview background, e.g. ?bg=transparent
     var m = /[?&]bg=(checker|dark|light|transparent)\b/.exec(window.location.search);
     if (m) DL.runtimeBg = m[1];
+    if (DL.view === 'overlay') {
+      // On-stream view: transparent, display only, no editor chrome.
+      DL.runtimeBg = 'transparent';
+      body.classList.add('view-overlay');
+    }
 
-    DL.loadAll();
+    DL.startData().then(boot);
+  }
+
+  function boot() {
     DL.settingsUI.build();
+    DL.booted = true;
     DL.applyStyles();
     DL.render();
     DL.settingsUI.sync();
+    window.addEventListener('resize', DL.layoutViewport);
+    window.addEventListener('storage', onStorage);
+    // Re-run a render that was deferred while a cell was being edited.
+    document.addEventListener('focusout', function () { setTimeout(DL.flushRender, 0); });
+    if (DL.readOnly) return;
 
     document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
     document.getElementById('hdr').addEventListener('mousedown', DL.editor.onHeaderMouseDown);
@@ -161,10 +176,6 @@
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousemove', wake, { passive: true });
     document.addEventListener('mousedown', wake, { passive: true });
-    window.addEventListener('resize', DL.layoutViewport);
-    window.addEventListener('storage', onStorage);
-    // Re-run a render that was deferred while a cell was being edited.
-    document.addEventListener('focusout', function () { setTimeout(DL.flushRender, 0); });
 
     // No wake() here: editor chrome (gear, guides) appears only after real
     // mouse/keyboard activity, so reloading the browser layer shows nothing extra.

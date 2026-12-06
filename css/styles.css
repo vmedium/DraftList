@@ -503,3 +503,13 @@ html.theme-dark #panel {
 }
 .keys dt { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 11.5px; white-space: nowrap; }
 .keys dd { margin: 0; color: var(--p-muted); }
+
+/* ---------- ?view=overlay: on-stream, display only ---------- */
+body.view-overlay #gear,
+body.view-overlay #panel,
+body.view-overlay #toast,
+body.view-overlay #guides { display: none !important; }
+body.view-overlay #stage { box-shadow: none !important; }
+body.view-overlay #stage,
+body.view-overlay #stage * { pointer-events: none; cursor: default; }
+body.view-overlay #break-name.empty::before { content: none; }

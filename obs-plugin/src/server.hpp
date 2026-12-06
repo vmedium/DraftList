@@ -1,0 +1,29 @@
+/*
+ * Draft List local server.
+ *
+ * Serves the web UI (bundled in the plugin's data/web folder) and one shared
+ * document over HTTP on 127.0.0.1, so the OBS source (overlay view) and the
+ * OBS dock (control view) always show the same list.
+ *
+ * API (keep in sync with tools/devserver.py and js/sync.js):
+ *   GET  /api/state   -> {"app":"draftlist","rev":N,"clientId":..,"settings":..,"state":..}
+ *   PUT  /api/state   <- {"clientId":..,"settings":..,"state":..}  -> {"ok":true,"rev":N}
+ *   GET  /api/events  -> text/event-stream, full document per change
+ */
+#pragma once
+
+#include <string>
+
+namespace draftlist {
+
+// Start serving; returns false if no port could be bound. Safe to call once.
+bool server_start(const std::string &web_dir, const std::string &state_file);
+void server_stop();
+
+// Port actually bound (0 if not running).
+int server_port();
+
+// e.g. "http://127.0.0.1:4777/?view=overlay"
+std::string server_url(const char *view);
+
+} // namespace draftlist

@@ -398,6 +398,14 @@
   };
 
   DL.loadAll = function () { DL.loadSettings(); DL.loadState(); };
+
+  // Replace settings + state wholesale (used by sync.js for the server copy).
+  DL.replaceAll = function (settingsObj, stateObj) {
+    undoStack.length = 0;
+    DL.store.settings = DL.sanitizeSettings(settingsObj);
+    var st = stateObj ? DL.sanitizeState(stateObj) : null;
+    DL.store.state = st || DL.defaultState(DL.presetTeams('nfl'), 'nfl');
+  };
   DL.saveSettings = function () { return writeJSON(DL.KEYS.settings, DL.store.settings); };
   DL.saveState = function () { return writeJSON(DL.KEYS.state, DL.store.state); };
 

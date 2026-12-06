@@ -1,0 +1,90 @@
+#include "dock.hpp"
+#include "server.hpp"
+
+#include <obs-module.h>
+#include <obs-frontend-api.h>
+#include <plugin-support.h>
+
+#include "vendor/browser-panel.hpp"
+
+#include <QDesktopServices>
+#include <QLabel>
+#include <QPushButton>
+#include <QTimer>
+#include <QUrl>
+#include <QVBoxLayout>
+#include <QWidget>
+
+namespace draftlist {
+
+namespace {
+
+QCef *g_cef = nullptr;
+
+void open_in_browser(void *)
+{
+	QDesktopServices::openUrl(QUrl(QString::fromStdString(server_url("control"))));
+}
+
+// Shown in the dock when OBS's browser panel is unavailable.
+void add_fallback(QVBoxLayout *layout, const char *why)
+{
+	auto *label = new QLabel(QString::fromUtf8(why));
+	label->setWordWrap(true);
+	auto *btn = new QPushButton(QString::fromUtf8(obs_module_text("DraftList.OpenInBrowser")));
+	QObject::connect(btn, &QPushButton::clicked, [] { open_in_browser(nullptr); });
+	layout->addWidget(label);
+	layout->addWidget(btn);
+	layout->addStretch(1);
+}
+
+// CEF starts asynchronously; poll (without blocking the UI thread) until it is
+// ready, then put the browser into the dock's container.
+void attach_browser_when_ready(QWidget *container, QVBoxLayout *layout, int tries)
+{
+	if (!g_cef->initialized()) {
+		if (tries > 600) { // ~60 s
+			add_fallback(layout, obs_module_text("DraftList.BrowserFailed"));
+			return;
+		}
+		QTimer::singleShot(100, container, [=] { attach_browser_when_ready(container, layout, tries + 1); });
+		return;
+	}
+	QCefWidget *browser = g_cef->create_widget(container, server_url("control"));
+	if (!browser) {
+		add_fallback(layout, obs_module_text("DraftList.BrowserFailed"));
+		return;
+	}
+	layout->addWidget(browser);
+}
+
+} // namespace
+
+void create_dock()
+{
+	// Container exists right away so OBS can restore the dock's saved
+	// position/visibility; the browser is inserted once CEF is ready.
+	auto *container = new QWidget();
+	container->setMinimumSize(280, 300);
+	auto *layout = new QVBoxLayout(container);
+	layout->setContentsMargins(0, 0, 0, 0);
+
+	if (!obs_frontend_add_dock_by_id("draftlist_dock", obs_module_text("DraftList.Dock"), container)) {
+		obs_log(LOG_WARNING, "could not add dock");
+		delete container;
+	} else if (server_port() == 0) {
+		add_fallback(layout, obs_module_text("DraftList.ServerFailed"));
+	} else {
+		g_cef = obs_browser_init_panel();
+		if (!g_cef) {
+			add_fallback(layout, obs_module_text("DraftList.NoBrowser"));
+		} else {
+			g_cef->init_browser();
+			attach_browser_when_ready(container, layout, 0);
+		}
+	}
+
+	obs_frontend_add_tools_menu_item(obs_module_text("DraftList.ToolsOpen"), open_in_browser, nullptr);
+}
+
+} // namespace draftlist

@@ -1,2 +1,8 @@
 .DS_Store
 .claude/
+tools/.devstate.json*
+obs-plugin/build_*/
+obs-plugin/.deps/
+obs-plugin/data/web/
+obs-plugin/release/
+*.pkg
