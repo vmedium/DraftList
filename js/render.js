@@ -123,7 +123,7 @@
   function columnSpec(s, st, teamVis) {
     var cols = [];
     var n = st.rows.length;
-    if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.62 + 0.5).toFixed(2) + 'em', label: '#' });
+    if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.6 + 0.05).toFixed(2) + 'em', label: '#' });
     // Buyer and team share the flexible space; when teams are showing they
     // get the bigger share (team names are longer than most handles).
     cols.push({ key: 'buyer', w: teamVis ? 'minmax(0, 1fr)' : 'minmax(0, 1.35fr)', label: 'Buyer' });

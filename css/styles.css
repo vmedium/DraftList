@@ -137,7 +137,6 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
   white-space: nowrap;
   overflow: hidden;
 }
-.colhead .h-num,
 .colhead .h-price,
 .colhead .h-time { text-align: right; }
 
@@ -201,7 +200,7 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
 .c-team.editable { cursor: pointer; }
 
 .c-num {
-  justify-content: flex-end;
+  justify-content: flex-start;
   color: var(--muted);
   font-weight: 500;
 }
