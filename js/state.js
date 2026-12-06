@@ -15,7 +15,12 @@
     state: 'draftlist.state.v1'
   };
 
-  DL.DEFAULT_SALE_TYPES = ['Auction', 'Spin 2 Pick 1', 'Stasher Pass', 'Buy It Now'];
+  // Special sale formats only. A plain sale (auction / buy it now) has no type
+// and shows no chip.
+  DL.DEFAULT_SALE_TYPES = ['Spin 2 Pick 1', 'Stasher Pass'];
+  // Old v1 defaults that are no longer types; stripped from saved data on load.
+  DL.LEGACY_PLAIN_TYPES = ['auction', 'buy it now'];
+  function isLegacyPlain(t) { return DL.LEGACY_PLAIN_TYPES.indexOf(String(t || '').toLowerCase()) >= 0; }
 
   // Theme palettes. Text is deliberately not pure black/white.
   DL.THEMES = {
@@ -61,7 +66,7 @@
       blur: 0,
       shadow: false,
       // Theme
-      theme: 'light',
+      theme: 'dark',
       textColor: '',
       secondaryColor: '',
       accentColor: '',
@@ -90,13 +95,14 @@
       emptyLabel: '—',
       showTimes: false,
       // Rows
+      sortBy: 'price', // price (highest first) | time (first sold first)
       zebra: true,
       separators: false,
       highlightRecent: true,
       highlightSeconds: 8,
       // Data
       saleTypes: DL.DEFAULT_SALE_TYPES.slice(),
-      defaultSaleType: 'Auction',
+      defaultSaleType: '', // '' = plain sale, no type
       randomizeEnabled: false,
       // Preview
       previewBg: 'checker' // checker | dark | light | transparent
@@ -231,6 +237,7 @@
     return {
       version: 1,
       phase: 'filling',
+      breakName: '', // e.g. "Break #465 4X Hobby", shown after the title
       presetKey: presetKey || 'nfl',
       teams: teams.slice(),
       rows: teams.map(DL.newRow),
@@ -244,11 +251,12 @@
   // First-load demo data so the overlay looks alive.
   DL.seedState = function () {
     var st = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
+    st.breakName = 'Break #465 4X Hobby';
     var seed = [
-      ['cardking_mike', 85, 'Auction'],
+      ['cardking_mike', 85, ''],
       ['breakqueen22', 62, 'Spin 2 Pick 1'],
-      ['tj.hobby', 120, 'Buy It Now'],
-      ['slabhunter', 48, 'Auction'],
+      ['tj.hobby', 120, ''],
+      ['slabhunter', 48, ''],
       ['rookie.rips', 55, 'Stasher Pass']
     ];
     var base = Date.now() - seed.length * 95 * 1000;
@@ -259,7 +267,7 @@
       r.soldAt = t; r.updatedAt = t;
       st.log.push({ t: t, row: i + 1, field: 'buyer', from: '', to: s[0] });
       st.log.push({ t: t, row: i + 1, field: 'price', from: null, to: s[1] });
-      st.log.push({ t: t, row: i + 1, field: 'saleType', from: '', to: s[2] });
+      if (s[2]) st.log.push({ t: t, row: i + 1, field: 'saleType', from: '', to: s[2] });
     });
     // Highlight the newest seeded sale on first load.
     st.lastActivity = { row: seed.length - 1, t: DL.nowISO() };
@@ -285,6 +293,14 @@
         d[k] = v;
       }
     });
+    // Migration: "Auction" / "Buy It Now" used to be types; now a plain sale has no type.
+    if (!obj.settingsV2) {
+      d.saleTypes = d.saleTypes.filter(function (t) { return !isLegacyPlain(t); });
+      if (!d.saleTypes.length) d.saleTypes = DL.DEFAULT_SALE_TYPES.slice();
+      if (isLegacyPlain(d.defaultSaleType)) d.defaultSaleType = '';
+    }
+    if (d.sortBy !== 'time') d.sortBy = 'price';
+    d.settingsV2 = true;
     return d;
   };
 
@@ -297,6 +313,7 @@
     if (!r || typeof r !== 'object') return row;
     row.buyer = cleanText(r.buyer, 60);
     row.saleType = cleanText(r.saleType, 40);
+    if (isLegacyPlain(row.saleType)) row.saleType = ''; // migration, see DEFAULT_SALE_TYPES
     row.team = cleanText(r.team, 60);
     row.price = typeof r.price === 'number' && isFinite(r.price) && r.price >= 0 ? r.price : null;
     row.soldAt = isoOrNull(r.soldAt);
@@ -314,6 +331,7 @@
     var rows = Array.isArray(o.rows) ? o.rows : [];
     st.rows = teams.map(function (_, i) { return sanitizeRow(rows[i]); });
     st.phase = o.phase === 'assigning' ? 'assigning' : 'filling';
+    st.breakName = cleanText(o.breakName, 80);
     st.log = Array.isArray(o.log) ? o.log.filter(function (e) { return e && typeof e === 'object' && typeof e.t === 'string'; }) : [];
     st.shuffles = Array.isArray(o.shuffles) ? o.shuffles.filter(function (e) { return e && typeof e.t === 'string'; }) : [];
     if (o.lastActivity && typeof o.lastActivity.row === 'number' && isoOrNull(o.lastActivity.t)) {
@@ -398,6 +416,39 @@
       if (r.price != null) revenue += r.price;
     });
     return { total: rows.length, sold: sold, assigned: assigned, open: rows.length - sold, revenue: Math.round(revenue * 100) / 100 };
+  };
+
+  /*
+   * Display order (array of row indexes). Sold rows first, sorted by the
+   * "sortBy" setting; open spots follow in their original order.
+   *  - price: highest first; same price -> sold earlier first; no price yet last.
+   *  - time:  soldAt ascending (entry order).
+   * The # column shows the position in this order.
+   */
+  DL.displayOrder = function () {
+    var rows = DL.store.state.rows, by = DL.store.settings.sortBy;
+    var sold = [], open = [];
+    rows.forEach(function (r, i) { (DL.hasSale(r) ? sold : open).push(i); });
+    function ts(i) { var t = Date.parse(rows[i].soldAt); return isNaN(t) ? Infinity : t; }
+    sold.sort(function (a, b) {
+      if (by !== 'time') {
+        var pa = rows[a].price, pb = rows[b].price;
+        if (pa == null && pb != null) return 1;
+        if (pb == null && pa != null) return -1;
+        if (pa !== pb) return pb - pa;
+      }
+      return (ts(a) - ts(b)) || (a - b);
+    });
+    return sold.concat(open);
+  };
+
+  DL.setBreakName = function (raw) {
+    var st = DL.store.state, to = cleanText(raw, 80);
+    if (st.breakName === to) return false;
+    logEvent({ t: DL.nowISO(), row: null, field: 'breakName', from: st.breakName, to: to });
+    st.breakName = to;
+    DL.saveState();
+    return true;
   };
 
   /* ---------- mutations ---------- */
@@ -599,6 +650,66 @@
     return n;
   };
 
+  /* ---------- test data (Settings -> Testing) ---------- */
+
+  var FAKE_A = ['card', 'slab', 'rip', 'break', 'hobby', 'rookie', 'chase', 'pack', 'wax', 'gem', 'mint', 'auto', 'patch', 'refractor', 'box'];
+  var FAKE_B = ['king', 'queen', 'hunter', 'daddy', 'fiend', 'lord', 'nerd', 'collector', 'guy', 'gal', 'master', 'chaser', 'boss'];
+
+  function fakeHandle() {
+    var a = FAKE_A[Math.floor(Math.random() * FAKE_A.length)];
+    var b = FAKE_B[Math.floor(Math.random() * FAKE_B.length)];
+    var sep = ['', '_', '.', ''][Math.floor(Math.random() * 4)];
+    return a + sep + b + (Math.random() < 0.6 ? Math.floor(Math.random() * 99 + 1) : '');
+  }
+
+  function fakeSaleType() {
+    var types = DL.store.settings.saleTypes;
+    return types.length && Math.random() < 0.2 ? types[Math.floor(Math.random() * types.length)] : '';
+  }
+
+  // Fill one open row with a random sale. `t` = soldAt (ISO), default now.
+  function fakeInto(i, t) {
+    var st = DL.store.state, r = st.rows[i];
+    t = t || DL.nowISO();
+    r.buyer = fakeHandle();
+    r.price = Math.round(20 + Math.random() * 130);
+    r.saleType = fakeSaleType();
+    r.soldAt = t; r.updatedAt = t;
+    logEvent({ t: t, row: i + 1, field: 'buyer', from: '', to: r.buyer, source: 'test' });
+    logEvent({ t: t, row: i + 1, field: 'price', from: null, to: r.price, source: 'test' });
+    if (r.saleType) logEvent({ t: t, row: i + 1, field: 'saleType', from: '', to: r.saleType, source: 'test' });
+  }
+
+  function openRows() {
+    var out = [];
+    DL.store.state.rows.forEach(function (r, i) { if (!DL.hasSale(r)) out.push(i); });
+    return out;
+  }
+
+  // Add one random sale to the next open spot. Returns false when sold out.
+  DL.addFakeSale = function () {
+    var open = openRows();
+    if (!open.length) return false;
+    fakeInto(open[0]);
+    DL.store.state.lastActivity = { row: open[0], t: DL.nowISO() };
+    undoStack.length = 0;
+    DL.saveState();
+    return true;
+  };
+
+  // Fill every open spot; sale times are spaced ~45s apart ending now so the
+  // "entry time" sort has something to show. Returns how many were added.
+  DL.autoFill = function () {
+    var open = openRows(), now = Date.now();
+    open.forEach(function (i, k) {
+      fakeInto(i, new Date(now - (open.length - 1 - k) * 45000).toISOString());
+    });
+    DL.store.state.lastActivity = null;
+    undoStack.length = 0;
+    DL.saveState();
+    return open.length;
+  };
+
   /* ---------- import / export ---------- */
 
   function csvCell(v) {
@@ -610,10 +721,12 @@
   }
 
   DL.toCSV = function () {
-    var head = ['spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
+    var head = ['pick', 'spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
     var lines = [head.join(',')];
-    DL.store.state.rows.forEach(function (r, i) {
-      lines.push([i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
+    var rows = DL.store.state.rows;
+    DL.displayOrder().forEach(function (i, pos) {
+      var r = rows[i];
+      lines.push([pos + 1, i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
         csvCell(r.team), r.soldAt || '', r.updatedAt || '', r.teamAssignedAt || ''].join(','));
     });
     return lines.join('\r\n') + '\r\n';

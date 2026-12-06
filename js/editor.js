@@ -59,7 +59,7 @@
       input = document.createElement('select');
       var types = DL.store.settings.saleTypes.slice();
       if (data.saleType && types.indexOf(data.saleType) < 0) types.unshift(data.saleType);
-      addOpt(input, '', '—');
+      addOpt(input, '', 'Regular (no type)');
       types.forEach(function (t) { addOpt(input, t, t); });
       input.value = data.saleType;
     } else {
@@ -133,23 +133,39 @@
   }
 
   // Find the next cell from `from` in direction `dir` (+1/-1) for a nav mode.
+  // Walks rows in on-screen (sorted) order, computed after the commit, so a
+  // row that just moved because of its new price is handled correctly.
   function findNext(from, dir, mode) {
-    var fields = navFields(), n = DL.store.state.rows.length;
+    var fields = navFields(), order = DL.displayOrder(), n = order.length;
     var allow = mode === 'enter' ? enterFields() : mode === 'vertical' ? [from.field] : fields;
-    var fi = fields.indexOf(from.field);
-    if (fi < 0) return null;
-    var idx = from.row * fields.length + fi, total = n * fields.length;
+    var fi = fields.indexOf(from.field), pos = order.indexOf(from.row);
+    if (fi < 0 || pos < 0) return null;
+    var idx = pos * fields.length + fi, total = n * fields.length;
     for (idx += dir; idx >= 0 && idx < total; idx += dir) {
       var f = fields[idx % fields.length];
-      if (allow.indexOf(f) >= 0) return { row: Math.floor(idx / fields.length), field: f };
+      if (allow.indexOf(f) >= 0) return { row: order[Math.floor(idx / fields.length)], field: f };
     }
     return null;
+  }
+
+  function firstOpenRow() {
+    var rows = DL.store.state.rows, order = DL.displayOrder();
+    for (var k = 0; k < order.length; k++) if (!DL.hasSale(rows[order[k]])) return order[k];
+    return -1;
   }
 
   function move(dir, mode) {
     if (!cur) return;
     var from = { row: cur.row, field: cur.field };
+    var filling = DL.store.state.phase !== 'assigning' || !DL.teamColumnVisible();
+    var lastEnterField = enterFields().slice(-1)[0];
     commit();
+    // Filling + Enter on the last field of a sale (price): the row may have
+    // jumped to its sorted spot, so go to the next open spot instead.
+    if (mode === 'enter' && dir > 0 && filling && from.field === lastEnterField) {
+      var open = firstOpenRow();
+      if (open >= 0) { begin(open, 'buyer'); return; }
+    }
     var next = findNext(from, dir, mode);
     if (next) begin(next.row, next.field);
   }
@@ -207,21 +223,83 @@
 
   // Start editing at the next open spot (keyboard: Enter or E).
   function startAtNextOpen() {
-    var st = DL.store.state;
+    var st = DL.store.state, order = DL.displayOrder();
     var assigning = st.phase === 'assigning' && DL.teamColumnVisible();
     var field = assigning ? 'team' : 'buyer';
-    for (var i = 0; i < st.rows.length; i++) {
-      var r = st.rows[i];
-      if (assigning ? !r.team : !DL.hasSale(r)) return begin(i, field);
+    for (var k = 0; k < order.length; k++) {
+      var r = st.rows[order[k]];
+      if (assigning ? !r.team : !DL.hasSale(r)) return begin(order[k], field);
     }
-    return begin(0, field);
+    return begin(order[0], field);
+  }
+
+  /* ---------- header: title and break name, edited in place ---------- */
+
+  var hdr = null; // { field, span, input }
+
+  function beginHeader(span) {
+    if (cur) commit();
+    if (hdr) return;
+    var field = span.getAttribute('data-hfield');
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'hdr-input';
+    input.spellcheck = false;
+    input.maxLength = field === 'title' ? 60 : 80;
+    input.value = field === 'title' ? DL.store.settings.title : (DL.store.state.breakName || '');
+    input.placeholder = field === 'title' ? 'Title' : 'Break #465 4X Hobby';
+    input.setAttribute('aria-label', field === 'title' ? 'Title' : 'Break name');
+    span.textContent = '';
+    span.classList.remove('empty');
+    span.classList.add('editing');
+    document.getElementById('title-sep').classList.remove('empty');
+    span.appendChild(input);
+    hdr = { field: field, span: span, input: input };
+    document.body.classList.add('is-editing');
+    input.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); endHeader(true); }
+      else if (e.key === 'Escape') { e.preventDefault(); endHeader(false); }
+    });
+    input.addEventListener('blur', function () { endHeader(true); });
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    input.select();
+  }
+
+  function endHeader(save) {
+    if (!hdr) return;
+    var h = hdr;
+    hdr = null;
+    h.span.classList.remove('editing');
+    if (save) {
+      if (h.field === 'title') {
+        DL.store.settings.title = h.input.value.replace(/\s+/g, ' ').trim() || 'Draft Order';
+        DL.saveSettings();
+      } else {
+        DL.setBreakName(h.input.value);
+      }
+    }
+    document.body.classList.remove('is-editing');
+    DL.render();
+    if (DL.settingsUI) DL.settingsUI.sync();
+  }
+
+  function onHeaderMouseDown(e) {
+    if (e.button !== 0) return;
+    var span = e.target.closest ? e.target.closest('.hdr-edit') : null;
+    if (!span || (hdr && hdr.span === span)) return;
+    e.preventDefault();
+    if (hdr) endHeader(true);
+    // render() rebuilt nothing in the header, so the span is still live.
+    beginHeader(span);
   }
 
   DL.editor = {
     begin: begin,
     commit: commit,
     cancel: cancel,
-    isEditing: function () { return !!cur; },
+    isEditing: function () { return !!cur || !!hdr; },
+    onHeaderMouseDown: onHeaderMouseDown,
     startAtNextOpen: startAtNextOpen,
     onListMouseDown: onListMouseDown
   };

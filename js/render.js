@@ -143,8 +143,8 @@
     return cols;
   }
 
-  function rowTitle(r, i) {
-    return 'Spot ' + (i + 1) +
+  function rowTitle(r, i, pos) {
+    return 'Pick ' + (pos + 1) + ' (entry slot ' + (i + 1) + ')' +
       '\nSold: ' + (DL.fmtDateTime(r.soldAt) || '—') +
       '\nUpdated: ' + (DL.fmtDateTime(r.updatedAt) || '—') +
       '\nTeam assigned: ' + (DL.fmtDateTime(r.teamAssignedAt) || '—');
@@ -158,12 +158,12 @@
     return c;
   }
 
-  function buildRow(r, i, cols, ctx) {
+  function buildRow(r, i, pos, cols, ctx) {
     var s = ctx.s;
     var row = el('div', 'row ' + (DL.hasSale(r) ? 'sold' : 'open'));
     row.setAttribute('data-row', String(i));
     row.setAttribute('role', 'listitem');
-    row.title = rowTitle(r, i);
+    row.title = rowTitle(r, i, pos);
     if (ctx.recent && ctx.recent.row === i) {
       row.classList.add('recent');
       // Negative delay keeps the fade continuous across re-renders.
@@ -174,7 +174,7 @@
       switch (col.key) {
         case 'num':
           cell = el('div', 'c c-num');
-          textSpan(cell, String(i + 1));
+          textSpan(cell, String(pos + 1));
           break;
         case 'buyer':
           cell = editable('buyer');
@@ -185,7 +185,7 @@
           cell = editable('saleType');
           if (r.saleType) {
             var chip = el('span', 'chip', r.saleType);
-            if (r.saleType === s.defaultSaleType) chip.classList.add('default');
+            if (s.defaultSaleType && r.saleType === s.defaultSaleType) chip.classList.add('default');
             cell.appendChild(chip);
           } else {
             cell.classList.add('empty');
@@ -257,6 +257,10 @@
     // Header
     $('hdr').hidden = !s.showHeader;
     $('title').textContent = s.title;
+    var bn = st.breakName || '';
+    $('break-name').textContent = bn;
+    $('break-name').classList.toggle('empty', !bn);
+    $('title-sep').classList.toggle('empty', !bn);
     var prog = $('progress');
     prog.hidden = !s.showProgress;
     prog.textContent = assigning
@@ -278,7 +282,7 @@
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
     var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st) };
     var frag = document.createDocumentFragment();
-    st.rows.forEach(function (r, i) { frag.appendChild(buildRow(r, i, cols, ctx)); });
+    DL.displayOrder().forEach(function (i, pos) { frag.appendChild(buildRow(st.rows[i], i, pos, cols, ctx)); });
     var list = $('list');
     list.textContent = '';
     list.appendChild(frag);

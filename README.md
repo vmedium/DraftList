@@ -1,6 +1,8 @@
 # Draft List overlay
 
-A minimal, vertical (1080 x 1920) "draft order" list for live-stream card breaks on Whatnot. Each row is one spot in the break: spot number, buyer, sale type, price, and (after the randomize) the team that spot got.
+A minimal, vertical (1080 x 1920) "draft order" list for live-stream card breaks on Whatnot. Each row is one spot in the break: pick number, buyer, sale type (only for specials), price, and (after the randomize) the team that spot got.
+
+The header reads like `Draft Order – Break #465 4X Hobby`. Click the title or the break name on the list to edit it in place (also in **Settings → Session**).
 
 - Plain HTML/CSS/JS. No build step, no frameworks, no CDN, no ES modules.
 - Works from disk (`file://`) and on GitHub Pages.
@@ -38,16 +40,18 @@ On first load you'll see a few example sold rows so the layout looks alive. Use 
 
 ## Running a break
 
+**Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch in **Settings → Session** or with the **O** key. The `#` column is the position in the current sort. Unsold spots always sit at the bottom.
+
 The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and (when enabled) **Randomize teams**.
 
 ### 1. Filling
 
-As each spot sells, click the next empty row and enter:
+As each spot sells, press **E** (or click the next empty row) and enter buyer, Enter, price, Enter. After the price, the row moves to its sorted place and the cursor jumps to the next open spot.
 
 | Column | What to type |
 | --- | --- |
 | Buyer | Whatnot handle, e.g. `cardking88` |
-| Sale type | Pick from the list (Auction, Spin 2 Pick 1, Stasher Pass, Buy It Now) |
+| Sale type | Leave it as **Regular** for a normal auction / buy it now (no chip is shown). Pick a special only when it applies: Spin 2 Pick 1, Stasher Pass (editable list) |
 | Price | `45`, `$45`, `45.50`, `45,50`, `1,200` all work. Anything else (letters, minus signs, notes like `45 (2 spots)`) is rejected with a short message and the old value is kept. |
 
 The team column is hidden or dimmed during Filling (setting). Unsold rows show as open slots (`—`). The most recent sale gets a gentle highlight that fades out.
@@ -86,6 +90,7 @@ These work when you're not typing in a cell or settings field (the same list is 
 | **Enter / Shift+Enter** (in a cell) | Save, next / previous logical cell |
 | **Tab / Shift+Tab** (in a cell) | Save, next / previous cell |
 | **P** | Toggle phase (Filling / Assigning) |
+| **O** | Toggle sort: price / entry time |
 | **Ctrl/Cmd + Z** | Undo last edit (in memory only; cleared on reload) |
 | **T** | Toggle the sold-time column |
 | **G** | Toggle safe-area guides |
@@ -108,13 +113,15 @@ Open with the gear button (it fades out when the mouse is idle so it won't show 
 | Canvas | Width / height (default 1080 x 1920) |
 | Safe area | Insets in px (defaults: top 220, right 140, bottom 420, left 40, leaving room for Whatnot's right-edge and bottom UI). "Show safe-area guides" draws a dashed outline in the editor only. |
 | Box | Fill safe area (default) or fixed width/height, alignment, corner radius, padding, stroke color/width, background color + opacity, optional backdrop blur |
-| Theme | Light / Dark. Light: white, light-gray separators, soft near-black text (~#262626). Dark: ~#161616 background, ~#ececec text. Overrides for text, secondary and accent colors |
+| Theme | Dark (default) / Light. Light: white, light-gray separators, soft near-black text (~#262626). Dark: ~#161616 background, ~#ececec text. Overrides for text, secondary and accent colors |
 | Typography | Font family, max and min font size (shrink-to-fit floor), name weight, tabular numerals |
 | Header | Title (default "Draft Order"), show/hide header, show/hide phase/progress counter |
 | Columns | Show/hide #, sale type, price, team; currency symbol |
-| Data | Preset picker, editable team list, sale types list, randomize toggle, Clear list, exports/imports |
+| Session | Phase, sort order, break name, stats, undo, randomize |
+| Data | Preset picker, editable team list, special sale types list, randomize toggle, Clear list, exports/imports |
 | Preview | Editor background: checkerboard / dark / light / transparent (transparent = what a browser layer needs) |
 | Extras | Highlight latest sale, row zebra on/off, footer with total revenue and spots open |
+| Testing | **Add one record** (fake sale in the next open spot), **Auto fill** (fill every open spot with fake sales, ~45s apart), **Reset** (clear the list, with confirm) |
 | Reset | Restore all settings to defaults (your list data is untouched) |
 
 **Sizing rule:** the list always shows every row (one per team) and never scrolls or paginates. Rows divide the box height evenly and font size is derived from row height, clamped between your min and max.
@@ -160,7 +167,7 @@ Timestamps stay off the on-stream view. Hover a row to see them in a tooltip, or
 
 **Settings → Data:**
 
-- **Export CSV:** one line per row, including timestamps. Good for spreadsheets, shipping, payouts.
+- **Export CSV:** one line per row in the current sort order (`pick` = position, `spot` = entry slot), including timestamps. Good for spreadsheets, shipping, payouts.
 - **Export JSON:** full state (rows, settings, event log). Use it as a backup or to move between browsers.
 - **Import JSON:** restore a previous export.
 - **Clear list:** empties all rows after you confirm. Export first if you need the record.

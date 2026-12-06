@@ -113,6 +113,7 @@
         { k: 'previewBg', l: 'Background', t: 'select', o: [['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']] }
       ]
     },
+    { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
     { title: 'Keyboard shortcuts', custom: buildShortcuts }
   ];
 
@@ -232,6 +233,30 @@
     box.appendChild(el('div', 'f-label small', 'Phase (P)'));
     box.appendChild(seg);
 
+    var sortSeg = el('div', 'seg');
+    ses.sortPrice = button('Price (high → low)', null, function () { set('sortBy', 'price'); });
+    ses.sortTime = button('Entry time', null, function () { set('sortBy', 'time'); });
+    sortSeg.appendChild(ses.sortPrice);
+    sortSeg.appendChild(ses.sortTime);
+    box.appendChild(el('div', 'f-label small', 'Sort list by (O)'));
+    box.appendChild(sortSeg);
+
+    var bn = el('div', 'f f-text');
+    var bl = el('label', 'f-label', 'Break name');
+    bl.htmlFor = 'set-breakName';
+    ses.breakName = el('input');
+    ses.breakName.type = 'text';
+    ses.breakName.id = 'set-breakName';
+    ses.breakName.maxLength = 80;
+    ses.breakName.placeholder = 'Break #465 4X Hobby';
+    ses.breakName.addEventListener('change', function () { DL.setBreakName(ses.breakName.value); DL.render(); });
+    bn.appendChild(bl);
+    var bc = el('div', 'f-ctl');
+    bc.appendChild(ses.breakName);
+    bn.appendChild(bc);
+    box.appendChild(bn);
+    box.appendChild(el('div', 'hint', 'You can also click the title or break name on the list to edit it in place.'));
+
     ses.stats = el('div', 'stats');
     box.appendChild(ses.stats);
 
@@ -267,6 +292,9 @@
     if (!ses.stats) return;
     var st = DL.store.state, s = S(), c = DL.counts();
     ses.fill.classList.toggle('on', st.phase === 'filling');
+    ses.sortPrice.classList.toggle('on', s.sortBy !== 'time');
+    ses.sortTime.classList.toggle('on', s.sortBy === 'time');
+    if (document.activeElement !== ses.breakName) ses.breakName.value = st.breakName || '';
     ses.assign.classList.toggle('on', st.phase === 'assigning');
     ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
       ' teams · ' + DL.formatPrice(c.revenue) + ' total';
@@ -335,7 +363,7 @@
     r.appendChild(dat.teamCount);
     box.appendChild(r);
 
-    var sl = el('label', 'f-label block', 'Sale types (one per line)');
+    var sl = el('label', 'f-label block', 'Special sale types (one per line; a regular sale has no type)');
     sl.htmlFor = 'set-saletypes';
     box.appendChild(sl);
     dat.sale = el('textarea');
@@ -419,7 +447,7 @@
     if (document.activeElement !== dat.sale) dat.sale.value = s.saleTypes.join('\n');
     dat.defSale.textContent = '';
     [''].concat(s.saleTypes).forEach(function (t) {
-      var o = el('option', null, t || '(none)');
+      var o = el('option', null, t || 'Regular (no type)');
       o.value = t;
       dat.defSale.appendChild(o);
     });
@@ -477,6 +505,25 @@
     });
   }
 
+  function buildTesting(box) {
+    var row = el('div', 'btn-row');
+    row.appendChild(button('Add one record', null, function () {
+      if (DL.addFakeSale()) { DL.render(); DL.toast('Added a test sale'); } else DL.toast('No open spots left');
+    }));
+    row.appendChild(button('Auto fill', null, function () {
+      var n = DL.autoFill();
+      DL.render();
+      DL.toast(n ? 'Filled ' + n + ' open spots' : 'No open spots left');
+    }));
+    row.appendChild(button('Reset', null, function () {
+      if (!window.confirm('Reset the list? All buyers, prices and teams are cleared (the event log is kept).')) return;
+      DL.clearList();
+      DL.render();
+      DL.toast('List reset');
+    }));
+    box.appendChild(row);
+  }
+
   function buildShortcuts(box) {
     var rows = [
       ['S  or  Ctrl/Cmd + ,', 'Toggle settings'],
@@ -486,6 +533,7 @@
       ['Tab / Shift+Tab', 'Save cell, next / previous cell'],
       ['↑ / ↓', 'Same column, previous / next row (buyer, price)'],
       ['P', 'Toggle phase (Filling / Assigning)'],
+      ['O', 'Toggle sort: price / entry time'],
       ['Ctrl/Cmd + Z', 'Undo last edit'],
       ['T', 'Toggle sold-time column'],
       ['G', 'Toggle safe-area guides'],

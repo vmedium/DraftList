@@ -110,6 +110,12 @@
         DL.render();
         DL.toast(DL.store.state.phase === 'filling' ? 'Phase: Filling' : 'Phase: Assigning teams');
         break;
+      case 'o': case 'O':
+        DL.store.settings.sortBy = DL.store.settings.sortBy === 'time' ? 'price' : 'time';
+        DL.saveSettings();
+        DL.refreshAll();
+        DL.toast(DL.store.settings.sortBy === 'time' ? 'Sorted by entry time' : 'Sorted by price');
+        break;
       case 't': case 'T':
         toggleSetting('showTimes', 'Sold-time column on', 'Sold-time column off');
         break;
@@ -149,6 +155,7 @@
     DL.settingsUI.sync();
 
     document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
+    document.getElementById('hdr').addEventListener('mousedown', DL.editor.onHeaderMouseDown);
     document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
     document.addEventListener('keydown', onKeyDown);
