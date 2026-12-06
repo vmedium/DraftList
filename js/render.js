@@ -124,21 +124,23 @@
     var cols = [];
     var n = st.rows.length;
     if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.62 + 0.5).toFixed(2) + 'em', label: '#' });
-    cols.push({ key: 'buyer', w: 'minmax(0, 1.35fr)', label: 'Buyer' });
+    // Buyer and team share the flexible space; when teams are showing they
+    // get the bigger share (team names are longer than most handles).
+    cols.push({ key: 'buyer', w: teamVis ? 'minmax(0, 1fr)' : 'minmax(0, 1.35fr)', label: 'Buyer' });
     if (s.showSaleType) {
-      // Size the chip column from the longest label (chip text is 0.72em).
-      var maxLen = 4;
-      s.saleTypes.concat(st.rows.map(function (r) { return r.saleType; })).forEach(function (t) {
-        if (t && t.length > maxLen) maxLen = t.length;
-      });
-      cols.push({ key: 'saleType', w: Math.min(11, maxLen * 0.42 + 1.1).toFixed(2) + 'em', label: 'Type' });
+      // Size the chip column from the longest type actually used (chip text
+      // is 0.72em). With no specials sold yet it stays a narrow click target.
+      var maxLen = 0;
+      st.rows.forEach(function (r) { if (r.saleType && r.saleType.length > maxLen) maxLen = r.saleType.length; });
+      var tw = maxLen ? Math.min(11, maxLen * 0.42 + 1.1) : 1.5;
+      cols.push({ key: 'saleType', w: tw.toFixed(2) + 'em', label: maxLen ? 'Type' : '' });
     }
     if (s.showPrice) {
       var maxP = 5;
       st.rows.forEach(function (r) { var f = DL.formatPrice(r.price); if (f.length > maxP) maxP = f.length; });
       cols.push({ key: 'price', w: (maxP * 0.6 + 0.3).toFixed(2) + 'em', label: 'Price' });
     }
-    if (teamVis) cols.push({ key: 'team', w: 'minmax(0, 1fr)', label: 'Team' });
+    if (teamVis) cols.push({ key: 'team', w: 'minmax(0, 1.7fr)', label: 'Team' });
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
   }
