@@ -1,0 +1,228 @@
+/*
+ * editor.js: inline editing directly in the list.
+ *
+ * Click a cell -> it becomes an <input> (or <select> for sale type) with focus.
+ * Enter / Tab / blur commit, Escape reverts. After committing the list is
+ * re-rendered, so no input-box styling lingers on stream.
+ *
+ * Navigation:
+ *  - Tab / Shift+Tab: every editable cell in order.
+ *  - Enter / Shift+Enter: "logical" cells only. Filling: buyer -> price -> next
+ *    row's buyer (sale type is auto-filled with the default). Assigning: team
+ *    column straight down.
+ *  - ArrowUp / ArrowDown in buyer or price: same column, previous/next row.
+ */
+(function () {
+  'use strict';
+
+  var DL = window.DL;
+  var cur = null; // { row, field, cell, input }
+
+  function listEl() { return document.getElementById('list'); }
+
+  function cellEl(row, field) {
+    var r = listEl().querySelector('.row[data-row="' + Number(row) + '"]');
+    return r ? r.querySelector('.c[data-field="' + field + '"]') : null;
+  }
+
+  function navFields() {
+    var s = DL.store.settings, f = ['buyer'];
+    if (s.showSaleType) f.push('saleType');
+    if (s.showPrice) f.push('price');
+    if (DL.teamColumnVisible()) f.push('team');
+    return f;
+  }
+
+  function enterFields() {
+    var s = DL.store.settings;
+    if (DL.store.state.phase === 'assigning' && DL.teamColumnVisible()) return ['team'];
+    return s.showPrice ? ['buyer', 'price'] : ['buyer'];
+  }
+
+  function addOpt(sel, value, label) {
+    var o = document.createElement('option');
+    o.value = value;
+    o.textContent = label;
+    sel.appendChild(o);
+  }
+
+  function begin(row, field, opts) {
+    opts = opts || {};
+    if (cur) commit();
+    var data = DL.store.state.rows[row];
+    if (!data) return false;
+    var cell = cellEl(row, field);
+    if (!cell) return false;
+
+    var input;
+    if (field === 'saleType') {
+      input = document.createElement('select');
+      var types = DL.store.settings.saleTypes.slice();
+      if (data.saleType && types.indexOf(data.saleType) < 0) types.unshift(data.saleType);
+      addOpt(input, '', '—');
+      types.forEach(function (t) { addOpt(input, t, t); });
+      input.value = data.saleType;
+    } else {
+      input = document.createElement('input');
+      input.type = 'text';
+      input.autocomplete = 'off';
+      input.spellcheck = false;
+      if (field === 'price') {
+        input.inputMode = 'decimal';
+        input.value = data.price == null ? '' : String(data.price);
+      } else {
+        input.value = data[field] || '';
+        input.maxLength = 60;
+      }
+      if (field === 'team') {
+        DL.buildDatalist(row);
+        input.setAttribute('list', 'team-options');
+      }
+    }
+    input.className = 'cell-input';
+    input.setAttribute('aria-label', field + ' for spot ' + (row + 1));
+
+    cell.textContent = '';
+    cell.classList.remove('empty');
+    cell.classList.add('editing');
+    cell.appendChild(input);
+    cur = { row: row, field: field, cell: cell, input: input };
+    document.body.classList.add('is-editing');
+
+    input.addEventListener('keydown', onKey);
+    input.addEventListener('blur', onBlur);
+    if (field === 'saleType') {
+      input.addEventListener('change', onSelectChange);
+      // Only a mouse/picker choice commits + advances on 'change'. Keyboard
+      // type-ahead / arrows on a closed select also fire 'change', so those
+      // just change the value; Enter / Tab / blur commit it.
+      cur.picked = !!opts.openPicker;
+      input.addEventListener('pointerdown', function () { if (cur) cur.picked = true; });
+    }
+
+    try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
+    if (field !== 'saleType') input.select();
+    if (field === 'saleType' && opts.openPicker && typeof input.showPicker === 'function') {
+      try { input.showPicker(); } catch (e) { /* needs user activation; the dropdown still works */ }
+    }
+    return true;
+  }
+
+  function finish() {
+    document.body.classList.remove('is-editing');
+    DL.render(); // replaces the input with plain text
+  }
+
+  function commit() {
+    if (!cur) return;
+    var c = cur;
+    cur = null; // clear first so the blur fired by re-rendering is ignored
+    var val = c.input.value;
+    if (c.field === 'price' && typeof DL.parsePrice(val) === 'number' && isNaN(DL.parsePrice(val))) {
+      DL.toast('Price not understood: "' + val.slice(0, 20) + '" (kept old value)');
+    } else {
+      DL.setField(c.row, c.field, val);
+    }
+    finish();
+  }
+
+  function cancel() {
+    if (!cur) return;
+    cur = null;
+    finish();
+  }
+
+  // Find the next cell from `from` in direction `dir` (+1/-1) for a nav mode.
+  function findNext(from, dir, mode) {
+    var fields = navFields(), n = DL.store.state.rows.length;
+    var allow = mode === 'enter' ? enterFields() : mode === 'vertical' ? [from.field] : fields;
+    var fi = fields.indexOf(from.field);
+    if (fi < 0) return null;
+    var idx = from.row * fields.length + fi, total = n * fields.length;
+    for (idx += dir; idx >= 0 && idx < total; idx += dir) {
+      var f = fields[idx % fields.length];
+      if (allow.indexOf(f) >= 0) return { row: Math.floor(idx / fields.length), field: f };
+    }
+    return null;
+  }
+
+  function move(dir, mode) {
+    if (!cur) return;
+    var from = { row: cur.row, field: cur.field };
+    commit();
+    var next = findNext(from, dir, mode);
+    if (next) begin(next.row, next.field);
+  }
+
+  function onKey(e) {
+    e.stopPropagation(); // keep global shortcuts out of the way while typing
+    var isSelect = cur && cur.field === 'saleType';
+    if (isSelect && e.key !== 'Enter' && e.key !== 'Tab') cur.picked = false;
+    switch (e.key) {
+      case 'Enter':
+        e.preventDefault();
+        move(e.shiftKey ? -1 : 1, 'enter');
+        break;
+      case 'Tab':
+        e.preventDefault();
+        move(e.shiftKey ? -1 : 1, 'tab');
+        break;
+      case 'Escape':
+        e.preventDefault();
+        cancel();
+        break;
+      case 'ArrowUp':
+      case 'ArrowDown':
+        // Selects use arrows themselves; team uses them for autocomplete.
+        if (!isSelect && cur && cur.field !== 'team') {
+          e.preventDefault();
+          move(e.key === 'ArrowUp' ? -1 : 1, 'vertical');
+        }
+        break;
+    }
+  }
+
+  function onBlur(e) {
+    if (cur && cur.input === e.target) commit();
+  }
+
+  function onSelectChange(e) {
+    // Picking a sale type commits and moves on to the next cell (usually price).
+    if (cur && cur.input === e.target && cur.picked) move(1, 'tab');
+  }
+
+  // Event delegation on the list. mousedown (not click) so we can stop the
+  // browser from moving focus, commit the current cell ourselves, then open
+  // the clicked one, even though committing re-renders the list.
+  function onListMouseDown(e) {
+    if (e.button !== 0) return;
+    var cell = e.target.closest ? e.target.closest('.c[data-field]') : null;
+    if (!cell) return;
+    if (cur && cur.cell === cell) return; // clicks inside the active editor behave normally
+    var rowEl = cell.closest('.row');
+    if (!rowEl) return;
+    e.preventDefault();
+    begin(Number(rowEl.getAttribute('data-row')), cell.getAttribute('data-field'), { openPicker: true });
+  }
+
+  // Start editing at the next open spot (keyboard: Enter or E).
+  function startAtNextOpen() {
+    var st = DL.store.state;
+    var assigning = st.phase === 'assigning' && DL.teamColumnVisible();
+    var field = assigning ? 'team' : 'buyer';
+    for (var i = 0; i < st.rows.length; i++) {
+      var r = st.rows[i];
+      if (assigning ? !r.team : !DL.hasSale(r)) return begin(i, field);
+    }
+    return begin(0, field);
+  }
+
+  DL.editor = {
+    begin: begin,
+    commit: commit,
+    cancel: cancel,
+    isEditing: function () { return !!cur; },
+    startAtNextOpen: startAtNextOpen,
+    onListMouseDown: onListMouseDown
+  };
+})();

@@ -1,0 +1,666 @@
+/*
+ * state.js: data model, persistence (localStorage), mutations with
+ * timestamps + append-only event log, undo, and import/export helpers.
+ *
+ * Everything hangs off the global `window.DL` namespace (no ES modules),
+ * so the page works when opened straight from disk via file://.
+ */
+(function () {
+  'use strict';
+
+  var DL = (window.DL = window.DL || {});
+
+  DL.KEYS = {
+    settings: 'draftlist.settings.v1',
+    state: 'draftlist.state.v1'
+  };
+
+  DL.DEFAULT_SALE_TYPES = ['Auction', 'Spin 2 Pick 1', 'Stasher Pass', 'Buy It Now'];
+
+  // Theme palettes. Text is deliberately not pure black/white.
+  DL.THEMES = {
+    light: { bg: '#ffffff', text: '#262626', secondary: '#8a8a8a', accent: '#3d6fd9', stroke: '#e3e3e3' },
+    dark: { bg: '#161616', text: '#ececec', secondary: '#8e8e8e', accent: '#7ea3ff', stroke: '#2b2b2b' }
+  };
+
+  var SYS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  DL.FONTS = {
+    system: { label: 'System', stack: SYS },
+    inter: { label: 'Inter (if installed)', stack: 'Inter, "Inter Variable", ' + SYS },
+    helvetica: { label: 'Helvetica / Arial', stack: '"Helvetica Neue", Helvetica, Arial, sans-serif' },
+    rounded: { label: 'Rounded', stack: 'ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", ' + SYS },
+    condensed: { label: 'Condensed', stack: '"Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", ' + SYS },
+    serif: { label: 'Serif', stack: 'Georgia, "Times New Roman", serif' },
+    mono: { label: 'Monospace', stack: 'ui-monospace, "SF Mono", Menlo, Consolas, monospace' },
+    custom: { label: 'Custom (type a name)', stack: SYS }
+  };
+
+  DL.defaultSettings = function () {
+    return {
+      // Canvas
+      canvasW: 1080,
+      canvasH: 1920,
+      // Safe area (Whatnot vertical: UI on the right edge and bottom)
+      safeTop: 220,
+      safeRight: 140,
+      safeBottom: 420,
+      safeLeft: 40,
+      showGuides: true,
+      // Box
+      boxFill: true,
+      boxW: 860,
+      boxH: 1200,
+      boxAlignX: 'center',
+      boxAlignY: 'top',
+      radius: 28,
+      padding: 22,
+      strokeColor: '', // '' = theme default
+      strokeWidth: 1,
+      bgColor: '',
+      bgOpacity: 100,
+      blur: 0,
+      shadow: false,
+      // Theme
+      theme: 'light',
+      textColor: '',
+      secondaryColor: '',
+      accentColor: '',
+      // Typography
+      fontFamily: 'system',
+      customFont: '',
+      maxFont: 40,
+      minFont: 13,
+      nameWeight: 600,
+      tabularNums: true,
+      // Header / footer
+      title: 'Draft Order',
+      showHeader: true,
+      showProgress: true,
+      showColumnLabels: false,
+      footerTotal: false,
+      footerOpen: false,
+      // Columns
+      showNum: true,
+      showSaleType: true,
+      showPrice: true,
+      showTeam: true,
+      teamInFilling: 'hide', // hide | dim | show
+      currency: '$',
+      priceDecimals: 'auto', // auto | 0 | 2
+      emptyLabel: '—',
+      showTimes: false,
+      // Rows
+      zebra: true,
+      separators: false,
+      highlightRecent: true,
+      highlightSeconds: 8,
+      // Data
+      saleTypes: DL.DEFAULT_SALE_TYPES.slice(),
+      defaultSaleType: 'Auction',
+      randomizeEnabled: false,
+      // Preview
+      previewBg: 'checker' // checker | dark | light | transparent
+    };
+  };
+
+  /* ---------- small utilities ---------- */
+
+  DL.el = function (tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text; // always textContent: user strings are never parsed as HTML
+    return e;
+  };
+
+  DL.nowISO = function () { return new Date().toISOString(); };
+  DL.clamp = function (v, lo, hi) { return Math.min(hi, Math.max(lo, v)); };
+
+  DL.validHex = function (c) {
+    return typeof c === 'string' && /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c) ? c : '';
+  };
+
+  DL.hexToRgb = function (hex) {
+    var h = DL.validHex(hex) ? hex.slice(1) : '000000';
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  };
+
+  DL.rgba = function (hex, a) {
+    var c = DL.hexToRgb(hex);
+    return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + (+a).toFixed(3) + ')';
+  };
+
+  DL.fmtTime = function (iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' });
+  };
+
+  DL.fmtDateTime = function (iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleString();
+  };
+
+  function cleanText(raw, max) {
+    return String(raw == null ? '' : raw).replace(/\s+/g, ' ').trim().slice(0, max);
+  }
+
+  /* ---------- price parsing / formatting ---------- */
+
+  // Tolerant parser: "$45", "45.50", "45 $", " 1,200 ", "45,50" (decimal
+  // comma), "1.200,50". Only a currency symbol at the start or end and outer
+  // whitespace are stripped; anything else (letters, inner spaces, minus
+  // signs, notes like "(2 spots)") is rejected instead of guessed at.
+  // Returns a number, null for empty input, or NaN for garbage.
+  DL.parsePrice = function (raw) {
+    if (typeof raw === 'number') return isFinite(raw) && raw >= 0 ? Math.round(raw * 100) / 100 : NaN;
+    var s = String(raw == null ? '' : raw).trim();
+    if (!s) return null;
+    var cur = (DL.store && DL.store.settings && DL.store.settings.currency) || '';
+    if (cur) {
+      if (s.indexOf(cur) === 0) s = s.slice(cur.length);
+      else if (s.slice(-cur.length) === cur) s = s.slice(0, -cur.length);
+      s = s.trim();
+    }
+    s = s.replace(/^[$\u20ac\u00a3\u00a5]\s*/, '').replace(/\s*[$\u20ac\u00a3\u00a5]$/, '');
+    if (!/^[\d.,]+$/.test(s)) return NaN;
+    var lastDot = s.lastIndexOf('.'), lastComma = s.lastIndexOf(',');
+    if (lastDot >= 0 && lastComma >= 0) {
+      // Both present: whichever comes last is the decimal mark.
+      var dec = lastDot > lastComma ? '.' : ',', thou = dec === '.' ? ',' : '.';
+      var parts = s.split(dec);
+      if (parts.length !== 2 || !/^\d{1,3}([.,]\d{3})*$/.test(parts[0]) || parts[0].indexOf(dec) >= 0) return NaN;
+      s = parts[0].split(thou).join('') + '.' + parts[1];
+    } else if (lastComma >= 0) {
+      if (/^\d+,\d{1,2}$/.test(s)) s = s.replace(',', '.'); // decimal comma
+      else if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, ''); // thousands
+      else return NaN;
+    } else if (s.split('.').length > 2) {
+      if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, ''); // 1.200.000
+      else return NaN;
+    }
+    if (!/^(\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    var n = parseFloat(s);
+    return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  };
+
+  DL.formatPrice = function (n) {
+    if (n == null || !isFinite(n)) return '';
+    var s = DL.store.settings;
+    var dec = s.priceDecimals === '2' ? 2 : s.priceDecimals === '0' ? 0 : (Math.round(n) === n ? 0 : 2);
+    return s.currency + n.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  };
+
+  /* ---------- presets / teams ---------- */
+
+  DL.presetTeams = function (key) {
+    var p = window.DRAFT_PRESETS && window.DRAFT_PRESETS[key];
+    if (p && Array.isArray(p.teams) && p.teams.length) return p.teams.slice();
+    // Fallback if presets.js failed to load: generic spots.
+    var out = [];
+    for (var i = 1; i <= 32; i++) out.push('Team ' + i);
+    return out;
+  };
+
+  // Normalize typed team text to a canonical team name when unambiguous:
+  // exact (case-insensitive) match, else a unique substring match ("bears").
+  DL.matchTeam = function (raw) {
+    var q = String(raw || '').trim().toLowerCase();
+    if (!q) return '';
+    var teams = DL.store.state.teams;
+    for (var i = 0; i < teams.length; i++) if (teams[i].toLowerCase() === q) return teams[i];
+    if (q.length >= 2) {
+      var hits = teams.filter(function (t) { return t.toLowerCase().indexOf(q) >= 0; });
+      if (hits.length === 1) return hits[0];
+    }
+    return String(raw).trim();
+  };
+
+  /* ---------- state shape ---------- */
+
+  DL.newRow = function () {
+    return { buyer: '', price: null, saleType: '', team: '', soldAt: null, updatedAt: null, teamAssignedAt: null };
+  };
+
+  DL.hasSale = function (r) { return !!r.buyer || r.price != null; };
+
+  DL.defaultState = function (teams, presetKey) {
+    return {
+      version: 1,
+      phase: 'filling',
+      presetKey: presetKey || 'nfl',
+      teams: teams.slice(),
+      rows: teams.map(DL.newRow),
+      log: [],
+      lastActivity: null, // { row, t } drives the "recent sale" highlight
+      shuffles: [],
+      createdAt: DL.nowISO()
+    };
+  };
+
+  // First-load demo data so the overlay looks alive.
+  DL.seedState = function () {
+    var st = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
+    var seed = [
+      ['cardking_mike', 85, 'Auction'],
+      ['breakqueen22', 62, 'Spin 2 Pick 1'],
+      ['tj.hobby', 120, 'Buy It Now'],
+      ['slabhunter', 48, 'Auction'],
+      ['rookie.rips', 55, 'Stasher Pass']
+    ];
+    var base = Date.now() - seed.length * 95 * 1000;
+    seed.forEach(function (s, i) {
+      var t = new Date(base + i * 95 * 1000).toISOString();
+      var r = st.rows[i];
+      r.buyer = s[0]; r.price = s[1]; r.saleType = s[2];
+      r.soldAt = t; r.updatedAt = t;
+      st.log.push({ t: t, row: i + 1, field: 'buyer', from: '', to: s[0] });
+      st.log.push({ t: t, row: i + 1, field: 'price', from: null, to: s[1] });
+      st.log.push({ t: t, row: i + 1, field: 'saleType', from: '', to: s[2] });
+    });
+    // Highlight the newest seeded sale on first load.
+    st.lastActivity = { row: seed.length - 1, t: DL.nowISO() };
+    return st;
+  };
+
+  /* ---------- sanitizing (used for load + import) ---------- */
+
+  DL.sanitizeSettings = function (obj) {
+    var d = DL.defaultSettings();
+    if (!obj || typeof obj !== 'object') return d;
+    Object.keys(d).forEach(function (k) {
+      var v = obj[k];
+      if (v === undefined) return;
+      if (Array.isArray(d[k])) {
+        if (Array.isArray(v)) {
+          var arr = v.filter(function (x) { return typeof x === 'string'; })
+            .map(function (x) { return cleanText(x, 40); }).filter(Boolean);
+          if (arr.length) d[k] = arr;
+        }
+      } else if (typeof v === typeof d[k]) {
+        if (typeof v === 'number' && !isFinite(v)) return;
+        d[k] = v;
+      }
+    });
+    return d;
+  };
+
+  function isoOrNull(v) {
+    return typeof v === 'string' && !isNaN(Date.parse(v)) ? v : null;
+  }
+
+  function sanitizeRow(r) {
+    var row = DL.newRow();
+    if (!r || typeof r !== 'object') return row;
+    row.buyer = cleanText(r.buyer, 60);
+    row.saleType = cleanText(r.saleType, 40);
+    row.team = cleanText(r.team, 60);
+    row.price = typeof r.price === 'number' && isFinite(r.price) && r.price >= 0 ? r.price : null;
+    row.soldAt = isoOrNull(r.soldAt);
+    row.updatedAt = isoOrNull(r.updatedAt);
+    row.teamAssignedAt = isoOrNull(r.teamAssignedAt);
+    return row;
+  }
+
+  DL.sanitizeState = function (o) {
+    if (!o || typeof o !== 'object' || !Array.isArray(o.teams)) return null;
+    var teams = o.teams.filter(function (t) { return typeof t === 'string'; })
+      .map(function (t) { return cleanText(t, 60); }).filter(Boolean);
+    if (!teams.length) return null;
+    var st = DL.defaultState(teams, typeof o.presetKey === 'string' ? o.presetKey : 'custom');
+    var rows = Array.isArray(o.rows) ? o.rows : [];
+    st.rows = teams.map(function (_, i) { return sanitizeRow(rows[i]); });
+    st.phase = o.phase === 'assigning' ? 'assigning' : 'filling';
+    st.log = Array.isArray(o.log) ? o.log.filter(function (e) { return e && typeof e === 'object' && typeof e.t === 'string'; }) : [];
+    st.shuffles = Array.isArray(o.shuffles) ? o.shuffles.filter(function (e) { return e && typeof e.t === 'string'; }) : [];
+    if (o.lastActivity && typeof o.lastActivity.row === 'number' && isoOrNull(o.lastActivity.t)) {
+      st.lastActivity = { row: o.lastActivity.row, t: o.lastActivity.t };
+    }
+    if (isoOrNull(o.createdAt)) st.createdAt = o.createdAt;
+    return st;
+  };
+
+  /* ---------- persistence ---------- */
+
+  DL.store = { settings: DL.defaultSettings(), state: null };
+
+  function readRaw(key) {
+    try { return window.localStorage.getItem(key); } catch (e) { return null; }
+  }
+
+  function readJSON(key) {
+    try {
+      var raw = readRaw(key);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function writeJSON(key, val) {
+    try {
+      window.localStorage.setItem(key, JSON.stringify(val));
+      DL.storageError = false;
+      return true;
+    } catch (e) {
+      DL.storageError = true; // private mode / quota / file:// restrictions
+      return false;
+    }
+  }
+
+  DL.loadSettings = function () {
+    DL.store.settings = DL.sanitizeSettings(readJSON(DL.KEYS.settings));
+  };
+
+  // Message for the UI when saved data could not be read (shown once by app.js).
+  DL.loadWarning = '';
+
+  DL.loadState = function () {
+    undoStack.length = 0; // undo entries refer to the state being replaced
+    var raw = readRaw(DL.KEYS.state);
+    if (raw == null) {
+      // Truly first load: show demo data.
+      DL.store.state = DL.seedState();
+      DL.saveState();
+      return;
+    }
+    var st = DL.sanitizeState(readJSON(DL.KEYS.state));
+    if (st) { DL.store.state = st; return; }
+    // Saved data exists but is unreadable: never overwrite it with the demo.
+    // Keep a copy under a backup key, then start from an empty list.
+    var backupKey = DL.KEYS.state + '.corrupt-' + Date.now();
+    try { window.localStorage.setItem(backupKey, raw); } catch (e) { backupKey = ''; }
+    DL.store.state = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
+    DL.saveState();
+    DL.loadWarning = 'Saved list could not be read, so an empty list was started.' +
+      (backupKey ? ' The old data was kept in localStorage key "' + backupKey + '".' : '');
+  };
+
+  DL.loadAll = function () { DL.loadSettings(); DL.loadState(); };
+  DL.saveSettings = function () { return writeJSON(DL.KEYS.settings, DL.store.settings); };
+  DL.saveState = function () { return writeJSON(DL.KEYS.state, DL.store.state); };
+
+  /* ---------- derived ---------- */
+
+  DL.teamColumnVisible = function () {
+    var s = DL.store.settings;
+    return !!s.showTeam && (DL.store.state.phase === 'assigning' || s.teamInFilling !== 'hide');
+  };
+
+  DL.counts = function () {
+    var rows = DL.store.state.rows, sold = 0, assigned = 0, revenue = 0;
+    rows.forEach(function (r) {
+      if (DL.hasSale(r)) sold++;
+      if (r.team) assigned++;
+      if (r.price != null) revenue += r.price;
+    });
+    return { total: rows.length, sold: sold, assigned: assigned, open: rows.length - sold, revenue: Math.round(revenue * 100) / 100 };
+  };
+
+  /* ---------- mutations ---------- */
+
+  var undoStack = []; // in-memory only: batches of {row, field, from, to, meta}
+  var UNDO_MAX = 100;
+
+  DL.canUndo = function () { return undoStack.length > 0; };
+
+  function logEvent(e) { DL.store.state.log.push(e); }
+
+  /*
+   * Set one cell. `raw` is user input (normalized here).
+   * Timestamp rules:
+   *  - soldAt: set the first time buyer or price becomes non-empty; never
+   *    overwritten afterwards, even if the row is emptied and refilled (use
+   *    DL.hasSale() for open/sold status). Undo restores the previous value.
+   *  - updatedAt: every change.
+   *  - teamAssignedAt: when a team is set; cleared if the team is cleared.
+   * opts: { undo, raw (skip team matching), noSave, noUndo, collect: [] , source }
+   * Returns the list of applied changes.
+   */
+  DL.setField = function (i, field, raw, opts) {
+    opts = opts || {};
+    var st = DL.store.state, s = DL.store.settings;
+    var row = st.rows[i];
+    if (!row) return [];
+    var to;
+    if (field === 'price') {
+      to = DL.parsePrice(raw);
+      if (typeof to === 'number' && isNaN(to)) return []; // unparseable: keep old value
+    } else if (field === 'buyer') {
+      to = cleanText(raw, 60);
+    } else if (field === 'saleType') {
+      to = cleanText(raw, 40);
+    } else if (field === 'team') {
+      to = cleanText(raw, 60);
+      if (to && !opts.raw) to = DL.matchTeam(to);
+    } else {
+      return [];
+    }
+    if (row[field] === to) return [];
+
+    var t = DL.nowISO();
+    var changes = [];
+    var wasSale = DL.hasSale(row);
+    // Timestamps before this edit, so undo can put them back exactly.
+    var meta = { soldAt: row.soldAt, teamAssignedAt: row.teamAssignedAt };
+    function apply(f, from, val) {
+      row[f] = val;
+      row.updatedAt = t;
+      var ev = { t: t, row: i + 1, field: f, from: from, to: val };
+      if (opts.source) ev.source = opts.source;
+      logEvent(ev);
+      changes.push({ row: i, field: f, from: from, to: val, meta: meta });
+    }
+    apply(field, row[field], to);
+
+    if (field === 'buyer' || field === 'price') {
+      var isSale = DL.hasSale(row);
+      if (!wasSale && isSale) {
+        if (!row.soldAt) row.soldAt = t; // first sale time is kept forever
+        st.lastActivity = { row: i, t: t };
+        // New sale with no sale type yet: use the configured default.
+        if (!opts.undo && !row.saleType && s.defaultSaleType) apply('saleType', '', s.defaultSaleType);
+      } else if (wasSale && !isSale) {
+        if (st.lastActivity && st.lastActivity.row === i) st.lastActivity = null;
+      }
+    }
+    if (field === 'team') {
+      row.teamAssignedAt = to ? t : null;
+      if (to) st.lastActivity = { row: i, t: t };
+      else if (st.lastActivity && st.lastActivity.row === i) st.lastActivity = null;
+    }
+
+    if (opts.collect) Array.prototype.push.apply(opts.collect, changes);
+    else if (!opts.undo && !opts.noUndo) pushUndo(changes);
+    if (!opts.noSave) DL.saveState();
+    return changes;
+  };
+
+  function pushUndo(batch) {
+    if (!batch.length) return;
+    undoStack.push(batch);
+    if (undoStack.length > UNDO_MAX) undoStack.shift();
+  }
+
+  // Undo applies the previous values as new (logged) edits; the log stays append-only.
+  DL.undo = function () {
+    var batch = undoStack.pop();
+    if (!batch) return false;
+    for (var k = batch.length - 1; k >= 0; k--) {
+      var c = batch[k];
+      DL.setField(c.row, c.field, c.from, { undo: true, raw: true, noSave: true, source: 'undo' });
+      // Restore timestamps as they were before the undone edit (entries are
+      // walked newest-first, so the oldest snapshot for a row wins).
+      var row = DL.store.state.rows[c.row];
+      if (row && c.meta) {
+        row.soldAt = c.meta.soldAt;
+        row.teamAssignedAt = c.meta.teamAssignedAt;
+      }
+    }
+    DL.saveState();
+    return true;
+  };
+
+  DL.setPhase = function (p) {
+    var st = DL.store.state;
+    p = p === 'assigning' ? 'assigning' : 'filling';
+    if (st.phase === p) return;
+    logEvent({ t: DL.nowISO(), row: null, field: 'phase', from: st.phase, to: p });
+    st.phase = p;
+    DL.saveState();
+  };
+
+  DL.clearList = function () {
+    var st = DL.store.state;
+    logEvent({ t: DL.nowISO(), row: null, field: 'clear', from: DL.counts().sold, to: 0 });
+    st.rows = st.teams.map(DL.newRow);
+    st.phase = 'filling';
+    st.lastActivity = null;
+    st.shuffles = [];
+    undoStack.length = 0;
+    DL.saveState();
+  };
+
+  // Rows (0-based indexes) whose assigned team is not in `teams`
+  // (case-insensitive). Used to warn before switching team lists.
+  DL.orphanTeamRows = function (teams, rowCount) {
+    var inList = {};
+    teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
+    var out = [];
+    DL.store.state.rows.forEach(function (r, i) {
+      if (rowCount != null && i >= rowCount) return;
+      if (r.team && !inList[r.team.toLowerCase()]) out.push(i);
+    });
+    return out;
+  };
+
+  // Replace the team list. Rows are kept by index; extra rows are dropped,
+  // missing rows are added empty (the UI confirms before dropping data).
+  // opts.clearOrphans: clear (and log) teams that are not in the new list.
+  DL.setTeams = function (teams, presetKey, opts) {
+    opts = opts || {};
+    var st = DL.store.state;
+    var oldLen = st.teams.length;
+    st.teams = teams.slice();
+    st.presetKey = presetKey || 'custom';
+    if (teams.length < st.rows.length) st.rows = st.rows.slice(0, teams.length);
+    while (st.rows.length < teams.length) st.rows.push(DL.newRow());
+    if (st.lastActivity && st.lastActivity.row >= teams.length) st.lastActivity = null;
+    logEvent({ t: DL.nowISO(), row: null, field: 'teams', from: oldLen, to: teams.length });
+    if (opts.clearOrphans) {
+      DL.orphanTeamRows(teams).forEach(function (i) {
+        DL.setField(i, 'team', '', { raw: true, noSave: true, noUndo: true, source: 'teams' });
+      });
+    }
+    undoStack.length = 0;
+    DL.saveState();
+  };
+
+  // Unbiased random int in [0, n) using crypto when available.
+  function randInt(n) {
+    var c = window.crypto || window.msCrypto;
+    if (c && c.getRandomValues) {
+      var buf = new Uint32Array(1), lim = Math.floor(0x100000000 / n) * n;
+      do { c.getRandomValues(buf); } while (buf[0] >= lim);
+      return buf[0] % n;
+    }
+    return Math.floor(Math.random() * n);
+  }
+
+  // Which teams are free, which rows lack a team. Used by the confirm dialog too.
+  DL.shufflePlan = function () {
+    var st = DL.store.state, used = {};
+    st.rows.forEach(function (r) { if (r.team) used[r.team.toLowerCase()] = 1; });
+    var pool = st.teams.filter(function (t) { return !used[t.toLowerCase()]; });
+    var targets = [];
+    st.rows.forEach(function (r, i) { if (!r.team) targets.push(i); });
+    return { pool: pool, targets: targets, openTargets: targets.filter(function (i) { return !DL.hasSale(st.rows[i]); }).length };
+  };
+
+  DL.shuffleTeams = function () {
+    var st = DL.store.state, plan = DL.shufflePlan();
+    var pool = plan.pool.slice();
+    for (var i = pool.length - 1; i > 0; i--) { // Fisher-Yates
+      var j = randInt(i + 1), tmp = pool[i]; pool[i] = pool[j]; pool[j] = tmp;
+    }
+    var n = Math.min(pool.length, plan.targets.length), batch = [], t = DL.nowISO();
+    for (var k = 0; k < n; k++) {
+      DL.setField(plan.targets[k], 'team', pool[k], { raw: true, noSave: true, collect: batch, source: 'shuffle' });
+    }
+    st.lastActivity = null; // don't single out one row after a bulk shuffle
+    st.shuffles.push({ t: t, count: n });
+    logEvent({ t: t, row: null, field: 'shuffle', from: null, to: n });
+    if (st.phase !== 'assigning') DL.setPhase('assigning');
+    pushUndo(batch);
+    DL.saveState();
+    return n;
+  };
+
+  /* ---------- import / export ---------- */
+
+  function csvCell(v) {
+    if (v == null) return '';
+    v = String(v);
+    if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; // avoid spreadsheet formula injection
+    if (/[",\r\n]/.test(v)) v = '"' + v.replace(/"/g, '""') + '"';
+    return v;
+  }
+
+  DL.toCSV = function () {
+    var head = ['spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
+    var lines = [head.join(',')];
+    DL.store.state.rows.forEach(function (r, i) {
+      lines.push([i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
+        csvCell(r.team), r.soldAt || '', r.updatedAt || '', r.teamAssignedAt || ''].join(','));
+    });
+    return lines.join('\r\n') + '\r\n';
+  };
+
+  DL.toJSON = function () {
+    return JSON.stringify({
+      app: 'draft-list',
+      version: 1,
+      exportedAt: DL.nowISO(),
+      settings: DL.store.settings,
+      state: DL.store.state
+    }, null, 2);
+  };
+
+  // Returns an error string, or '' on success.
+  DL.importData = function (obj) {
+    if (!obj || typeof obj !== 'object') return 'Not a JSON object.';
+    var st = obj.state ? DL.sanitizeState(obj.state) : null;
+    if (obj.state && !st) return 'The file has no valid team list / rows.';
+    if (!st && !obj.settings) return 'No "state" or "settings" found in the file.';
+    if (obj.settings) DL.store.settings = DL.sanitizeSettings(obj.settings);
+    if (st) {
+      st.log.push({ t: DL.nowISO(), row: null, field: 'import', from: null, to: st.rows.length });
+      DL.store.state = st;
+    }
+    undoStack.length = 0;
+    DL.saveSettings();
+    DL.saveState();
+    return '';
+  };
+
+  DL.stampForFile = function () {
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes());
+  };
+
+  DL.download = function (name, text, mime) {
+    var blob = new Blob([text], { type: mime || 'text/plain' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  };
+})();

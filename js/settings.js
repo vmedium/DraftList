@@ -1,0 +1,523 @@
+/*
+ * settings.js: the slide-out settings panel.
+ * Most controls are generated from a small schema (SECTIONS) and bound to
+ * DL.store.settings; a few sections (Session, Data) are custom.
+ */
+(function () {
+  'use strict';
+
+  var DL = window.DL;
+  var el = DL.el;
+  var controls = []; // { def, ctl, wrap, out }
+  var ses = {};      // Session section elements
+  var dat = {};      // Data section elements
+
+  var ALIGN_X = [['left', 'Left'], ['center', 'Center'], ['right', 'Right']];
+  var ALIGN_Y = [['top', 'Top'], ['center', 'Middle'], ['bottom', 'Bottom']];
+  var COLOR_KEYS = { strokeColor: 'stroke', bgColor: 'bg', textColor: 'text', secondaryColor: 'secondary', accentColor: 'accent' };
+
+  function S() { return DL.store.settings; }
+
+  var SECTIONS = [
+    { title: 'Session', open: true, custom: buildSession },
+    {
+      title: 'Canvas', fields: [
+        { k: 'canvasW', l: 'Width (px)', t: 'number', min: 200, max: 4000 },
+        { k: 'canvasH', l: 'Height (px)', t: 'number', min: 200, max: 4000 }
+      ]
+    },
+    {
+      title: 'Safe area', hint: 'Whatnot draws its own UI along the right edge and the bottom. Keep the list inside these insets.',
+      fields: [
+        { k: 'safeTop', l: 'Top', t: 'number', min: 0, max: 3000 },
+        { k: 'safeRight', l: 'Right', t: 'number', min: 0, max: 3000 },
+        { k: 'safeBottom', l: 'Bottom', t: 'number', min: 0, max: 3000 },
+        { k: 'safeLeft', l: 'Left', t: 'number', min: 0, max: 3000 },
+        { k: 'showGuides', l: 'Show safe-area guides (editor only, G)', t: 'check' }
+      ]
+    },
+    {
+      title: 'Box', fields: [
+        { k: 'boxFill', l: 'Fill safe area', t: 'check' },
+        { k: 'boxW', l: 'Width', t: 'number', min: 100, max: 4000, disabledIf: function (s) { return s.boxFill; } },
+        { k: 'boxH', l: 'Height', t: 'number', min: 100, max: 4000, disabledIf: function (s) { return s.boxFill; } },
+        { k: 'boxAlignX', l: 'Horizontal align', t: 'select', o: ALIGN_X, disabledIf: function (s) { return s.boxFill; } },
+        { k: 'boxAlignY', l: 'Vertical align', t: 'select', o: ALIGN_Y, disabledIf: function (s) { return s.boxFill; } },
+        { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
+        { k: 'padding', l: 'Padding', t: 'range', min: 0, max: 80, unit: 'px' },
+        { k: 'strokeWidth', l: 'Stroke width', t: 'range', min: 0, max: 8, unit: 'px' },
+        { k: 'strokeColor', l: 'Stroke color', t: 'color' },
+        { k: 'bgColor', l: 'Background', t: 'color' },
+        { k: 'bgOpacity', l: 'Background opacity', t: 'range', min: 0, max: 100, unit: '%' },
+        { k: 'blur', l: 'Backdrop blur', t: 'range', min: 0, max: 40, unit: 'px' },
+        { k: 'shadow', l: 'Soft shadow', t: 'check' }
+      ]
+    },
+    {
+      title: 'Theme', fields: [
+        { k: 'theme', l: 'Mode (D)', t: 'select', o: [['light', 'Light'], ['dark', 'Dark']] },
+        { k: 'textColor', l: 'Text', t: 'color' },
+        { k: 'secondaryColor', l: 'Secondary text', t: 'color' },
+        { k: 'accentColor', l: 'Accent', t: 'color' }
+      ]
+    },
+    {
+      title: 'Typography', fields: [
+        { k: 'fontFamily', l: 'Font', t: 'select', o: Object.keys(DL.FONTS).map(function (k) { return [k, DL.FONTS[k].label]; }) },
+        { k: 'customFont', l: 'Custom font name', t: 'text', max: 60, showIf: function (s) { return s.fontFamily === 'custom'; } },
+        { k: 'maxFont', l: 'Max font size', t: 'number', min: 8, max: 160 },
+        { k: 'minFont', l: 'Min font size (floor)', t: 'number', min: 6, max: 80 },
+        { k: 'nameWeight', l: 'Buyer name weight', t: 'select', num: true, o: [[400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold']] },
+        { k: 'tabularNums', l: 'Tabular numerals (# and price)', t: 'check' }
+      ]
+    },
+    {
+      title: 'Header & footer', fields: [
+        { k: 'showHeader', l: 'Show header', t: 'check' },
+        { k: 'title', l: 'Title', t: 'text', max: 60 },
+        { k: 'showProgress', l: 'Show phase / progress', t: 'check' },
+        { k: 'showColumnLabels', l: 'Show column labels', t: 'check' },
+        { k: 'footerTotal', l: 'Footer: total revenue', t: 'check' },
+        { k: 'footerOpen', l: 'Footer: spots open', t: 'check' }
+      ]
+    },
+    {
+      title: 'Columns', fields: [
+        { k: 'showNum', l: 'Spot #', t: 'check' },
+        { k: 'showSaleType', l: 'Sale type', t: 'check' },
+        { k: 'showPrice', l: 'Price', t: 'check' },
+        { k: 'showTeam', l: 'Team', t: 'check' },
+        { k: 'teamInFilling', l: 'Team column while filling', t: 'select', o: [['hide', 'Hidden'], ['dim', 'Dimmed'], ['show', 'Shown']] },
+        { k: 'currency', l: 'Currency symbol', t: 'text', max: 4 },
+        { k: 'priceDecimals', l: 'Price decimals', t: 'select', o: [['auto', 'Auto'], ['0', 'None'], ['2', 'Always 2']] },
+        { k: 'emptyLabel', l: 'Open spot placeholder', t: 'text', max: 12 },
+        { k: 'showTimes', l: 'Sold-time column (editor aid, T)', t: 'check' }
+      ]
+    },
+    {
+      title: 'Rows', fields: [
+        { k: 'zebra', l: 'Zebra stripes', t: 'check' },
+        { k: 'separators', l: 'Row separators', t: 'check' },
+        { k: 'highlightRecent', l: 'Highlight latest sale', t: 'check' },
+        { k: 'highlightSeconds', l: 'Highlight duration', t: 'range', min: 1, max: 30, unit: 's' }
+      ]
+    },
+    {
+      title: 'Data', custom: buildData, fields: [
+        { k: 'randomizeEnabled', l: 'Enable “Randomize teams” button', t: 'check' }
+      ], after: buildBackup
+    },
+    {
+      title: 'Preview', hint: 'Editor background behind the canvas. Choose Transparent for a browser layer (page background becomes transparent). You can also add ?bg=transparent to the URL.',
+      fields: [
+        { k: 'previewBg', l: 'Background', t: 'select', o: [['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']] }
+      ]
+    },
+    { title: 'Keyboard shortcuts', custom: buildShortcuts }
+  ];
+
+  /* ---------- generic field builder ---------- */
+
+  function set(k, v) {
+    S()[k] = v;
+    DL.saveSettings();
+    refreshAll();
+  }
+
+  function refreshAll() {
+    DL.applyStyles();
+    DL.render();
+    sync();
+  }
+
+  function button(label, cls, onClick) {
+    var b = el('button', 'btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+
+  function buildField(def) {
+    var wrap = el(def.t === 'check' ? 'label' : 'div', 'f f-' + def.t);
+    var label = el('span', 'f-label', def.l);
+    var ctl, out = null;
+    var id = 'set-' + def.k;
+
+    if (def.t === 'check') {
+      ctl = el('input');
+      ctl.type = 'checkbox';
+      ctl.addEventListener('change', function () { set(def.k, ctl.checked); });
+      wrap.appendChild(ctl);
+      wrap.appendChild(label);
+    } else {
+      var lab = el('label', 'f-label', def.l);
+      lab.htmlFor = id;
+      wrap.appendChild(lab);
+      var right = el('div', 'f-ctl');
+      if (def.t === 'number') {
+        ctl = el('input');
+        ctl.type = 'number';
+        ctl.min = def.min; ctl.max = def.max; ctl.step = def.step || 1;
+        ctl.addEventListener('input', function () {
+          var v = parseFloat(ctl.value);
+          if (isFinite(v)) set(def.k, DL.clamp(v, def.min, def.max));
+        });
+        ctl.addEventListener('change', sync);
+      } else if (def.t === 'range') {
+        ctl = el('input');
+        ctl.type = 'range';
+        ctl.min = def.min; ctl.max = def.max; ctl.step = def.step || 1;
+        out = el('span', 'f-out');
+        ctl.addEventListener('input', function () { set(def.k, parseFloat(ctl.value)); });
+      } else if (def.t === 'text') {
+        ctl = el('input');
+        ctl.type = 'text';
+        ctl.maxLength = def.max || 60;
+        ctl.spellcheck = false;
+        ctl.addEventListener('input', function () { set(def.k, ctl.value); });
+      } else if (def.t === 'select') {
+        ctl = el('select');
+        def.o.forEach(function (o) {
+          var opt = el('option', null, o[1]);
+          opt.value = String(o[0]);
+          ctl.appendChild(opt);
+        });
+        ctl.addEventListener('change', function () { set(def.k, def.num ? Number(ctl.value) : ctl.value); });
+      } else if (def.t === 'color') {
+        ctl = el('input');
+        ctl.type = 'color';
+        ctl.addEventListener('input', function () { set(def.k, ctl.value); });
+        out = button('Auto', 'btn-mini', function () { set(def.k, ''); });
+        out.title = 'Use the theme default';
+      }
+      ctl.id = id;
+      right.appendChild(ctl);
+      if (out) right.appendChild(out);
+      wrap.appendChild(right);
+    }
+    controls.push({ def: def, ctl: ctl, wrap: wrap, out: out });
+    return wrap;
+  }
+
+  // Push settings values into the controls (skips the one being typed in).
+  function sync() {
+    var s = S(), colors = DL.effectiveColors();
+    controls.forEach(function (c) {
+      var d = c.def, v = s[d.k];
+      if (d.showIf) c.wrap.hidden = !d.showIf(s);
+      if (d.disabledIf) { var dis = d.disabledIf(s); c.ctl.disabled = dis; c.wrap.classList.toggle('disabled', dis); }
+      if (document.activeElement === c.ctl && d.t !== 'check' && d.t !== 'select') return;
+      if (d.t === 'check') c.ctl.checked = !!v;
+      else if (d.t === 'color') {
+        c.ctl.value = DL.validHex(v) && v.length === 7 ? v : colors[COLOR_KEYS[d.k]];
+        c.out.classList.toggle('active', !v);
+        c.out.textContent = v ? 'Auto' : 'Auto ✓';
+      } else {
+        c.ctl.value = String(v);
+        if (d.t === 'range') c.out.textContent = v + (d.unit || '');
+      }
+    });
+    syncData();
+    refreshSession();
+  }
+
+  /* ---------- Session ---------- */
+
+  function buildSession(box) {
+    var seg = el('div', 'seg');
+    ses.fill = button('Filling', null, function () { DL.setPhase('filling'); DL.render(); });
+    ses.assign = button('Assigning teams', null, function () { DL.setPhase('assigning'); DL.render(); });
+    seg.appendChild(ses.fill);
+    seg.appendChild(ses.assign);
+    box.appendChild(el('div', 'f-label small', 'Phase (P)'));
+    box.appendChild(seg);
+
+    ses.stats = el('div', 'stats');
+    box.appendChild(ses.stats);
+
+    var row = el('div', 'btn-row');
+    row.appendChild(button('Edit next open spot', null, function () { DL.togglePanel(false); DL.editor.startAtNextOpen(); }));
+    ses.undo = button('Undo last edit', null, function () { if (DL.undo()) { DL.render(); DL.toast('Undone'); } });
+    row.appendChild(ses.undo);
+    box.appendChild(row);
+
+    ses.randWrap = el('div', 'rand');
+    ses.rand = button('Randomize teams', 'primary', onRandomize);
+    ses.randInfo = el('div', 'hint');
+    ses.randWrap.appendChild(ses.rand);
+    ses.randWrap.appendChild(ses.randInfo);
+    box.appendChild(ses.randWrap);
+  }
+
+  function onRandomize() {
+    var plan = DL.shufflePlan();
+    var n = Math.min(plan.pool.length, plan.targets.length);
+    if (!n) { window.alert('Nothing to shuffle: every spot already has a team, or no unassigned teams are left.'); return; }
+    var msg = 'Shuffle ' + plan.pool.length + ' unassigned team' + (plan.pool.length === 1 ? '' : 's') +
+      ' onto ' + plan.targets.length + ' spot' + (plan.targets.length === 1 ? '' : 's') + ' without a team?';
+    if (plan.openTargets) msg += '\n\nNote: ' + plan.openTargets + ' of those spots are still unsold and will get teams too.';
+    msg += '\n\nThe shuffle time is logged. You can undo with Ctrl/Cmd+Z.';
+    if (!window.confirm(msg)) return;
+    var done = DL.shuffleTeams();
+    DL.render();
+    DL.toast('Shuffled ' + done + ' teams');
+  }
+
+  function refreshSession() {
+    if (!ses.stats) return;
+    var st = DL.store.state, s = S(), c = DL.counts();
+    ses.fill.classList.toggle('on', st.phase === 'filling');
+    ses.assign.classList.toggle('on', st.phase === 'assigning');
+    ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
+      ' teams · ' + DL.formatPrice(c.revenue) + ' total';
+    ses.undo.disabled = !DL.canUndo();
+    ses.randWrap.hidden = !s.randomizeEnabled;
+    var last = st.shuffles.length ? st.shuffles[st.shuffles.length - 1] : null;
+    ses.randInfo.textContent = last ? 'Last shuffle: ' + DL.fmtDateTime(last.t) + ' (' + last.count + ' teams)' : 'No shuffle yet.';
+    if (dat.logInfo) dat.logInfo.textContent = 'Event log: ' + st.log.length + ' entries (included in JSON export).';
+    if (DL.storageError && ses.stats) ses.stats.textContent += ' · NOT SAVED (storage unavailable)';
+  }
+
+  /* ---------- Data ---------- */
+
+  function parseLines(text, max) {
+    var seen = {}, out = [];
+    String(text).split(/\r?\n/).forEach(function (line) {
+      var t = line.replace(/\s+/g, ' ').trim().slice(0, max);
+      if (t && !seen[t.toLowerCase()]) { seen[t.toLowerCase()] = 1; out.push(t); }
+    });
+    return out;
+  }
+
+  function buildData(box) {
+    var presets = window.DRAFT_PRESETS || {};
+
+    var pr = el('div', 'f f-select');
+    var pl = el('label', 'f-label', 'Preset');
+    pl.htmlFor = 'set-preset';
+    dat.preset = el('select');
+    dat.preset.id = 'set-preset';
+    Object.keys(presets).forEach(function (k) {
+      var o = el('option', null, presets[k].name || k);
+      o.value = k;
+      dat.preset.appendChild(o);
+    });
+    var oc = el('option', null, 'Custom');
+    oc.value = 'custom';
+    dat.preset.appendChild(oc);
+    dat.preset.addEventListener('change', function () {
+      if (dat.preset.value !== 'custom') {
+        dat.teams.value = DL.presetTeams(dat.preset.value).join('\n');
+        dat.dirty = true;
+        updateTeamCount();
+      }
+    });
+    pr.appendChild(pl);
+    var prc = el('div', 'f-ctl');
+    prc.appendChild(dat.preset);
+    pr.appendChild(prc);
+    box.appendChild(pr);
+
+    var tl = el('label', 'f-label block', 'Teams (one per line)');
+    tl.htmlFor = 'set-teams';
+    box.appendChild(tl);
+    dat.teams = el('textarea');
+    dat.teams.id = 'set-teams';
+    dat.teams.rows = 8;
+    dat.teams.spellcheck = false;
+    dat.teams.addEventListener('input', function () { dat.dirty = true; updateTeamCount(); });
+    box.appendChild(dat.teams);
+
+    var r = el('div', 'btn-row');
+    dat.teamCount = el('span', 'hint');
+    r.appendChild(button('Apply team list', 'primary', applyTeams));
+    r.appendChild(button('Revert', null, function () { dat.dirty = false; syncData(true); }));
+    r.appendChild(dat.teamCount);
+    box.appendChild(r);
+
+    var sl = el('label', 'f-label block', 'Sale types (one per line)');
+    sl.htmlFor = 'set-saletypes';
+    box.appendChild(sl);
+    dat.sale = el('textarea');
+    dat.sale.id = 'set-saletypes';
+    dat.sale.rows = 4;
+    dat.sale.spellcheck = false;
+    dat.sale.addEventListener('change', function () {
+      var list = parseLines(dat.sale.value, 40);
+      if (!list.length) list = DL.DEFAULT_SALE_TYPES.slice();
+      var s = S();
+      s.saleTypes = list;
+      if (s.defaultSaleType && list.indexOf(s.defaultSaleType) < 0) s.defaultSaleType = '';
+      DL.saveSettings();
+      refreshAll();
+    });
+    box.appendChild(dat.sale);
+
+    var dr = el('div', 'f f-select');
+    var dl = el('label', 'f-label', 'Default sale type for new sales');
+    dl.htmlFor = 'set-defsale';
+    dat.defSale = el('select');
+    dat.defSale.id = 'set-defsale';
+    dat.defSale.addEventListener('change', function () { set('defaultSaleType', dat.defSale.value); });
+    dr.appendChild(dl);
+    var drc = el('div', 'f-ctl');
+    drc.appendChild(dat.defSale);
+    dr.appendChild(drc);
+    box.appendChild(dr);
+  }
+
+  function updateTeamCount() {
+    var n = parseLines(dat.teams.value, 60).length;
+    var cur = DL.store.state.teams.length;
+    dat.teamCount.textContent = n + ' teams' + (dat.dirty ? ' (not applied; current ' + cur + ')' : '');
+  }
+
+  function applyTeams() {
+    var teams = parseLines(dat.teams.value, 60).slice(0, 200);
+    if (!teams.length) { window.alert('Enter at least one team.'); return; }
+    var st = DL.store.state, c = DL.counts(), oldLen = st.teams.length;
+    // Assigned teams (in rows that survive) that are not in the new list.
+    var orphans = DL.orphanTeamRows(teams, teams.length);
+    var sizeChange = teams.length !== oldLen && (c.sold || c.assigned);
+    if (sizeChange || orphans.length) {
+      var msg = '';
+      if (sizeChange) {
+        msg = 'This changes the number of rows from ' + oldLen + ' to ' + teams.length + '.';
+        if (teams.length < oldLen) {
+          var lost = st.rows.slice(teams.length).filter(function (r) { return DL.hasSale(r) || r.team; }).length;
+          msg += '\nRows ' + (teams.length + 1) + '–' + oldLen + ' will be removed' + (lost ? ' (' + lost + ' with data).' : '.');
+        } else {
+          msg += '\nNew empty rows will be added at the bottom.';
+        }
+      }
+      if (orphans.length) {
+        var ex = orphans.slice(0, 3).map(function (i) { return '#' + (i + 1) + ' ' + st.rows[i].team; }).join(', ');
+        msg += (msg ? '\n\n' : '') + orphans.length + ' spot' + (orphans.length === 1 ? ' has a team' : 's have teams') +
+          ' that are not in the new list (' + ex + (orphans.length > 3 ? ', …' : '') + ').' +
+          '\nThose team assignments will be cleared (each clear is logged).';
+      }
+      if (!window.confirm(msg + '\n\nContinue?')) return;
+    }
+    // Remember the preset key only if the list matches it exactly.
+    var key = dat.preset.value;
+    var same = key !== 'custom' && DL.presetTeams(key).join('\n') === teams.join('\n');
+    DL.setTeams(teams, same ? key : 'custom', { clearOrphans: true });
+    dat.dirty = false;
+    DL.render();
+    syncData(true);
+    DL.toast('Team list applied (' + teams.length + ')');
+  }
+
+  function syncData(force) {
+    if (!dat.teams) return;
+    var st = DL.store.state, s = S();
+    if (force || (!dat.dirty && document.activeElement !== dat.teams)) {
+      dat.teams.value = st.teams.join('\n');
+      dat.preset.value = (window.DRAFT_PRESETS && window.DRAFT_PRESETS[st.presetKey]) ? st.presetKey : 'custom';
+    }
+    updateTeamCount();
+    if (document.activeElement !== dat.sale) dat.sale.value = s.saleTypes.join('\n');
+    dat.defSale.textContent = '';
+    [''].concat(s.saleTypes).forEach(function (t) {
+      var o = el('option', null, t || '(none)');
+      o.value = t;
+      dat.defSale.appendChild(o);
+    });
+    dat.defSale.value = s.saleTypes.indexOf(s.defaultSaleType) >= 0 ? s.defaultSaleType : '';
+  }
+
+  function buildBackup(box) {
+    box.appendChild(el('div', 'f-label small', 'Export / import'));
+    var r1 = el('div', 'btn-row');
+    r1.appendChild(button('Export CSV', null, function () {
+      DL.download('draft-list-' + DL.stampForFile() + '.csv', DL.toCSV(), 'text/csv;charset=utf-8');
+    }));
+    r1.appendChild(button('Export JSON', null, function () {
+      DL.download('draft-list-' + DL.stampForFile() + '.json', DL.toJSON(), 'application/json');
+    }));
+    r1.appendChild(button('Import JSON', null, function () { document.getElementById('import-file').click(); }));
+    box.appendChild(r1);
+    dat.logInfo = el('div', 'hint');
+    box.appendChild(dat.logInfo);
+
+    var r2 = el('div', 'btn-row');
+    r2.appendChild(button('Clear list', 'danger', function () {
+      if (!window.confirm('Clear all buyers, prices, sale types and teams?\n\nThe event log is kept. Export first if you need a record.')) return;
+      DL.clearList();
+      DL.render();
+      DL.toast('List cleared');
+    }));
+    r2.appendChild(button('Reset settings', 'danger', function () {
+      if (!window.confirm('Reset all settings to defaults? Your list data is not touched.')) return;
+      DL.store.settings = DL.defaultSettings();
+      DL.saveSettings();
+      refreshAll();
+      DL.toast('Settings reset');
+    }));
+    box.appendChild(r2);
+
+    var file = document.getElementById('import-file');
+    file.addEventListener('change', function () {
+      var f = file.files && file.files[0];
+      file.value = '';
+      if (!f) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var obj;
+        try { obj = JSON.parse(String(reader.result)); } catch (e) { window.alert('That file is not valid JSON.'); return; }
+        if (!window.confirm('Replace the current list and settings with "' + f.name + '"?')) return;
+        var err = DL.importData(obj);
+        if (err) { window.alert('Import failed: ' + err); return; }
+        dat.dirty = false;
+        refreshAll();
+        syncData(true);
+        DL.toast('Imported');
+      };
+      reader.readAsText(f);
+    });
+  }
+
+  function buildShortcuts(box) {
+    var rows = [
+      ['S  or  Ctrl/Cmd + ,', 'Toggle settings'],
+      ['Esc', 'Close settings / cancel cell edit'],
+      ['Enter  or  E', 'Edit next open spot'],
+      ['Enter / Shift+Enter', 'Save cell, next / previous logical cell'],
+      ['Tab / Shift+Tab', 'Save cell, next / previous cell'],
+      ['↑ / ↓', 'Same column, previous / next row (buyer, price)'],
+      ['P', 'Toggle phase (Filling / Assigning)'],
+      ['Ctrl/Cmd + Z', 'Undo last edit'],
+      ['T', 'Toggle sold-time column'],
+      ['G', 'Toggle safe-area guides'],
+      ['D', 'Toggle light / dark']
+    ];
+    var dl = el('dl', 'keys');
+    rows.forEach(function (r) {
+      dl.appendChild(el('dt', null, r[0]));
+      dl.appendChild(el('dd', null, r[1]));
+    });
+    box.appendChild(dl);
+    box.appendChild(el('div', 'hint', 'Shortcuts work when you are not typing in a cell or field. Hover a row to see its timestamps.'));
+  }
+
+  /* ---------- build ---------- */
+
+  function build() {
+    var body = document.getElementById('panel-body');
+    SECTIONS.forEach(function (sec) {
+      var d = el('details', 'sec');
+      if (sec.open) d.open = true;
+      d.appendChild(el('summary', null, sec.title));
+      var inner = el('div', 'sec-body');
+      if (sec.hint) inner.appendChild(el('div', 'hint', sec.hint));
+      if (sec.custom) sec.custom(inner);
+      (sec.fields || []).forEach(function (f) { inner.appendChild(buildField(f)); });
+      if (sec.after) sec.after(inner);
+      d.appendChild(inner);
+      body.appendChild(d);
+    });
+  }
+
+  DL.refreshAll = refreshAll;
+  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession };
+})();

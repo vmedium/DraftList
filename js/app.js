@@ -1,0 +1,171 @@
+/*
+ * app.js: boot, global keyboard shortcuts, idle-hiding of editor chrome,
+ * settings panel toggle, toast, and cross-tab storage sync.
+ */
+(function () {
+  'use strict';
+
+  var DL = window.DL;
+  var body = document.body;
+  var IDLE_MS = 2500;
+  var idleTimer = null;
+  var toastTimer = null;
+
+  /* ---------- idle: gear + guides fade out when the mouse stops ---------- */
+
+  function wake() {
+    body.classList.add('ui-active');
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(sleep, IDLE_MS);
+  }
+
+  function sleep() {
+    // Keep editor chrome while the panel is open or a cell is being edited.
+    if (body.classList.contains('panel-open') || DL.editor.isEditing()) {
+      idleTimer = setTimeout(sleep, IDLE_MS);
+      return;
+    }
+    body.classList.remove('ui-active');
+  }
+
+  /* ---------- panel ---------- */
+
+  DL.togglePanel = function (force) {
+    var open = typeof force === 'boolean' ? force : !body.classList.contains('panel-open');
+    body.classList.toggle('panel-open', open);
+    document.getElementById('panel').setAttribute('aria-hidden', String(!open));
+    // Don't leave focus on the gear: a focused gear would match :focus-visible
+    // after the next key press and stay visible on stream.
+    var ae = document.activeElement;
+    if (ae && ae.id === 'gear') ae.blur();
+    if (open) { DL.settingsUI.sync(); wake(); }
+    DL.layoutViewport();
+  };
+
+  DL.toast = function (msg, ms) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 1600);
+  };
+
+  /* ---------- keyboard ---------- */
+
+  function isTypingTarget(t) {
+    if (!t || !t.tagName) return false;
+    if (t.isContentEditable) return true;
+    var tag = t.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') return !/^(checkbox|radio|range|color|button|submit|reset|file)$/i.test(t.type);
+    return false;
+  }
+
+  function toggleSetting(k, msgOn, msgOff) {
+    var s = DL.store.settings;
+    s[k] = !s[k];
+    DL.saveSettings();
+    DL.refreshAll();
+    DL.toast(s[k] ? msgOn : msgOff);
+  }
+
+  function onKeyDown(e) {
+    wake();
+    if (isTypingTarget(e.target)) return;
+    var key = e.key;
+    var mod = e.ctrlKey || e.metaKey;
+
+    if (mod && key === ',') { e.preventDefault(); DL.togglePanel(); return; }
+    if (mod && !e.shiftKey && (key === 'z' || key === 'Z')) {
+      e.preventDefault();
+      if (DL.undo()) { DL.render(); DL.toast('Undone'); } else DL.toast('Nothing to undo');
+      return;
+    }
+    if (mod || e.altKey) return;
+
+    var onButton = e.target && /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName);
+    // Enter/E inside the settings panel (checkboxes, sliders, ...) must not
+    // start a list edit behind the panel.
+    var inPanel = !!(e.target && e.target.closest && e.target.closest('#panel')) ||
+      (e.target && e.target.tagName === 'INPUT');
+    switch (key) {
+      case 'Escape':
+        if (body.classList.contains('panel-open')) DL.togglePanel(false);
+        break;
+      case 's': case 'S':
+        DL.togglePanel();
+        break;
+      case 'Enter':
+        if (onButton || inPanel) return; // let buttons/summary/panel controls handle Enter
+        e.preventDefault();
+        DL.editor.startAtNextOpen();
+        break;
+      case 'e': case 'E':
+        if (inPanel) return;
+        e.preventDefault();
+        DL.editor.startAtNextOpen();
+        break;
+      case 'p': case 'P':
+        DL.setPhase(DL.store.state.phase === 'filling' ? 'assigning' : 'filling');
+        DL.render();
+        DL.toast(DL.store.state.phase === 'filling' ? 'Phase: Filling' : 'Phase: Assigning teams');
+        break;
+      case 't': case 'T':
+        toggleSetting('showTimes', 'Sold-time column on', 'Sold-time column off');
+        break;
+      case 'g': case 'G':
+        toggleSetting('showGuides', 'Safe-area guides on', 'Safe-area guides off');
+        break;
+      case 'd': case 'D':
+        DL.store.settings.theme = DL.store.settings.theme === 'dark' ? 'light' : 'dark';
+        DL.saveSettings();
+        DL.refreshAll();
+        break;
+    }
+  }
+
+  /* ---------- cross-tab sync (another tab of the same origin edited data) ---------- */
+
+  function onStorage(e) {
+    if (e.key !== DL.KEYS.settings && e.key !== DL.KEYS.state) return;
+    if (e.key === DL.KEYS.settings) DL.loadSettings();
+    else DL.loadState(); // also clears the undo stack (stale entries would revert the other tab's edits)
+    DL.applyStyles();
+    DL.render(); // deferred automatically if a cell is being edited
+    DL.settingsUI.sync();
+  }
+
+  /* ---------- boot ---------- */
+
+  function init() {
+    // Optional URL override for the preview background, e.g. ?bg=transparent
+    var m = /[?&]bg=(checker|dark|light|transparent)\b/.exec(window.location.search);
+    if (m) DL.runtimeBg = m[1];
+
+    DL.loadAll();
+    DL.settingsUI.build();
+    DL.applyStyles();
+    DL.render();
+    DL.settingsUI.sync();
+
+    document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
+    document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });
+    document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousemove', wake, { passive: true });
+    document.addEventListener('mousedown', wake, { passive: true });
+    window.addEventListener('resize', DL.layoutViewport);
+    window.addEventListener('storage', onStorage);
+    // Re-run a render that was deferred while a cell was being edited.
+    document.addEventListener('focusout', function () { setTimeout(DL.flushRender, 0); });
+
+    // No wake() here: editor chrome (gear, guides) appears only after real
+    // mouse/keyboard activity, so reloading the browser layer shows nothing extra.
+    if (DL.loadWarning) {
+      DL.toast(DL.loadWarning, 8000);
+      DL.loadWarning = '';
+    }
+  }
+
+  init();
+})();
