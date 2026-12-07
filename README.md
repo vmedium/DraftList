@@ -126,7 +126,7 @@ The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry t
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
 | Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
-| Testing | Add one record, Auto fill, Reset |
+| Testing | Add one record, Auto fill, Reset list (clears the list, keeps settings and log), Reset everything (like a fresh install: default settings, sample list, empty log) |
 
 **Look tab**
 

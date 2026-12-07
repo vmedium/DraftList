@@ -545,13 +545,28 @@
       DL.render();
       DL.toast(n ? 'Filled ' + n + ' open spots' : 'No open spots left');
     }));
-    row.appendChild(button('Reset', null, function () {
-      if (!window.confirm('Reset the list? All buyers, prices and teams are cleared (the event log is kept).')) return;
+    box.appendChild(row);
+
+    var row2 = el('div', 'btn-row');
+    row2.appendChild(button('Reset list', null, function () {
+      if (!window.confirm('Reset the list? All buyers, prices and teams are cleared. Settings and the activity log are kept.')) return;
       DL.clearList();
       DL.render();
       DL.toast('List reset');
     }));
-    box.appendChild(row);
+    row2.appendChild(button('Reset everything', 'danger', function () {
+      if (!window.confirm('Reset everything, as if Draft List was just installed?\n\n' +
+        '• All settings go back to defaults\n• The list is replaced by the sample list\n• The activity log is erased\n\n' +
+        'Export the list and log first if you need them. This cannot be undone.')) return;
+      DL.resetEverything();
+      try { window.localStorage.removeItem('draftlist.settingsTab'); } catch (e) { /* private mode */ }
+      dat.dirty = false;
+      showTab('Show');
+      refreshAll();
+      syncData(true);
+      DL.toast('Everything reset');
+    }));
+    box.appendChild(row2);
   }
 
   function buildShortcuts(box) {

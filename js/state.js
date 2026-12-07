@@ -668,7 +668,17 @@
     DL.saveState();
   };
 
-  DL.clearList = function () {
+  // Back to a fresh install: default settings, the sample list, empty log.
+  DL.resetEverything = function () {
+    DL.store.settings = DL.defaultSettings();
+    DL.store.settings.settingsV2 = true;
+    DL.store.state = DL.seedState();
+    undoStack.length = 0;
+    DL.saveSettings();
+    DL.saveState();
+  };
+
+    DL.clearList = function () {
     var st = DL.store.state;
     logEvent({ t: DL.nowISO(), row: null, field: 'clear', from: DL.counts().sold, to: 0 });
     st.rows = st.teams.map(DL.newRow);
