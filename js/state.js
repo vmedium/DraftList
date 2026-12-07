@@ -475,8 +475,8 @@
    *  - time:  soldAt ascending (entry order).
    * The # column shows the position in this order.
    */
-  DL.displayOrder = function () {
-    var rows = DL.store.state.rows, by = DL.store.settings.sortBy;
+  DL.displayOrder = function (sortBy) {
+    var rows = DL.store.state.rows, by = sortBy || DL.store.settings.sortBy;
     var sold = [], open = [];
     rows.forEach(function (r, i) { (DL.hasSale(r) ? sold : open).push(i); });
     function ts(i) { var t = Date.parse(rows[i].soldAt); return isNaN(t) ? Infinity : t; }
@@ -490,6 +490,15 @@
       return (ts(a) - ts(b)) || (a - b);
     });
     return sold.concat(open);
+  };
+
+  // Draft pick number per row index (1-based): position in price order.
+  // The # column always shows this, whichever sort is on screen, so sorting
+  // by entry time moves rows but each keeps its pick number.
+  DL.pickNumbers = function () {
+    var picks = [];
+    DL.displayOrder('price').forEach(function (i, pos) { picks[i] = pos + 1; });
+    return picks;
   };
 
   DL.setBreakName = function (raw) {
@@ -800,7 +809,9 @@
     var head = ['break', 'pick', 'spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
     var lines = [head.join(',')];
     var rows = DL.store.state.rows;
-    DL.displayOrder().forEach(function (i, pos) {
+    var picks = DL.pickNumbers();
+    DL.displayOrder().forEach(function (i) {
+      var pos = picks[i] - 1;
       var r = rows[i];
       lines.push([csvCell(DL.store.state.breakName || ''), pos + 1, i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
         csvCell(r.team), r.soldAt || '', r.updatedAt || '', r.teamAssignedAt || ''].join(','));

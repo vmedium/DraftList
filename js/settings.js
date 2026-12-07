@@ -114,7 +114,9 @@
       ]
     },
     { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
-    { title: 'Keyboard shortcuts', custom: buildShortcuts }
+    // ---- Shortcuts ----
+    { group: 'Shortcuts' },
+    { title: 'Keyboard shortcuts', open: true, custom: buildShortcuts }
   ];
 
   /* ---------- generic field builder ---------- */

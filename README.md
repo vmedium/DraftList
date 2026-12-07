@@ -40,7 +40,7 @@ On first load you'll see a few example sold rows so the layout looks alive. Use 
 
 ## Running a break
 
-**Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch with the **Price ↓ / Entry time** buttons at the top of the editor, or the **O** key. The `#` column is the position in the current sort. Unsold spots always sit at the bottom.
+**Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch with the **Price ↓ / Entry time** buttons at the top of the editor, or the **O** key. The `#` column is always the **draft pick** (position by price), and it travels with its row: sorted by entry time, the rows move but each keeps its pick number. Unsold spots always sit at the bottom.
 
 The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.
 
@@ -114,7 +114,7 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ## Settings overview
 
-The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry time**, or **O**) and **Settings** (or **S**). Two tabs split what you touch every break from what you set once:
+The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry time**, or **O**) and **Settings** (or **S**). Tabs split what you touch every break (**Show**) from what you set once (**Look**); **Shortcuts** lists the keyboard shortcuts.
 
 **Show tab**
 
@@ -178,7 +178,7 @@ Timestamps stay off the on-stream view. Hover a row to see them in a tooltip, or
 
 **Settings → Export & backup:**
 
-- **Export CSV:** one line per row in the current sort order (`break` = break name, `pick` = position, `spot` = entry slot), including timestamps. File name like `Break-465-4X-Hobby_2026-12-07_19-30.csv`. Good for spreadsheets, shipping, payouts.
+- **Export CSV:** one line per row in the current sort order (`break` = break name, `pick` = draft pick by price, `spot` = entry slot), including timestamps. File name like `Break-465-4X-Hobby_2026-12-07_19-30.csv`. Good for spreadsheets, shipping, payouts.
 - **Export JSON:** full state (rows, settings, event log). Use it as a backup or to move between browsers.
 - **Import JSON:** restore a previous export.
 - **Clear list:** empties all rows after you confirm. Export first if you need the record.

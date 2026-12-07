@@ -305,7 +305,8 @@
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
     var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st) };
     var frag = document.createDocumentFragment();
-    DL.displayOrder().forEach(function (i, pos) { frag.appendChild(buildRow(st.rows[i], i, pos, cols, ctx)); });
+    var picks = DL.pickNumbers();
+    DL.displayOrder().forEach(function (i) { frag.appendChild(buildRow(st.rows[i], i, picks[i] - 1, cols, ctx)); });
     var list = $('list');
     list.textContent = '';
     list.appendChild(frag);
