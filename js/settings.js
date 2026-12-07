@@ -393,7 +393,7 @@
     r.appendChild(dat.teamCount);
     box.appendChild(r);
 
-    var sl = el('label', 'f-label block', 'Special sale types (one per line; Default = no special type)');
+    var sl = el('label', 'f-label block', 'Special sale types (one per line; Standard = no special type)');
     sl.htmlFor = 'set-saletypes';
     box.appendChild(sl);
     dat.sale = el('textarea');
@@ -477,7 +477,7 @@
     if (document.activeElement !== dat.sale) dat.sale.value = s.saleTypes.join('\n');
     dat.defSale.textContent = '';
     [''].concat(s.saleTypes).forEach(function (t) {
-      var o = el('option', null, t || 'Default');
+      var o = el('option', null, t || DL.STANDARD_LABEL);
       o.value = t;
       dat.defSale.appendChild(o);
     });

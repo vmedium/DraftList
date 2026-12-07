@@ -186,7 +186,7 @@
     switch (e.field) {
       case 'buyer': return spot + ' buyer ' + q(e.from) + ' → ' + q(e.to) + (e.source ? ' [' + e.source + ']' : '');
       case 'price': return spot + ' price ' + (e.from == null ? '—' : DL.formatPrice(e.from)) + ' → ' + (e.to == null ? '—' : DL.formatPrice(e.to)) + (e.source ? ' [' + e.source + ']' : '');
-      case 'saleType': return spot + ' sale type ' + (e.from || 'Default') + ' → ' + (e.to || 'Default') + (e.source ? ' [' + e.source + ']' : '');
+      case 'saleType': return spot + ' sale type ' + (e.from || DL.STANDARD_LABEL) + ' → ' + (e.to || DL.STANDARD_LABEL) + (e.source ? ' [' + e.source + ']' : '');
       case 'team': return spot + ' team ' + q(e.from) + ' → ' + q(e.to) + (e.source ? ' [' + e.source + ']' : '');
       case 'spin': return spot + who + ' spun ' + q(e.to) + (e.kind === 's2p1' ? ' (Spin 2 Pick 1, first)' : e.kind === 'stash' ? ' (Stash or Pass)' : '');
       case 'spin2': return spot + who + ' second spin ' + q(e.to);

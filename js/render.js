@@ -151,7 +151,10 @@
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
       var maxLen = 0;
-      st.rows.forEach(function (r) { if (r.saleType && r.saleType.length > maxLen) maxLen = r.saleType.length; });
+      st.rows.forEach(function (r) {
+        var label = r.saleType || (DL.hasSale(r) ? DL.STANDARD_LABEL : '');
+        if (label.length > maxLen) maxLen = label.length;
+      });
       var tw = maxLen ? Math.min(11, maxLen * 0.42 + 1.1) : 1.5;
       cols.push({ key: 'saleType', w: tw.toFixed(2) + 'em', label: maxLen ? 'Type' : '' });
     }
@@ -206,9 +209,12 @@
         case 'saleType':
           cell = editable('saleType');
           if (r.saleType) {
-            var chip = el('span', 'chip', r.saleType);
-            if (s.defaultSaleType && r.saleType === s.defaultSaleType) chip.classList.add('default');
+            // Specials stand out: Spin 2 Pick 1 purple, Stash or Pass blue.
+            var chip = el('span', 'chip kind-' + DL.spinKind(r.saleType), r.saleType);
             cell.appendChild(chip);
+          } else if (DL.hasSale(r)) {
+            // A sold spot with no special type still shows something.
+            cell.appendChild(el('span', 'chip standard', DL.STANDARD_LABEL));
           } else {
             cell.classList.add('empty');
           }

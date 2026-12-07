@@ -235,12 +235,18 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
   color: var(--accent);
   background: var(--accent-soft);
 }
-/* The default sale type renders subtly. */
-.chip.default {
+/* Standard (no special type): subdued. */
+.chip.standard {
   color: var(--muted);
   background: var(--chip-bg);
   font-weight: 500;
 }
+/* Specials: Spin 2 Pick 1 purple, Stash or Pass blue. */
+.chip.kind-s2p1 { color: #6d43cf; background: rgba(122, 79, 214, 0.14); }
+.chip.kind-stash { color: #2463d1; background: rgba(47, 111, 217, 0.13); }
+.theme-dark .chip.kind-s2p1,
+html.theme-dark .chip.kind-s2p1 { color: #c2a4ff; background: rgba(160, 110, 255, 0.22); }
+html.theme-dark .chip.kind-stash { color: #8fb6ff; background: rgba(80, 140, 255, 0.2); }
 
 .c-team .v { font-weight: 500; }
 .c-team.empty .v { color: var(--muted); opacity: 0.5; }

@@ -51,7 +51,7 @@ As each spot sells, press **E** (or click the next empty row) and enter buyer, E
 | Column | What to type |
 | --- | --- |
 | Buyer | Whatnot handle, e.g. `cardking88` |
-| Sale type | Leave it as **Default** for a normal auction / buy it now (no chip is shown). Pick a special only when it applies: Spin 2 Pick 1, Stash or Pass (editable list) |
+| Sale type | Leave it as **Standard** for a normal auction / buy it now (a subdued Standard chip is shown). Pick a special only when it applies: Spin 2 Pick 1, Stash or Pass (editable list) |
 | Price | `45`, `$45`, `45.50`, `45,50`, `1,200` all work. Anything else (letters, minus signs, notes like `45 (2 spots)`) is rejected with a short message and the old value is kept. |
 
 The team column is hidden or dimmed during Filling (setting). Unsold rows show as open slots (`—`). The most recent sale gets a gentle highlight that fades out.
@@ -64,7 +64,7 @@ After sell-out, randomize however you normally do (on stream, wheel, cards), the
 
 | Sale type | Reveal |
 | --- | --- |
-| Default | One reel; when it stops, that team is assigned. |
+| Standard | One reel; when it stops, that team is assigned. |
 | Spin 2 Pick 1 | Reel 1 stops, reel 2 stops, then click the team the buyer picked. |
 | Stash or Pass | One reel stops, then **Stash** (keep it) or **Pass**. One pass only: the next spin (never the passed team) is final and is assigned automatically. |
 
