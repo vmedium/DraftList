@@ -121,9 +121,7 @@
         if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
       case 'o': case 'O':
-        DL.store.settings.sortBy = DL.store.settings.sortBy === 'time' ? 'price' : 'time';
-        DL.saveSettings();
-        DL.refreshAll();
+        DL.settingsUI.set('sortBy', DL.store.settings.sortBy === 'time' ? 'price' : 'time');
         DL.toast(DL.store.settings.sortBy === 'time' ? 'Sorted by entry time' : 'Sorted by price');
         break;
       case 't': case 'T':
@@ -185,6 +183,9 @@
     document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
     document.getElementById('hdr').addEventListener('mousedown', DL.editor.onHeaderMouseDown);
     document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-sort]'), function (b) {
+      b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
+    });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousemove', wake, { passive: true });

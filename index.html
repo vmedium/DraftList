@@ -8,7 +8,13 @@
 </head>
 <body>
   <!-- Editor toolbar (hidden in ?view=overlay). -->
-  <div id="toolbar"><button id="gear" type="button" title="Settings (S)">Settings</button></div>
+  <div id="toolbar">
+    <div class="tb-group" role="group" aria-label="Sort list by">
+      <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
+      <button type="button" class="tb-btn" data-sort="time" title="Sort by entry time, first sale first (O)">Entry time</button>
+    </div>
+    <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
+  </div>
 
   <!-- Fixed-size canvas (default 1080x1920), scaled to fit the window. -->
   <div id="stage">

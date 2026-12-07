@@ -40,7 +40,7 @@ On first load you'll see a few example sold rows so the layout looks alive. Use 
 
 ## Running a break
 
-**Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch in **Settings → Session** or with the **O** key. The `#` column is the position in the current sort. Unsold spots always sit at the bottom.
+**Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch with the **Price ↓ / Entry time** buttons at the top of the editor, or the **O** key. The `#` column is the position in the current sort. Unsold spots always sit at the bottom.
 
 The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.
 
@@ -114,13 +114,13 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ## Settings overview
 
-Open with the **Settings** button at the top right (or **S**). Two tabs split what you touch every break from what you set once:
+The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry time**, or **O**) and **Settings** (or **S**). Two tabs split what you touch every break from what you set once:
 
 **Show tab**
 
 | Section | What's there |
 | --- | --- |
-| Session | Break name, title, phase (Filling / Assigning teams), sort (price / entry time), counts and total, Edit next open spot, Undo |
+| Session | Break name, title, phase (Filling / Assigning teams), counts and total, Edit next open spot, Undo |
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
 | Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |

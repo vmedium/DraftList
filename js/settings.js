@@ -260,14 +260,6 @@
     box.appendChild(el('div', 'f-label small', 'Phase (P)'));
     box.appendChild(seg);
 
-    var sortSeg = el('div', 'seg');
-    ses.sortPrice = button('Price (high → low)', null, function () { set('sortBy', 'price'); });
-    ses.sortTime = button('Entry time', null, function () { set('sortBy', 'time'); });
-    sortSeg.appendChild(ses.sortPrice);
-    sortSeg.appendChild(ses.sortTime);
-    box.appendChild(el('div', 'f-label small', 'Sort list by (O)'));
-    box.appendChild(sortSeg);
-
     ses.stats = el('div', 'stats');
     box.appendChild(ses.stats);
 
@@ -314,8 +306,6 @@
     if (!ses.stats) return;
     var st = DL.store.state, s = S(), c = DL.counts();
     ses.fill.classList.toggle('on', st.phase === 'filling');
-    ses.sortPrice.classList.toggle('on', s.sortBy !== 'time');
-    ses.sortTime.classList.toggle('on', s.sortBy === 'time');
     ses.assign.classList.toggle('on', st.phase === 'assigning');
     ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
       ' teams · ' + DL.formatPrice(c.revenue) + ' total';
@@ -616,5 +606,5 @@
   }
 
   DL.refreshAll = refreshAll;
-  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession };
+  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession, set: set };
 })();
