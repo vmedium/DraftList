@@ -50,6 +50,15 @@
     toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 1600);
   };
 
+  // Entering Assigning: open the first spot without a team, so the dropdown
+  // ("Pick a team (N left)") is ready right away. Not when every spot has one.
+  DL.startAssigning = function () {
+    if (DL.readOnly || !DL.teamColumnVisible()) return;
+    var rows = DL.store.state.rows;
+    var open = rows.some(function (r) { return !r.team; });
+    if (open) setTimeout(function () { DL.editor.startAtNextOpen(); }, 0);
+  };
+
   /* ---------- keyboard ---------- */
 
   function isTypingTarget(t) {
@@ -109,6 +118,7 @@
         DL.setPhase(DL.store.state.phase === 'filling' ? 'assigning' : 'filling');
         DL.render();
         DL.toast(DL.store.state.phase === 'filling' ? 'Phase: Filling' : 'Phase: Assigning teams');
+        if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
       case 'o': case 'O':
         DL.store.settings.sortBy = DL.store.settings.sortBy === 'time' ? 'price' : 'time';

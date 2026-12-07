@@ -227,7 +227,12 @@
   function buildSession(box) {
     var seg = el('div', 'seg');
     ses.fill = button('Filling', null, function () { DL.setPhase('filling'); DL.render(); });
-    ses.assign = button('Assigning teams', null, function () { DL.setPhase('assigning'); DL.render(); });
+    ses.assign = button('Assigning teams', null, function () {
+      DL.setPhase('assigning');
+      DL.render();
+      DL.togglePanel(false);
+      DL.startAssigning();
+    });
     seg.appendChild(ses.fill);
     seg.appendChild(ses.assign);
     box.appendChild(el('div', 'f-label small', 'Phase (P)'));
