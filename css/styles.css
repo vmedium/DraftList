@@ -374,6 +374,8 @@ body.panel-open #toolbar { visibility: hidden; } /* keep its space: no jump */
   --p-line: #e6e6e6;
   --p-input: #ffffff;
   --p-accent: #3d6fd9;
+  --p-head: #ececec;      /* title bar + tabs: a step darker than the panel */
+  --p-open: #f3f3f3;      /* an expanded section */
   position: fixed;
   top: 0;
   right: 0;
@@ -404,6 +406,8 @@ html.theme-dark #panel {
   --p-input: #242424;
   --p-accent: #7ea3ff;
   --p-btn-line: #444;
+  --p-head: #141414;
+  --p-open: #222222;
 }
 
 .panel-head {
@@ -412,7 +416,7 @@ html.theme-dark #panel {
   align-items: center;
   justify-content: space-between;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--p-line);
+  background: var(--p-head);
 }
 .panel-title { font-weight: 650; font-size: 14px; }
 
@@ -423,6 +427,7 @@ html.theme-dark #panel {
 }
 
 .sec { border-bottom: 1px solid var(--p-line); }
+.sec[open] { background: var(--p-open); }
 .sec > summary {
   cursor: pointer;
   padding: 10px 14px;
@@ -542,7 +547,8 @@ html.theme-dark #panel .seg .btn.on { background: rgba(255, 255, 255, 0.1); box-
 .tabs {
   display: flex;
   gap: 4px;
-  padding: 8px 14px 0;
+  padding: 0 14px;
+  background: var(--p-head);
   border-bottom: 1px solid var(--p-line);
 }
 .tabs button {
