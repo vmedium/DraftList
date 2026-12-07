@@ -8,6 +8,8 @@
 #include "vendor/browser-panel.hpp"
 
 #include <QDesktopServices>
+#include <QDockWidget>
+#include <QEvent>
 #include <QLabel>
 #include <QPushButton>
 #include <QTimer>
@@ -30,6 +32,22 @@ void on_frontend_event(enum obs_frontend_event event, void *)
 		g_browser = nullptr;
 	}
 }
+
+// Same as OBS's own browser docks (frontend/docks/BrowserDock.cpp): when the
+// dock is closed, close the browser; QCefWidget recreates it by itself on its
+// next show. Without this the reopened dock is blank on macOS.
+class DockCloseFilter : public QObject {
+public:
+	using QObject::QObject;
+
+protected:
+	bool eventFilter(QObject *obj, QEvent *event) override
+	{
+		if (event->type() == QEvent::Close && g_browser && obs_browser_qcef_version() >= 2)
+			g_browser->closeBrowser();
+		return QObject::eventFilter(obj, event);
+	}
+};
 
 void open_in_browser(void *)
 {
@@ -67,6 +85,15 @@ void attach_browser_when_ready(QWidget *container, QVBoxLayout *layout, int trie
 	}
 	layout->addWidget(browser);
 	g_browser = browser;
+
+	// The QDockWidget OBS wrapped our container in.
+	for (QWidget *w = container->parentWidget(); w; w = w->parentWidget()) {
+		if (auto *dock = qobject_cast<QDockWidget *>(w)) {
+			dock->setAttribute(Qt::WA_NativeWindow);
+			dock->installEventFilter(new DockCloseFilter(dock));
+			break;
+		}
+	}
 }
 
 } // namespace
