@@ -128,6 +128,33 @@
     };
   }
 
+  /* ---------- auto-reload when the plugin is updated ---------- */
+
+  // The plugin build writes version.txt next to the web files. If it changes
+  // while this page is open (a new version was installed), reload so OBS
+  // shows the new code. Waits while a cell is being edited.
+  var VERSION_POLL_MS = 3000;
+  function watchVersion() {
+    var current = null;
+    function check() {
+      fetchT('version.txt', { cache: 'no-store' }, 2000).then(function (r) {
+        return r.ok ? r.text() : null;
+      }).then(function (v) {
+        v = v && v.trim();
+        if (!v) return; // missing mid-install, or not served: try again later
+        if (current === null) { current = v; return; }
+        if (v !== current) reloadWhenIdle();
+      }, function () { /* server restarting: try again later */ });
+    }
+    check();
+    setInterval(check, VERSION_POLL_MS);
+  }
+
+  function reloadWhenIdle() {
+    if (DL.editor && DL.editor.isEditing()) { setTimeout(reloadWhenIdle, 1000); return; }
+    window.location.reload();
+  }
+
   /* ---------- start ---------- */
 
   // Decide the mode and load the data. Resolves when DL.store is ready.
@@ -150,6 +177,7 @@
         schedulePush();
       }
       listen();
+      watchVersion();
     }, function () {
       // No server (GitHub Pages, plain static hosting): use localStorage.
       DL.saveSettings = localSaveSettings;

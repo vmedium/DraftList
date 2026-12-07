@@ -30,7 +30,7 @@ Needs Xcode and CMake (`brew install cmake`). The first configure downloads OBS 
 ./build-mac.sh pkg        # build + release/DraftList-<version>.pkg
 ```
 
-Restart OBS after installing. The OBS log (Help → Log Files) shows `[draftlist] serving … on http://127.0.0.1:4777` when it loaded.
+Restart OBS after installing a plugin with C++ changes. Web-only changes don't need a restart: each build writes `version.txt`, and open overlay and dock pages notice the new version within a few seconds and reload themselves (waiting if you're mid-edit). The OBS log (Help → Log Files) shows `[draftlist] serving … on http://127.0.0.1:4777` when it loaded.
 
 Web changes (`index.html`, `css/`, `js/`, `data/` at the repo root) are copied into the plugin on every `build-mac.sh` run. To work on the page without rebuilding, run the dev server with the same API: `python3 tools/devserver.py` and open `http://localhost:4777/?view=control` and `/?view=overlay` (quit OBS first, or use another port: `python3 tools/devserver.py 4800`).
 

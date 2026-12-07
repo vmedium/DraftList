@@ -54,6 +54,10 @@ file(COPY "${DRAFTLIST_WEB_ROOT}/index.html" DESTINATION "${DRAFTLIST_WEB_OUT}")
 foreach(_dir css js data)
   file(COPY "${DRAFTLIST_WEB_ROOT}/${_dir}" DESTINATION "${DRAFTLIST_WEB_OUT}")
 endforeach()
+# Build stamp: open overlay/dock pages poll this and reload when it changes,
+# so a new install shows up in OBS without reloading anything by hand.
+string(TIMESTAMP _dl_build_stamp "%Y%m%d%H%M%S")
+file(WRITE "${DRAFTLIST_WEB_OUT}/version.txt" "${_dl_build_stamp}")
 
 target_sources(
   ${CMAKE_PROJECT_NAME}
