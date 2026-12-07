@@ -28,7 +28,7 @@
     // ---- Look: set once ----
     { group: 'Look' },
     {
-      title: 'Box', hint: 'Where the list sits on the 1080 × 1920 frame.',
+      title: 'Box', open: true, hint: 'Where the list sits on the 1080 × 1920 frame.',
       fields: [
         { k: 'boxX', l: 'X (from left)', t: 'number', min: 0, max: 8000 },
         { k: 'boxY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
