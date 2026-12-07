@@ -97,26 +97,20 @@
       ]
     },
     {
-      title: 'Safe area guide', hint: 'Shades where Whatnot draws its own buttons and chat, so you can keep the box clear of them. Editor only; it does not move the box.',
-      fields: [
-        { k: 'safeTop', l: 'Top', t: 'number', min: 0, max: 3000 },
-        { k: 'safeRight', l: 'Right', t: 'number', min: 0, max: 3000 },
-        { k: 'safeBottom', l: 'Bottom', t: 'number', min: 0, max: 3000 },
-        { k: 'safeLeft', l: 'Left', t: 'number', min: 0, max: 3000 },
-        { k: 'showGuides', l: 'Show the guide (G)', t: 'check' }
-      ]
-    },
-    {
-      title: 'Preview', hint: 'Editor background behind the frame. Transparent = what a browser layer shows.',
-      fields: [
-        { k: 'previewBg', l: 'Background', t: 'select', o: [['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']] }
-      ]
-    },
-    {
-      title: 'Canvas', hint: 'Frame size. 1080 × 1920 for Whatnot vertical.',
+      title: 'Canvas', hint: 'Frame size (1080 × 1920 for Whatnot vertical) and editor-only helpers.',
       fields: [
         { k: 'canvasW', l: 'Width (px)', t: 'number', min: 200, max: 8000 },
-        { k: 'canvasH', l: 'Height (px)', t: 'number', min: 200, max: 8000 }
+        { k: 'canvasH', l: 'Height (px)', t: 'number', min: 200, max: 8000 },
+        { k: 'previewBg', l: 'Preview background', t: 'select', o: [['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']] },
+        { k: 'showGuides', l: 'Show safe area guide (G)', t: 'check' },
+        {
+          t: 'more', l: 'Safe area insets', fields: [
+            { k: 'safeTop', l: 'Top', t: 'number', min: 0, max: 3000 },
+            { k: 'safeRight', l: 'Right', t: 'number', min: 0, max: 3000 },
+            { k: 'safeBottom', l: 'Bottom', t: 'number', min: 0, max: 3000 },
+            { k: 'safeLeft', l: 'Left', t: 'number', min: 0, max: 3000 }
+          ]
+        }
       ]
     },
     { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
