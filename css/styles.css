@@ -528,7 +528,7 @@ body.compact #stage {
   width: auto !important;
   height: auto !important;
   overflow: visible;
-  padding: 46px 8px 12px;
+  padding: 42px 6px 10px;
   box-shadow: none !important;
 }
 body.compact #guides { display: none; }
@@ -540,11 +540,11 @@ body.compact #box {
   border-radius: 12px;
   background: var(--box-bg);
 }
-body.compact .hdr { font-size: 17px; flex-wrap: wrap; row-gap: 2px; padding: 0 6px 8px; }
+body.compact .hdr { font-size: 15px; flex-wrap: wrap; row-gap: 2px; padding: 0 6px 8px; }
 body.compact .hdr .title { white-space: normal; }
 body.compact .hdr .progress { font-size: 11px; }
-body.compact .list { font-size: 14px; }
-body.compact .row { flex: none; height: 30px; }
+body.compact .list { font-size: 13px; }
+body.compact .row { flex: none; height: 23px; }
 body.compact .colhead { font-size: 11px; }
 body.compact .ftr { font-size: 12px; }
 body.compact #gear { opacity: 1; }

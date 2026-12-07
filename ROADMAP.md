@@ -155,7 +155,7 @@ status (future): "open" | "sold" | "voided" | "refunded"
 
 **SaleType**
 ```
-id, label ("Spin 2 Pick 1", "Stasher Pass"; a regular sale has no type), short label?, color?
+id, label ("Spin 2 Pick 1", "Stash or Pass"; a regular sale has no type), short label?, color?
 ```
 
 **TeamList preset**

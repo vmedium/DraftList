@@ -17,7 +17,10 @@
 
   // Special sale formats only. A plain sale (auction / buy it now) has no type
 // and shows no chip.
-  DL.DEFAULT_SALE_TYPES = ['Spin 2 Pick 1', 'Stasher Pass'];
+  DL.DEFAULT_SALE_TYPES = ['Spin 2 Pick 1', 'Stash or Pass'];
+  // Renamed types: saved data with the old name is updated on load.
+  DL.RENAMED_TYPES = { 'stasher pass': 'Stash or Pass' };
+  function renamedType(t) { return DL.RENAMED_TYPES[String(t || '').toLowerCase()] || t; }
   // Old v1 defaults that are no longer types; stripped from saved data on load.
   DL.LEGACY_PLAIN_TYPES = ['auction', 'buy it now'];
   function isLegacyPlain(t) { return DL.LEGACY_PLAIN_TYPES.indexOf(String(t || '').toLowerCase()) >= 0; }
@@ -257,7 +260,7 @@
       ['breakqueen22', 62, 'Spin 2 Pick 1'],
       ['tj.hobby', 120, ''],
       ['slabhunter', 48, ''],
-      ['rookie.rips', 55, 'Stasher Pass']
+      ['rookie.rips', 55, 'Stash or Pass']
     ];
     var base = Date.now() - seed.length * 95 * 1000;
     seed.forEach(function (s, i) {
@@ -299,6 +302,8 @@
       if (!d.saleTypes.length) d.saleTypes = DL.DEFAULT_SALE_TYPES.slice();
       if (isLegacyPlain(d.defaultSaleType)) d.defaultSaleType = '';
     }
+    d.saleTypes = d.saleTypes.map(renamedType).filter(function (t, i, a) { return a.indexOf(t) === i; });
+    d.defaultSaleType = renamedType(d.defaultSaleType);
     if (d.sortBy !== 'time') d.sortBy = 'price';
     d.settingsV2 = true;
     return d;
@@ -314,6 +319,7 @@
     row.buyer = cleanText(r.buyer, 60);
     row.saleType = cleanText(r.saleType, 40);
     if (isLegacyPlain(row.saleType)) row.saleType = ''; // migration, see DEFAULT_SALE_TYPES
+    row.saleType = renamedType(row.saleType);
     row.team = cleanText(r.team, 60);
     row.price = typeof r.price === 'number' && isFinite(r.price) && r.price >= 0 ? r.price : null;
     row.soldAt = isoOrNull(r.soldAt);
