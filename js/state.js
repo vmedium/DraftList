@@ -62,7 +62,7 @@
       boxX: 40,
       boxY: 400,
       boxW: 600,
-      boxH: 1280,
+      boxH: 1100,
       // Auto size box: show sold spots + the next few open ones, box shrinks
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
