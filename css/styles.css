@@ -515,12 +515,26 @@ html.theme-dark #panel {
 
 /* Choice buttons (phase, sort): normal buttons side by side, chosen one filled. */
 .seg {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+  display: inline-flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid var(--p-line);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.04);
 }
-.seg .btn { flex: none; }
-.seg .btn.on { background: var(--p-fg); border-color: var(--p-fg); color: var(--p-bg); }
+.seg .btn {
+  flex: none;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--p-muted);
+  font-weight: 500;
+}
+.seg .btn:hover { color: var(--p-fg); }
+.seg .btn.on { background: var(--p-input); color: var(--p-fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+html.theme-dark #panel .seg { background: rgba(255, 255, 255, 0.03); }
+html.theme-dark #panel .seg .btn.on { background: rgba(255, 255, 255, 0.1); box-shadow: none; }
 
 /* Show / Look tabs at the top of Settings. */
 .tabs {
