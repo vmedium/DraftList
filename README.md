@@ -116,7 +116,7 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ## Settings overview
 
-The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry time**, or **O**), an **Auto size** toggle, and **Settings** (or **S**). Tabs split what you touch every break (**Show**) from what you set once (**Look**); **Shortcuts** lists the keyboard shortcuts.
+The bar at the top of the editor has **Filling | Assigning** (or **P**), the sort buttons (**Price ↓** / **Entry time**, or **O**), an **Auto size** toggle, and **Settings** (or **S**). Tabs split what you touch every break (**Show**) from what you set once (**Look**); **Shortcuts** lists the keyboard shortcuts.
 
 **Show tab**
 

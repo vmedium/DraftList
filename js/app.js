@@ -188,6 +188,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-sort]'), function (b) {
       b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-phase]'), function (b) {
+      b.addEventListener('click', function () { DL.setPhase(b.getAttribute('data-phase')); DL.render(); });
+    });
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-toggle]'), function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-toggle');

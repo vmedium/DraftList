@@ -403,6 +403,12 @@
       sb[k].classList.toggle('on', on);
       sb[k].setAttribute('aria-pressed', String(on));
     }
+    var ph = document.querySelectorAll('#toolbar [data-phase]');
+    for (var p = 0; p < ph.length; p++) {
+      var onP = ph[p].getAttribute('data-phase') === st.phase;
+      ph[p].classList.toggle('on', onP);
+      ph[p].setAttribute('aria-pressed', String(onP));
+    }
     var tg = document.querySelectorAll('#toolbar [data-toggle]');
     for (var t = 0; t < tg.length; t++) {
       var v = !!s[tg[t].getAttribute('data-toggle')];

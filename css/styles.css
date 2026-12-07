@@ -307,8 +307,9 @@ select.cell-input option { color: #262626; background: #ffffff; }
   right: 10px;
   z-index: 30;
   display: flex;
+  flex-wrap: wrap;      /* narrow docks: wrap onto a second line */
   align-items: center;
-  gap: 10px;
+  gap: 8px 10px;
 }
 /* Sort: a quiet segmented control. The chosen side is only a shade lighter. */
 .tb-group {
