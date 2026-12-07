@@ -342,7 +342,7 @@ html.theme-dark .tb-group .tb-btn.on { background: rgba(255, 255, 255, 0.1); col
 html.theme-dark .tb-btn { background: #262626; color: #ececec; border-color: rgba(255, 255, 255, 0.16); }
 html.theme-dark .tb-btn:hover { border-color: rgba(255, 255, 255, 0.4); }
 html.theme-dark .tb-btn.on { background: #ececec; border-color: #ececec; color: #161616; }
-body.panel-open #toolbar { display: none; }
+body.panel-open #toolbar { visibility: hidden; } /* keep its space: no jump */
 
 #toast {
   max-width: 90vw;
