@@ -29,15 +29,15 @@
     // ---- Look: set once ----
     { group: 'Look' },
     {
-      title: 'Box', open: true, hint: 'Where the list sits on the 1080 × 1920 frame.',
+      title: 'Box', open: true, hint: 'Where the list sits on the 1080 × 1920 frame. With Auto size on, the box hugs its content: Width and Height are the most it will use.',
       fields: [
         { k: 'boxX', l: 'X (from left)', t: 'number', min: 0, max: 8000 },
         { k: 'boxY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
-        { k: 'boxW', l: 'Width', t: 'number', min: 100, max: 8000 },
-        { k: 'boxH', l: 'Height (max height when auto sized)', t: 'number', min: 100, max: 8000 },
+        { k: 'boxW', l: 'Width (max when auto sized, incl. team column)', t: 'number', min: 100, max: 8000 },
+        { k: 'boxH', l: 'Height (max when auto sized)', t: 'number', min: 100, max: 8000 },
         { k: 'autoSizeBox', l: 'Auto size box (sold spots + a few open, bigger text early on)', t: 'check' },
         { k: 'openShown', l: 'Open spots shown', t: 'number', min: 0, max: 50, showIf: function (s) { return s.autoSizeBox; } },
-        { k: 'widenForTeam', l: 'Widen for team column (Assigning keeps the text size)', t: 'check' },
+        { k: 'widenForTeam', l: 'Let Assigning go past Width if the team column needs it (keeps the text size)', t: 'check' },
         {
           t: 'more', l: 'More box options', fields: [
             { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
