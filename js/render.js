@@ -436,7 +436,7 @@
     box.appendChild(reels);
 
     var msg = '';
-    if (sp.status === 'spinning') msg = sp.kind === 's2p1' ? 'Spin ' + sp.reels.length + ' of 2' : (sp.passes.length ? 'Passed · spinning again' : 'Spinning…');
+    if (sp.status === 'spinning') msg = sp.kind === 's2p1' ? 'Spin ' + sp.reels.length + ' of 2' : (sp.passes.length ? 'Passed · this spin is final' : 'Spinning…');
     else if (sp.status === 'choose') msg = sp.kind === 's2p1' ? 'Pick one' : sp.kind === 'stash' ? 'Stash or pass?' : '';
     else if (sp.status === 'done') msg = sp.choice ? sp.choice + '!' : '';
     box.appendChild(el('div', 'rv-status', msg));

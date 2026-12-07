@@ -66,7 +66,7 @@ After sell-out, randomize however you normally do (on stream, wheel, cards), the
 | --- | --- |
 | Default | One reel; when it stops, that team is assigned. |
 | Spin 2 Pick 1 | Reel 1 stops, reel 2 stops, then click the team the buyer picked. |
-| Stash or Pass | One reel stops, then **Stash** (keep it) or **Pass** (spin again; passed teams aren't spun again for that buyer). |
+| Stash or Pass | One reel stops, then **Stash** (keep it) or **Pass**. One pass only: the next spin (never the passed team) is final and is assigned automatically. |
 
 **Randomize all teams** (Settings → Session) fills every spot without a team at once: on stream the team column flicks through about ten reshuffles over two seconds and stops on the result. It asks first, can be undone, and is logged.
 

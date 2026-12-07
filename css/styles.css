@@ -322,8 +322,45 @@ select.cell-input option { color: #262626; background: #ffffff; }
   font-weight: 500;
 }
 .tb-group .tb-btn:hover { color: #262626; }
-/* Sort and Auto size sit together on the left; Settings goes to the right. */
-#toolbar .tb-left2 { margin-left: -4px; margin-right: auto; }
+/* Auto size: a plain on/off toggle with a small checkbox. Settings goes right. */
+.tb-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: auto;
+  padding: 5px 4px;
+  border: 0;
+  background: transparent;
+  font: 500 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #7a7a7a;
+  cursor: pointer;
+}
+.tb-toggle:hover { color: #262626; }
+.tb-toggle:focus-visible { outline: 2px solid #3d6fd9; outline-offset: 1px; border-radius: 4px; }
+.tb-check {
+  width: 13px;
+  height: 13px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  position: relative;
+}
+.tb-toggle.on { color: #262626; }
+.tb-toggle.on .tb-check { background: currentColor; }
+.tb-toggle.on .tb-check::after {
+  content: "";
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 3px;
+  height: 7px;
+  border: solid #ffffff;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
+}
+html.theme-dark .tb-toggle { color: #8e8e8e; }
+html.theme-dark .tb-toggle:hover,
+html.theme-dark .tb-toggle.on { color: #ececec; }
+html.theme-dark .tb-toggle.on .tb-check::after { border-color: #161616; }
 .tb-group .tb-btn.on { background: #ffffff; color: #262626; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 html.theme-dark .tb-group { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
 html.theme-dark .tb-group .tb-btn { background: transparent; color: #8e8e8e; }

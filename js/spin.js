@@ -10,8 +10,9 @@
  *  - single: one reel; when it stops the team is assigned.
  *  - s2p1  ("Spin 2 Pick 1"): reel 1, then reel 2, then the host clicks the
  *          team the buyer picked.
- *  - stash ("Stash or Pass"): one reel, then Stash (keep it) or Pass (spin
- *          again; passed teams are not spun again for this buyer).
+ *  - stash ("Stash or Pass"): one reel, then Stash (keep it) or Pass. One
+ *          pass only: the next spin (never the passed team) is final and is
+ *          assigned automatically.
  */
 (function () {
   'use strict';
@@ -111,6 +112,11 @@
           DL.logEvent({ t: iso(now), row: sp.row + 1, field: 'spin2', buyer: sp.buyer, to: team2 });
         }
         changed = true;
+      } else if (sp.kind === 'stash' && sp.passes.length) {
+        // Only one pass: the spin after a pass is final.
+        DL.logEvent({ t: iso(now), row: sp.row + 1, field: 'stash', buyer: sp.buyer, to: last.team, final: true });
+        assign(sp, last.team, 'after pass');
+        changed = true;
       } else {
         sp.status = 'choose';
         changed = true;
@@ -148,6 +154,7 @@
     var sp = DL.store.state.spin;
     if (!sp || sp.status !== 'choose') return '';
     var passed = sp.reels[sp.reels.length - 1].team;
+    if (sp.passes.length) return 'Only one pass.';
     sp.passes.push(passed);
     var opts = pool(sp.row, sp.passes);
     DL.logEvent({ t: DL.nowISO(), row: sp.row + 1, field: 'pass', buyer: sp.buyer, from: passed });
@@ -184,7 +191,7 @@
       case 'spin': return spot + who + ' spun ' + q(e.to) + (e.kind === 's2p1' ? ' (Spin 2 Pick 1, first)' : e.kind === 'stash' ? ' (Stash or Pass)' : '');
       case 'spin2': return spot + who + ' second spin ' + q(e.to);
       case 'pick': return spot + who + ' picked ' + q(e.to) + ' from ' + e.from;
-      case 'stash': return spot + who + ' stashed ' + q(e.to);
+      case 'stash': return spot + who + (e.final ? ' got ' + q(e.to) + ' (after pass, final)' : ' stashed ' + q(e.to));
       case 'pass': return spot + who + ' passed on ' + q(e.from);
       case 'spinCancel': return spot + who + ' reveal cancelled';
       case 'phase': return 'Phase ' + e.from + ' → ' + e.to;
