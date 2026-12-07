@@ -49,7 +49,7 @@ case "${1:-}" in
     pkgbuild --root release/root \
       --install-location "/Library/Application Support/obs-studio/plugins" \
       --identifier xyz.vmedium.draftlist --version "$VERSION" \
-      "${SIGN_ARGS[@]}" "$PKG"
+      ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} "$PKG"
     if [ "$1" = release ]; then
       echo "Notarizing (usually 1-5 minutes)..."
       xcrun notarytool submit "$PKG" --keychain-profile "$NOTARY_PROFILE" --wait
