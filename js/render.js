@@ -103,8 +103,28 @@
   };
 
   // Scale the fixed-size canvas to fit the window (1:1 at 1080x1920).
+  DL.COMPACT_WIDTH = 640;
+  DL.isCompact = function () {
+    if (DL.view === 'overlay') return false;
+    if (window.innerWidth < DL.COMPACT_WIDTH) return true; // OBS dock, narrow window
+    // Phones: the fixed-size canvas can widen the layout viewport, so also
+    // look at the physical screen on touch devices.
+    var touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    return !!touch && Math.min(window.screen.width, window.screen.height) < DL.COMPACT_WIDTH;
+  };
+
   DL.layoutViewport = function () {
     var s = DL.store.settings, stage = $('stage');
+    var compact = DL.isCompact();
+    if (compact !== document.body.classList.contains('compact')) {
+      document.body.classList.toggle('compact', compact);
+      if (DL.booted) DL.render(); // font sizes / layout change
+    }
+    if (compact) {
+      stage.style.transform = 'none';
+      stage.style.left = stage.style.top = '';
+      return;
+    }
     var panelW = 0;
     if (document.body.classList.contains('panel-open')) {
       panelW = $('panel').offsetWidth;
@@ -123,7 +143,7 @@
   function columnSpec(s, st, teamVis) {
     var cols = [];
     var n = st.rows.length;
-    if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.6 + 0.05).toFixed(2) + 'em', label: '#' });
+    if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.62 + 0.15).toFixed(2) + 'em', label: '#' });
     // Buyer and team share the flexible space; when teams are showing they
     // get the bigger share (team names are longer than most handles).
     cols.push({ key: 'buyer', w: teamVis ? 'minmax(0, 1fr)' : 'minmax(0, 1.35fr)', label: 'Buyer' });

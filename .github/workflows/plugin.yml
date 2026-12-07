@@ -1,0 +1,58 @@
+# Builds the Draft List OBS plugin for macOS (universal .pkg) and Windows (zip).
+# Artifacts appear on the workflow run page (Actions tab). Unsigned for now.
+name: Build OBS plugin
+
+on:
+  push:
+    branches: [main, "feat/**"]
+    paths: ["obs-plugin/**", "index.html", "css/**", "js/**", "data/**", ".github/workflows/plugin.yml"]
+  pull_request:
+    paths: ["obs-plugin/**", "index.html", "css/**", "js/**", "data/**", ".github/workflows/plugin.yml"]
+  workflow_dispatch:
+
+jobs:
+  macos:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: obs-plugin
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache OBS dependencies
+        uses: actions/cache@v4
+        with:
+          path: obs-plugin/.deps
+          key: deps-macos-${{ hashFiles('obs-plugin/buildspec.json') }}
+      - name: Build + package
+        run: ./build-mac.sh pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DraftList-macos
+          path: obs-plugin/release/*.pkg
+
+  windows:
+    runs-on: windows-2022
+    defaults:
+      run:
+        working-directory: obs-plugin
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cache OBS dependencies
+        uses: actions/cache@v4
+        with:
+          path: obs-plugin/.deps
+          key: deps-windows-${{ hashFiles('obs-plugin/buildspec.json') }}
+      - name: Configure
+        run: cmake --preset windows-x64
+      - name: Build
+        run: cmake --build --preset windows-x64 --config RelWithDebInfo
+      - name: Install to folder
+        run: cmake --install build_x64 --config RelWithDebInfo --prefix "${{ github.workspace }}/stage"
+      - name: Show layout
+        run: Get-ChildItem -Recurse "${{ github.workspace }}/stage" | Select-Object FullName
+      - uses: actions/upload-artifact@v4
+        with:
+          # Unzip into C:\ProgramData\obs-studio\plugins\ (gives ...\plugins\draftlist\bin\64bit\draftlist.dll)
+          name: DraftList-windows
+          path: stage/

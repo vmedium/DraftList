@@ -1,13 +1,16 @@
+// httplib first: on Windows it must include winsock2.h before anything
+// pulls in windows.h.
+#define CPPHTTPLIB_THREAD_POOL_COUNT 16
+#include "vendor/httplib.h"
+
 #include "server.hpp"
 
 #include <obs-module.h>
 #include <util/platform.h>
 #include <plugin-support.h>
 
-#define CPPHTTPLIB_THREAD_POOL_COUNT 16
-#include "vendor/httplib.h"
-
 #include <atomic>
+#include <cstring>
 #include <chrono>
 #include <condition_variable>
 #include <memory>

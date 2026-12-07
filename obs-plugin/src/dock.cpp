@@ -20,6 +20,16 @@ namespace draftlist {
 namespace {
 
 QCef *g_cef = nullptr;
+QCefWidget *g_browser = nullptr;
+
+// Close the embedded browser before OBS tears down CEF at exit.
+void on_frontend_event(enum obs_frontend_event event, void *)
+{
+	if (event == OBS_FRONTEND_EVENT_EXIT && g_browser) {
+		g_browser->closeBrowser();
+		g_browser = nullptr;
+	}
+}
 
 void open_in_browser(void *)
 {
@@ -56,6 +66,7 @@ void attach_browser_when_ready(QWidget *container, QVBoxLayout *layout, int trie
 		return;
 	}
 	layout->addWidget(browser);
+	g_browser = browser;
 }
 
 } // namespace
@@ -84,6 +95,7 @@ void create_dock()
 		}
 	}
 
+	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	obs_frontend_add_tools_menu_item(obs_module_text("DraftList.ToolsOpen"), open_in_browser, nullptr);
 }
 

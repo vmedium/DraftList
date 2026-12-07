@@ -3,7 +3,7 @@
 The Draft List overlay as an OBS plugin: no browser-source setup, no right-click → Interact.
 
 - **Draft List source.** In a scene, click **+ → Draft List**. It is 1080 × 1920 by default (change it in the source's properties). It shows the list only: transparent, nothing clickable.
-- **Draft List dock.** Open it from **Docks → Draft List**. It is the full editor: type sales, assign teams, settings, exports. Changes show on stream right away.
+- **Draft List dock.** Open it from **Docks → Draft List**. It is the full editor: type sales, assign teams, settings, exports. Changes show on stream right away. In a narrow dock (under 640 px) the editor switches to a compact scrolling list at a readable size; widen the dock to see the full 9:16 preview.
 - **Tools → Draft List: open controls in web browser** opens the same editor in your normal browser (useful on a second monitor).
 - The list is saved to `~/Library/Application Support/obs-studio/plugin_config/draftlist/draftlist.json`, so quitting OBS mid-break loses nothing.
 
@@ -38,7 +38,7 @@ Web changes (`index.html`, `css/`, `js/`, `data/` at the repo root) are copied i
 
 - **Mac:** send `release/DraftList-<version>.pkg`. It installs to `/Library/Application Support/obs-studio/plugins`. It is not signed yet, so macOS will refuse to open it the first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway. Signing + notarizing needs an Apple Developer account ($99/yr).
 - If you also used `./build-mac.sh install`, delete `~/Library/Application Support/obs-studio/plugins/draftlist.plugin` so OBS does not load two copies.
-- **Windows:** not built yet. The template's GitHub Actions workflows (`.github/` in this folder) are the starting point.
+- **Windows:** GitHub Actions (`.github/workflows/plugin.yml` at the repo root) builds a zip on every push. Unzip it into `C:\ProgramData\obs-studio\plugins\` so you get `plugins\draftlist\bin\64bit\draftlist.dll`, then restart OBS. The same workflow also builds the Mac `.pkg`; download both from the run's Artifacts. (The template's own workflows in `obs-plugin/.github/` are unused.)
 
 ## Notes
 
