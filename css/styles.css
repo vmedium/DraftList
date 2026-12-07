@@ -570,7 +570,6 @@ body.compact #panel { width: 100vw; }
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--p-muted);
-  border-bottom: 1px solid var(--p-line);
 }
 .sub { margin: 6px 0 2px; border-top: 1px dashed var(--p-line); }
 .sub > summary {
