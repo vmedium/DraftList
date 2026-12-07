@@ -61,6 +61,10 @@
       boxY: 220,
       boxW: 900,
       boxH: 1280,
+      // Auto size box: show sold spots + the next few open ones, box shrinks
+      // to fit and text grows (up to Max font size) until the list fills.
+      autoSizeBox: true,
+      openShown: 3,
       radius: 28,
       padding: 22,
       strokeColor: '', // '' = theme default
@@ -102,8 +106,6 @@
       sortBy: 'price', // price (highest first) | time (first sold first)
       zebra: true,
       separators: false,
-      collapseOpen: false, // show sold spots + a few open ones, larger text
-      openShown: 3,
       highlightRecent: true,
       highlightSeconds: 8,
       // Data
@@ -498,7 +500,7 @@
   // few open spots. Returns { order: [row indexes], hiddenOpen: n }.
   DL.visibleRows = function () {
     var s = DL.store.settings, rows = DL.store.state.rows, order = DL.displayOrder();
-    if (!s.collapseOpen) return { order: order, hiddenOpen: 0 };
+    if (!s.autoSizeBox) return { order: order, hiddenOpen: 0 };
     var keep = Math.max(0, Math.round(s.openShown)), shown = 0, out = [], hidden = 0;
     order.forEach(function (i) {
       if (DL.hasSale(rows[i])) out.push(i);

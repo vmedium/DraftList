@@ -33,7 +33,9 @@
         { k: 'boxX', l: 'X (from left)', t: 'number', min: 0, max: 8000 },
         { k: 'boxY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
         { k: 'boxW', l: 'Width', t: 'number', min: 100, max: 8000 },
-        { k: 'boxH', l: 'Height', t: 'number', min: 100, max: 8000 },
+        { k: 'boxH', l: 'Height (max height when auto sized)', t: 'number', min: 100, max: 8000 },
+        { k: 'autoSizeBox', l: 'Auto size box (sold spots + a few open, bigger text early on)', t: 'check' },
+        { k: 'openShown', l: 'Open spots shown', t: 'number', min: 0, max: 50, showIf: function (s) { return s.autoSizeBox; } },
         {
           t: 'more', l: 'More box options', fields: [
             { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
@@ -92,8 +94,6 @@
       title: 'Rows', fields: [
         { k: 'zebra', l: 'Zebra stripes', t: 'check' },
         { k: 'separators', l: 'Row separators', t: 'check' },
-        { k: 'collapseOpen', l: 'Collapse open spots (bigger text early on)', t: 'check' },
-        { k: 'openShown', l: 'Open spots shown when collapsed', t: 'number', min: 0, max: 50, showIf: function (s) { return s.collapseOpen; } },
         { k: 'highlightRecent', l: 'Highlight latest sale', t: 'check' },
         { k: 'highlightSeconds', l: 'Highlight duration', t: 'range', min: 1, max: 30, unit: 's' }
       ]

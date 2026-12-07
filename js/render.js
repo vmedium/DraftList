@@ -345,7 +345,7 @@
     $('ftr-open').textContent = !s.footerOpen ? '' :
       c.open === 0 ? 'Sold out' : c.open + ' spot' + (c.open === 1 ? '' : 's') + ' open';
 
-    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.collapseOpen);
+    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.autoSizeBox);
     // Toolbar sort buttons show the current order.
     var sb = document.querySelectorAll('#toolbar [data-sort]');
     for (var k = 0; k < sb.length; k++) {
