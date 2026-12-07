@@ -37,6 +37,7 @@
         { k: 'boxH', l: 'Height (max height when auto sized)', t: 'number', min: 100, max: 8000 },
         { k: 'autoSizeBox', l: 'Auto size box (sold spots + a few open, bigger text early on)', t: 'check' },
         { k: 'openShown', l: 'Open spots shown', t: 'number', min: 0, max: 50, showIf: function (s) { return s.autoSizeBox; } },
+        { k: 'widenForTeam', l: 'Widen for team column (Assigning keeps the text size)', t: 'check' },
         {
           t: 'more', l: 'More box options', fields: [
             { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },

@@ -60,12 +60,13 @@
       // The box is placed by X/Y/W/H on the canvas. The safe area is only a
       // visual guide in the editor (it doesn't move the box).
       boxX: 40,
-      boxY: 220,
-      boxW: 900,
+      boxY: 400,
+      boxW: 600,
       boxH: 1280,
       // Auto size box: show sold spots + the next few open ones, box shrinks
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
+      widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
       openShown: 3,
       radius: 28,
       padding: 22,

@@ -44,8 +44,10 @@
       h: Math.max(0, H - s.safeTop - s.safeBottom)
     };
     // Box: explicit rect, kept on the canvas. The safe area doesn't move it.
+    // DL.boxExtraW widens it to the right while the team column shows.
     var bw = DL.clamp(s.boxW, 0, W), bh = DL.clamp(s.boxH, 0, H);
     var bx = DL.clamp(s.boxX, 0, Math.max(0, W - bw)), by = DL.clamp(s.boxY, 0, Math.max(0, H - bh));
+    bw = Math.min(bw + (DL.boxExtraW || 0), W - bx);
     return { W: W, H: H, safe: safe, box: { x: bx, y: by, w: bw, h: bh } };
   };
 
@@ -140,6 +142,19 @@
 
   /* ---------- list ---------- */
 
+  // Width (in em of the row font) of the longest team name, measured with the
+  // row font at the team cell's weight. Cached per font + team list.
+  var teamEmCache = { key: '', em: 0 };
+  function teamNameEm(teams) {
+    var font = DL.fontStack(), key = font + '|' + teams.join('|');
+    if (teamEmCache.key === key) return teamEmCache.em;
+    var ctx = document.createElement('canvas').getContext('2d'), em = 4;
+    ctx.font = '500 100px ' + font;
+    teams.forEach(function (t) { em = Math.max(em, ctx.measureText(t).width / 100); });
+    teamEmCache = { key: key, em: em };
+    return em;
+  }
+
   function columnSpec(s, st, teamVis) {
     var cols = [];
     var n = st.rows.length;
@@ -163,7 +178,8 @@
       st.rows.forEach(function (r) { var f = DL.formatPrice(r.price); if (f.length > maxP) maxP = f.length; });
       cols.push({ key: 'price', w: (maxP * 0.6 + 0.3).toFixed(2) + 'em', label: 'Price' });
     }
-    if (teamVis) cols.push({ key: 'team', w: 'minmax(0, 1.7fr)', label: 'Team' });
+    // Team column: exactly as wide as the longest team name in the list.
+    if (teamVis) cols.push({ key: 'team', w: (teamNameEm(st.teams) * 1.03 + 0.3).toFixed(2) + 'em', label: 'Team' });
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
   }
@@ -294,6 +310,31 @@
     }
   }
 
+  // Assigning adds a team column. Instead of squeezing the text, widen the
+  // box by one team name at the size the text has without that column.
+  DL.boxExtraW = 0;
+  function updateTeamWidening(s, st, cols, teamVis) {
+    var extra = 0;
+    var compactEditor = document.body.classList.contains('compact');
+    if (s.widenForTeam && teamVis && !compactEditor && DL.view !== 'control-compact') {
+      var saved = DL.boxExtraW;
+      DL.boxExtraW = 0; // measure against the normal width
+      var minF = Math.max(6, s.minFont);
+      var f = Math.min(s.maxFont, widthCapFont(cols.filter(function (c) { return c.key !== 'team'; }), s));
+      var vis = DL.visibleRows(), n = vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0);
+      var inner = DL.geometry().box.h - 2 * Math.max(0, s.padding);
+      var extraRows = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
+      f = Math.max(minF, Math.min(f, (inner / (Math.max(1, n) + extraRows)) * 0.55));
+      var teamCol = cols.filter(function (c) { return c.key === 'team'; })[0];
+      extra = Math.round(((teamCol ? parseFloat(teamCol.w) : NAME_EM.team) + 0.7) * f);
+      DL.boxExtraW = saved;
+    }
+    if (extra !== DL.boxExtraW) {
+      DL.boxExtraW = extra;
+      if (!compactEditor) place($('box'), DL.geometry().box);
+    }
+  }
+
   function fit(s, n, hasFooter, collapsed, cols) {
     var box = $('box');
     n = Math.max(1, n);
@@ -360,6 +401,7 @@
     // Columns
     var cols = columnSpec(s, st, teamVis);
     box.style.setProperty('--cols', cols.map(function (x) { return x.w; }).join(' '));
+    updateTeamWidening(s, st, cols, teamVis);
     var ch = $('colhead');
     ch.textContent = '';
     ch.hidden = !s.showColumnLabels;

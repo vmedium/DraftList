@@ -132,7 +132,7 @@ The bar at the top of the editor has **Filling | Assigning** (or **P**), the sor
 
 | Section | What's there |
 | --- | --- |
-| Box | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default) and open spots shown. **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
+| Box | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
 | Header & footer | Show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show; zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
