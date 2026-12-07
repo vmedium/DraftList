@@ -322,6 +322,8 @@ select.cell-input option { color: #262626; background: #ffffff; }
   font-weight: 500;
 }
 .tb-group .tb-btn:hover { color: #262626; }
+/* Sort and Auto size sit together on the left; Settings goes to the right. */
+#toolbar .tb-left2 { margin-left: -4px; margin-right: auto; }
 .tb-group .tb-btn.on { background: #ffffff; color: #262626; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
 html.theme-dark .tb-group { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
 html.theme-dark .tb-group .tb-btn { background: transparent; color: #8e8e8e; }

@@ -186,6 +186,12 @@
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-sort]'), function (b) {
       b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-toggle]'), function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-toggle');
+        DL.settingsUI.set(k, !DL.store.settings[k]);
+      });
+    });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('mousemove', wake, { passive: true });

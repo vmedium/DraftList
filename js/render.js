@@ -353,6 +353,12 @@
       sb[k].classList.toggle('on', on);
       sb[k].setAttribute('aria-pressed', String(on));
     }
+    var tg = document.querySelectorAll('#toolbar [data-toggle]');
+    for (var t = 0; t < tg.length; t++) {
+      var v = !!s[tg[t].getAttribute('data-toggle')];
+      tg[t].classList.toggle('on', v);
+      tg[t].setAttribute('aria-pressed', String(v));
+    }
     if (DL.settingsUI) DL.settingsUI.refreshSession();
   };
 
