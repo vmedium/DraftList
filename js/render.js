@@ -254,10 +254,47 @@
   }
 
   // Shrink-to-fit: rows split the list height evenly; font follows row height.
-  function fit(s, n, hasFooter, collapsed) {
+  // Largest row font (px) at which every column fits the box width: fixed
+  // columns are sized in em, and buyer / team need room for a name.
+  // Room (in em) a name column needs: ~12-14 character handles, team names.
+  var NAME_EM = { buyer: 8, team: 9.5 };
+  function widthCapFont(cols, s) {
+    var g = DL.geometry().box;
+    var innerW = g.w - 2 * Math.max(0, s.padding) - 2 * Math.max(0, s.strokeWidth);
+    var fixed = 1.1 + Math.max(0, cols.length - 1) * 0.7; // row padding + column gaps
+    var flex = [], totalFr = 0;
+    cols.forEach(function (c) {
+      var fr = /([\d.]+)fr/.exec(c.w);
+      if (fr) { flex.push({ need: NAME_EM[c.key] || 6, fr: +fr[1] }); totalFr += +fr[1]; }
+      else if (/em$/.test(c.w)) fixed += parseFloat(c.w) || 0;
+    });
+    // The grid shares spare width by fr, so the flexible part must be big
+    // enough that every name column gets its share.
+    var flexEm = 0;
+    flex.forEach(function (c) { flexEm = Math.max(flexEm, c.need * totalFr / c.fr); });
+    var em = fixed + flexEm;
+    return em > 0 ? innerW / em : Infinity;
+  }
+
+  // Shrink the header until the title line fits (it scales with its font).
+  function fitHeader(box, minF) {
+    var title = box.querySelector('.hdr .title');
+    if (!title || box.querySelector('.hdr').hidden) return;
+    for (var k = 0; k < 3 && title.scrollWidth > title.clientWidth + 1; k++) {
+      var hf = parseFloat(box.style.getPropertyValue('--hfont')) || 24;
+      var next = Math.max(minF, hf * (title.clientWidth / title.scrollWidth) * 0.98);
+      if (next >= hf) break;
+      box.style.setProperty('--hfont', next.toFixed(2) + 'px');
+    }
+  }
+
+  function fit(s, n, hasFooter, collapsed, cols) {
     var box = $('box');
     n = Math.max(1, n);
     var minF = Math.max(6, s.minFont), maxF = Math.max(minF, s.maxFont);
+    var compactEditorW = document.body.classList.contains('compact');
+    // Text never grows past the size where names stop fitting across.
+    if (!compactEditorW && cols) maxF = Math.max(minF, Math.min(maxF, widthCapFont(cols, s)));
     var boxH = DL.geometry().box.h;
     var inner = boxH - 2 * Math.max(0, s.padding);
     var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + (hasFooter ? 1.3 : 0);
@@ -276,6 +313,7 @@
       box.style.setProperty('--hfont', DL.clamp(Math.max(hFull, f * 0.8), minF, maxF * 1.2).toFixed(2) + 'px');
       box.style.height = 'auto';
       box.style.maxHeight = boxH + 'px';
+      fitHeader(box, minF);
       return;
     }
     if (!compactEditor) {
@@ -287,6 +325,7 @@
     // Measure the real list height (header/footer now sized) and refine.
     var listH = $('list').clientHeight;
     if (listH > 0) box.style.setProperty('--rfont', DL.clamp((listH / n) * 0.55, minF, maxF).toFixed(2) + 'px');
+    if (!compactEditor) fitHeader(box, minF);
   }
 
   DL.render = function () {
@@ -350,7 +389,7 @@
     $('ftr-open').textContent = !s.footerOpen ? '' :
       c.open === 0 ? 'Sold out' : c.open + ' spot' + (c.open === 1 ? '' : 's') + ' open';
 
-    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.autoSizeBox);
+    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.autoSizeBox, cols);
     // Toolbar sort buttons show the current order.
     var sb = document.querySelectorAll('#toolbar [data-sort]');
     for (var k = 0; k < sb.length; k++) {
