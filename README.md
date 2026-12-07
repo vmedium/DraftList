@@ -42,7 +42,7 @@ On first load you'll see a few example sold rows so the layout looks alive. Use 
 
 **Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch with the **Price ↓ / Entry time** buttons at the top of the editor, or the **O** key. The `#` column is always the **draft pick** (position by price), and it travels with its row: sorted by entry time, the rows move but each keeps its pick number. Unsold spots always sit at the bottom.
 
-The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.
+The header shows progress: `12 of 32` sold while filling, `Teams 5 of 32` while assigning. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.
 
 ### 1. Filling
 

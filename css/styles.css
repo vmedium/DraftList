@@ -115,8 +115,8 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
 
 .hdr .progress {
   flex: 0 0 auto;
-  font-size: 0.6em;
-  font-weight: 500;
+  font-size: 0.78em;
+  font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -763,8 +763,18 @@ body.compact .reveal {
 /* ---------- collapsed list: sold spots + a few open ones ---------- */
 #box.collapsed .list { flex: 0 0 auto; }
 #box.collapsed .row { flex: none; height: var(--row-h, 40px); }
-.row.more { display: flex; align-items: center; }
-.row.more .c-more { color: var(--muted); font-size: 0.8em; padding-left: 0.2em; opacity: 0.8; }
+/* "+ N open spots": outside the zebra striping, shown as a small badge. */
+.row.more { display: flex; align-items: center; background: none !important; box-shadow: none !important; }
+.row.more .c-more {
+  flex: none;
+  color: var(--muted);
+  font-size: 0.72em;
+  font-weight: 600;
+  line-height: 1.45;
+  padding: 0.1em 0.7em;
+  border-radius: 999px;
+  background: var(--chip-bg);
+}
 #box.collapsed .row.more { height: calc(var(--row-h, 40px) * 0.8); }
 body.compact .row.more { height: 23px; }
 

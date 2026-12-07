@@ -348,8 +348,8 @@
     var prog = $('progress');
     prog.hidden = !s.showProgress;
     prog.textContent = assigning
-      ? 'Assigning teams · ' + c.assigned + '/' + c.total
-      : 'Filling · ' + c.sold + '/' + c.total;
+      ? 'Teams ' + c.assigned + ' of ' + c.total
+      : c.sold + ' of ' + c.total;
 
     // Columns
     var cols = columnSpec(s, st, teamVis);
