@@ -175,6 +175,8 @@
     window.addEventListener('storage', onStorage);
     // Re-run a render that was deferred while a cell was being edited.
     document.addEventListener('focusout', function () { setTimeout(DL.flushRender, 0); });
+    // "Randomize all" flicker runs in every view, the overlay included.
+    setInterval(DL.shuffleFxTick, 200);
     if (DL.readOnly) return;
 
     // Editor views drive team reveals forward (the overlay only displays them).

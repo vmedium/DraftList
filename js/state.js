@@ -251,7 +251,8 @@
       log: [],
       lastActivity: null, // { row, t } drives the "recent sale" highlight
       shuffles: [],
-      spin: null, // active team reveal, see "spins" below
+      spin: null, // active team reveal, see spin.js
+      shuffleFx: null, // { t, ms, rows } while "Randomize all" is animating
       createdAt: DL.nowISO()
     };
   };
@@ -384,6 +385,13 @@
     }
     if (isoOrNull(o.createdAt)) st.createdAt = o.createdAt;
     st.spin = sanitizeSpin(o.spin, st.rows.length);
+    if (o.shuffleFx && isoOrNull(o.shuffleFx.t) && Array.isArray(o.shuffleFx.rows)) {
+      st.shuffleFx = {
+        t: o.shuffleFx.t,
+        ms: DL.clamp(+o.shuffleFx.ms || DL.SHUFFLE_FX_MS, 0, 10000),
+        rows: o.shuffleFx.rows.filter(function (i) { return typeof i === 'number' && i >= 0 && i < st.rows.length; })
+      };
+    }
     return st;
   };
 
@@ -718,6 +726,13 @@
     return Math.floor(Math.random() * n);
   }
 
+  DL.SHUFFLE_FX_MS = 2000; // ~10 visible reshuffles, then stop
+
+  DL.shuffleFxActive = function () {
+    var fx = DL.store.state && DL.store.state.shuffleFx;
+    return !!fx && Date.now() < Date.parse(fx.t) + fx.ms;
+  };
+
   // Which teams are free, which rows lack a team. Used by the confirm dialog too.
   DL.shufflePlan = function () {
     var st = DL.store.state, used = {};
@@ -740,6 +755,9 @@
     }
     st.lastActivity = null; // don't single out one row after a bulk shuffle
     st.shuffles.push({ t: t, count: n });
+    // Every view flicks these rows' team cells through random teams for a
+    // moment, then shows the real result (see DL.shuffleFxActive / app.js).
+    st.shuffleFx = { t: t, ms: DL.SHUFFLE_FX_MS, rows: plan.targets.slice(0, n) };
     logEvent({ t: t, row: null, field: 'shuffle', from: null, to: n });
     if (st.phase !== 'assigning') DL.setPhase('assigning');
     pushUndo(batch);

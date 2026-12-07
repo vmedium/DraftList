@@ -220,6 +220,7 @@
           break;
         case 'team':
           cell = editable('team');
+          if (ctx.fxRows && ctx.fxRows[i]) cell.classList.add('shuffling');
           if (r.team) {
             textSpan(cell, r.team);
             if (ctx.dupes[r.team.toLowerCase()] > 1) {
@@ -324,7 +325,11 @@
     st.rows.forEach(function (r) { if (r.team) { var k = r.team.toLowerCase(); dupes[k] = (dupes[k] || 0) + 1; } });
     var inList = {};
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
-    var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st) };
+    var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st), fxRows: null };
+    if (DL.shuffleFxActive()) {
+      ctx.fxRows = {};
+      st.shuffleFx.rows.forEach(function (r) { ctx.fxRows[r] = 1; });
+    }
     var frag = document.createDocumentFragment();
     var picks = DL.pickNumbers(), vis = DL.visibleRows();
     vis.order.forEach(function (i) { frag.appendChild(buildRow(st.rows[i], i, picks[i] - 1, cols, ctx)); });
@@ -451,6 +456,23 @@
       box.appendChild(act);
     }
   }
+
+  // "Randomize all" flicker: swap the shuffling cells' text to random teams.
+  // Runs in every view (overlay included) from a timer in app.js.
+  var fxWas = false;
+  DL.shuffleFxTick = function () {
+    var on = DL.shuffleFxActive();
+    if (!on) {
+      if (fxWas) { fxWas = false; DL.render(); } // land on the real teams
+      return;
+    }
+    if (!fxWas) { fxWas = true; DL.render(); } // mark the cells
+    var teams = DL.store.state.teams, cells = document.querySelectorAll('#list .c-team.shuffling');
+    for (var k = 0; k < cells.length; k++) {
+      var v = cells[k].querySelector('.v') || cells[k].appendChild(el('span', 'v'));
+      v.textContent = teams[Math.floor(Math.random() * teams.length)];
+    }
+  };
 
   // Run a render that was deferred during editing.
   DL.flushRender = function () { if (pending) DL.render(); };

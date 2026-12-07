@@ -730,3 +730,6 @@ body.compact .reveal {
 .row.more .c-more { color: var(--muted); font-size: 0.8em; padding-left: 0.2em; opacity: 0.8; }
 #box.collapsed .row.more { height: calc(var(--row-h, 40px) * 0.8); }
 body.compact .row.more { height: 23px; }
+
+/* "Randomize all": team cells flicker through teams, then land. */
+.c-team.shuffling .v { color: var(--accent); opacity: 0.85; }

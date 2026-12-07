@@ -68,6 +68,8 @@ After sell-out, randomize however you normally do (on stream, wheel, cards), the
 | Spin 2 Pick 1 | Reel 1 stops, reel 2 stops, then click the team the buyer picked. |
 | Stash or Pass | One reel stops, then **Stash** (keep it) or **Pass** (spin again; passed teams aren't spun again for that buyer). |
 
+**Randomize all teams** (Settings → Session) fills every spot without a team at once: on stream the team column flicks through about ten reshuffles over two seconds and stops on the result. It asks first, can be undone, and is logged.
+
 The reveal shows the same way in the OBS source, the dock and any browser window. Buttons only appear in the editor. **Cancel** closes it without assigning. Every spin, pick, stash and pass is in the activity log.
 
 ---
@@ -120,7 +122,7 @@ The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry t
 
 | Section | What's there |
 | --- | --- |
-| Session | Break name, title, phase (Filling / Assigning teams), counts and total, Edit next open spot, Undo |
+| Session | Break name, title, phase (Filling / Assigning teams), counts and total, Edit next open spot, Undo, Randomize all teams |
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
 | Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |

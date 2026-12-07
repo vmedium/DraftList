@@ -25,6 +25,7 @@
     { title: 'Auction data', custom: buildData },
     { title: 'Export & backup', custom: buildBackup },
     { title: 'Activity log', custom: buildActivity, onOpen: refreshActivity },
+    { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
     // ---- Look: set once ----
     { group: 'Look' },
     {
@@ -115,7 +116,6 @@
         }
       ]
     },
-    { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
     // ---- Shortcuts ----
     { group: 'Shortcuts' },
     { title: 'Keyboard shortcuts', open: true, custom: buildShortcuts }
@@ -268,7 +268,26 @@
     ses.undo = button('Undo last edit', null, function () { if (DL.undo()) { DL.render(); DL.toast('Undone'); } });
     row.appendChild(ses.undo);
     box.appendChild(row);
+
+    var row2 = el('div', 'btn-row');
+    ses.rand = button('Randomize all teams', null, onRandomizeAll);
+    row2.appendChild(ses.rand);
+    box.appendChild(row2);
     box.appendChild(el('div', 'hint', 'You can also click the title or break name on the list. Spins: pick “↻ Spin…” in a team dropdown.'));
+  }
+
+  // Fill every spot that has no team with a random remaining team, after a
+  // short on-stream reshuffle. Undo puts them back.
+  function onRandomizeAll() {
+    var plan = DL.shufflePlan();
+    var n = Math.min(plan.pool.length, plan.targets.length);
+    if (!n) { window.alert('Every spot already has a team.'); return; }
+    var msg = 'Randomly assign teams to the ' + n + ' spot' + (n === 1 ? '' : 's') + ' without one?';
+    if (plan.openTargets) msg += '\n\n' + plan.openTargets + ' of them are still unsold and will get teams too.';
+    msg += '\n\nUndo (Ctrl/Cmd+Z) puts them back.';
+    if (!window.confirm(msg)) return;
+    DL.shuffleTeams();
+    DL.render();
   }
 
   /* ---------- Activity log ---------- */
@@ -310,6 +329,8 @@
     ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
       ' teams · ' + DL.formatPrice(c.revenue) + ' total';
     ses.undo.disabled = !DL.canUndo();
+    var plan = DL.shufflePlan();
+    ses.rand.disabled = !Math.min(plan.pool.length, plan.targets.length);
     if (dat.logInfo) dat.logInfo.textContent = 'Activity log: ' + st.log.length + ' entries (in the JSON export, or export it on its own).';
     refreshActivity();
     if (DL.storageError && ses.stats) ses.stats.textContent += ' · NOT SAVED (storage unavailable)';
