@@ -169,7 +169,10 @@
     if (s.showNum) cols.push({ key: 'num', w: (String(n).length * 0.62 + 0.15).toFixed(2) + 'em', label: '#' });
     // Buyer and team share the flexible space; when teams are showing they
     // get the bigger share (team names are longer than most handles).
-    cols.push({ key: 'buyer', w: teamVis ? 'minmax(0, 1fr)' : 'minmax(0, 1.35fr)', label: 'Buyer' });
+    // Room the buyer column needs: the longest handle in the list.
+    var buyerEm = 4;
+    st.rows.forEach(function (r) { if (r.buyer) buyerEm = Math.max(buyerEm, textEm(r.buyer, s.nameWeight)); });
+    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(buyerEm), label: 'Buyer' });
     if (s.showSaleType) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
@@ -181,7 +184,8 @@
         if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.05 + 1.35));
       });
       var tw = chipEm ? Math.min(12, chipEm) : 1.5;
-      cols.push({ key: 'saleType', w: tw.toFixed(2) + 'em', label: chipEm ? 'Type' : '' });
+      // Rendered at its real width (max-content); the em estimate is for sizing math.
+      cols.push({ key: 'saleType', w: chipEm ? 'max-content' : tw.toFixed(2) + 'em', em: tw, label: chipEm ? 'Type' : '' });
     }
     if (s.showPrice) {
       // Prices are weight 600 with tabular figures: measure the widest one.
@@ -189,10 +193,15 @@
       st.rows.forEach(function (r) {
         if (r.price != null) priceEm = Math.max(priceEm, textEm(DL.formatPrice(r.price), 600));
       });
-      cols.push({ key: 'price', w: fitEm(priceEm).toFixed(2) + 'em', label: 'Price' });
+      cols.push({ key: 'price', w: 'max-content', em: fitEm(priceEm), label: 'Price' });
     }
     // Team column: exactly as wide as the longest team name in the list.
-    if (teamVis) cols.push({ key: 'team', w: fitEm(teamNameEm(st.teams)).toFixed(2) + 'em', label: 'Team' });
+    if (teamVis) {
+      // Sized for the longest team name in the list (not just those assigned
+      // so far), so the column doesn't jump as teams fill in.
+      var tEm = fitEm(teamNameEm(st.teams));
+      cols.push({ key: 'team', w: tEm.toFixed(2) + 'em', em: tEm, label: 'Team' });
+    }
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
   }
@@ -300,7 +309,8 @@
     var flex = [], totalFr = 0;
     cols.forEach(function (c) {
       var fr = /([\d.]+)fr/.exec(c.w);
-      if (fr) { flex.push({ need: NAME_EM[c.key] || 6, fr: +fr[1] }); totalFr += +fr[1]; }
+      if (fr) { flex.push({ need: c.need || NAME_EM[c.key] || 6, fr: +fr[1] }); totalFr += +fr[1]; }
+      else if (c.em != null) fixed += c.em;
       else if (/em$/.test(c.w)) fixed += parseFloat(c.w) || 0;
     });
     // The grid shares spare width by fr, so the flexible part must be big
@@ -339,7 +349,7 @@
       var extraRows = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
       f = Math.max(minF, Math.min(f, (inner / (Math.max(1, n) + extraRows)) * 0.55));
       var teamCol = cols.filter(function (c) { return c.key === 'team'; })[0];
-      extra = Math.round(((teamCol ? parseFloat(teamCol.w) : NAME_EM.team) + s.colGap) * f);
+      extra = Math.round(((teamCol ? teamCol.em : NAME_EM.team) + s.colGap) * f);
       DL.boxExtraW = saved;
     }
     if (extra !== DL.boxExtraW) {
@@ -373,6 +383,7 @@
       box.style.setProperty('--hfont', DL.clamp(Math.max(hFull, f * 0.8), minF, maxF * 1.2).toFixed(2) + 'px');
       box.style.height = 'auto';
       box.style.maxHeight = boxH + 'px';
+      hugWidth(box, s);
       fitHeader(box, minF);
       return;
     }
@@ -385,7 +396,38 @@
     // Measure the real list height (header/footer now sized) and refine.
     var listH = $('list').clientHeight;
     if (listH > 0) box.style.setProperty('--rfont', DL.clamp((listH / n) * 0.55, minF, maxF).toFixed(2) + 'px');
-    if (!compactEditor) fitHeader(box, minF);
+    if (!compactEditor) { hugWidth(box, s); fitHeader(box, minF); }
+  }
+
+  // Auto size: the box is only as wide as its contents need (longest name,
+  // chips, prices, header), up to its Width setting, so there's no dead gap.
+  function hugWidth(box, s) {
+    var w = DL.geometry().box.w;
+    box.classList.toggle('hug', !!s.autoSizeBox);
+    if (s.autoSizeBox) {
+      box.style.width = 'max-content';
+      box.style.maxWidth = w + 'px';
+      box.style.minWidth = '';
+      // The header may shrink to fit the rows, but not below ~90% of the row
+      // text: if it needs more room at that size, the box widens for it.
+      var hdr = box.querySelector('.hdr'), title = box.querySelector('.hdr .title'), prog = $('progress');
+      if (hdr && !hdr.hidden && title) {
+        var rf = parseFloat(box.style.getPropertyValue('--rfont')) || 20;
+        var hf = parseFloat(box.style.getPropertyValue('--hfont')) || rf;
+        var floor = Math.min(hf, rf * 0.9);
+        box.style.setProperty('--hfont', floor.toFixed(2) + 'px');
+        var cs = getComputedStyle(hdr);
+        var need = title.scrollWidth + (prog && !prog.hidden ? prog.offsetWidth : 0) +
+          parseFloat(cs.columnGap || 0) + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) +
+          2 * (Math.max(0, s.padding) + Math.max(0, s.strokeWidth)) + 2;
+        box.style.minWidth = Math.min(need, w) + 'px';
+        box.style.setProperty('--hfont', hf.toFixed(2) + 'px'); // fitHeader shrinks from here
+      }
+    } else {
+      box.style.width = w + 'px';
+      box.style.maxWidth = '';
+      box.style.minWidth = '';
+    }
   }
 
   DL.render = function () {

@@ -789,3 +789,9 @@ body.compact .row.more { height: 23px; }
 
 /* "Randomize all": team cells flicker through teams, then land. */
 .c-team.shuffling .v { color: var(--accent); opacity: 0.85; }
+
+/* Auto size: the rows decide how wide the box is; the header doesn't push it
+   wider (it shrinks its text to fit instead, see fitHeader in render.js). */
+#box.hug .hdr { contain: inline-size; }
+/* A little breathing room between the longest name and the next column. */
+#box.hug .c-buyer { padding-right: 0.35em; }
