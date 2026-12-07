@@ -86,7 +86,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(413, {"ok": False})
         try:
             body = json.loads(self.rfile.read(n))
-            assert isinstance(body, dict)
+            assert isinstance(body, dict) and isinstance(body.get("state"), dict)  # same rule as the plugin
         except (ValueError, AssertionError):
             return self._json(400, {"ok": False})
         with lock:
@@ -106,12 +106,10 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.send_header("Connection", "keep-alive")
         self.end_headers()
-        seen = -1
+        seen = -1  # first pass sends the current document right away (like the plugin)
         try:
             self.wfile.write(b"retry: 1000\n\n")
             self.wfile.flush()
-            with lock:
-                seen = doc["rev"]
             while True:
                 with lock:
                     lock.wait_for(lambda: doc["rev"] != seen, timeout=15)

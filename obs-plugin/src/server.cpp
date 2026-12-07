@@ -10,6 +10,7 @@
 #include <plugin-support.h>
 
 #include <atomic>
+#include <cctype>
 #include <cstring>
 #include <chrono>
 #include <condition_variable>
@@ -40,11 +41,18 @@ long long g_rev = 0;
 std::string g_body;
 std::string g_state_file;
 
+// True if `body` (a JSON object) has at least one member.
+bool has_members(const std::string &body)
+{
+	size_t i = body.find_first_not_of(" \t", 1);
+	return body.size() > 2 && i != std::string::npos && body[i] != '}';
+}
+
 // Full document as sent to clients. Caller holds g_mu.
 std::string doc_json_locked()
 {
 	std::string out = "{\"app\":\"draftlist\",\"rev\":" + std::to_string(g_rev);
-	if (g_body.size() > 2) {
+	if (has_members(g_body)) {
 		// g_body is a JSON object: splice its members in after ours.
 		out += ",";
 		out.append(g_body, 1, std::string::npos);
@@ -54,26 +62,87 @@ std::string doc_json_locked()
 	return out;
 }
 
+bool valid_object(const std::string &json)
+{
+	if (json.empty() || json[0] != '{')
+		return false;
+	obs_data_t *data = obs_data_create_from_json(json.c_str());
+	if (!data)
+		return false;
+	obs_data_release(data);
+	return true;
+}
+
+/*
+ * Save file: {"app":"draftlist","rev":N,"body":<client body or null>}
+ * Everything up to "body": is written by us, so it is parsed by position, and
+ * the client's body is kept byte-for-byte. Files from 0.1.0 had the client's
+ * members spliced in after "rev" instead ({"app":..,"rev":N,"clientId":..});
+ * those still load.
+ */
+bool parse_state_text(const std::string &text, long long &rev, std::string &body)
+{
+	static const std::string head = "{\"app\":\"draftlist\",\"rev\":";
+	if (text.compare(0, head.size(), head) != 0)
+		return false;
+	size_t i = head.size(), j = i;
+	while (j < text.size() && isdigit((unsigned char)text[j]))
+		j++;
+	if (j == i || j >= text.size() || text[j] != ',')
+		return false;
+	rev = std::stoll(text.substr(i, j - i));
+	std::string rest = text.substr(j + 1);
+	static const std::string key = "\"body\":";
+	if (rest.compare(0, key.size(), key) == 0) {
+		size_t end = rest.find_last_of('}');
+		if (end == std::string::npos || end <= key.size())
+			return false;
+		std::string b = rest.substr(key.size(), end - key.size());
+		if (b == "null") {
+			body.clear();
+			return true;
+		}
+		if (!valid_object(b))
+			return false;
+		body = b;
+		return true;
+	}
+	std::string b = "{" + rest; // 0.1.0 format
+	if (!valid_object(b))
+		return false;
+	body = b;
+	return true;
+}
+
+bool load_from(const std::string &path)
+{
+	char *text = os_quick_read_utf8_file(path.c_str());
+	if (!text)
+		return false;
+	long long rev = 0;
+	std::string body;
+	bool ok = parse_state_text(text, rev, body);
+	bfree(text);
+	if (ok) {
+		g_rev = rev;
+		g_body = body;
+	}
+	return ok;
+}
+
 void load_state_file()
 {
-	char *text = os_quick_read_utf8_file(g_state_file.c_str());
-	if (!text)
+	if (load_from(g_state_file))
 		return;
-	obs_data_t *data = obs_data_create_from_json(text);
-	if (data) {
-		// The file holds the full document; keep everything after "rev".
-		g_rev = obs_data_get_int(data, "rev");
-		const char *body = strstr(text, "\"clientId\"");
-		if (body)
-			g_body = std::string("{") + body;
-		obs_data_release(data);
-	}
-	bfree(text);
+	// Missing or damaged: try the previous copy kept by the safe writer.
+	if (load_from(g_state_file + ".bak"))
+		obs_log(LOG_WARNING, "%s unreadable, loaded the backup copy", g_state_file.c_str());
 }
 
 void save_state_file_locked()
 {
-	std::string doc = doc_json_locked();
+	std::string doc = "{\"app\":\"draftlist\",\"rev\":" + std::to_string(g_rev) + ",\"body\":" +
+			  (has_members(g_body) ? g_body : std::string("null")) + "}";
 	if (!os_quick_write_utf8_file_safe(g_state_file.c_str(), doc.c_str(), doc.size(), false, "tmp", "bak"))
 		obs_log(LOG_WARNING, "could not save %s", g_state_file.c_str());
 }
@@ -85,22 +154,34 @@ void handle_put(const httplib::Request &req, httplib::Response &res)
 		res.set_content("{\"ok\":false}", "application/json");
 		return;
 	}
-	// Validate: must parse as a JSON object.
-	obs_data_t *data = obs_data_create_from_json(req.body.c_str());
-	size_t start = req.body.find_first_not_of(" \t\r\n");
-	if (!data || start == std::string::npos || req.body[start] != '{') {
-		if (data)
-			obs_data_release(data);
+	// Raw CR/LF can only be whitespace in valid JSON (inside strings they must
+	// be escaped), so dropping them keeps the meaning and keeps each event on
+	// one "data:" line.
+	std::string body;
+	body.reserve(req.body.size());
+	for (char c : req.body)
+		if (c != '\r' && c != '\n')
+			body += c;
+	size_t start = body.find_first_not_of(" \t");
+	// A save must carry the list ("state" object); anything else would wipe it.
+	bool ok = start != std::string::npos && body[start] == '{';
+	if (ok) {
+		obs_data_t *data = obs_data_create_from_json(body.c_str() + start);
+		obs_data_t *st = data ? obs_data_get_obj(data, "state") : nullptr;
+		ok = st != nullptr;
+		obs_data_release(st);
+		obs_data_release(data);
+	}
+	if (!ok) {
 		res.status = 400;
 		res.set_content("{\"ok\":false}", "application/json");
 		return;
 	}
-	obs_data_release(data);
 
 	long long rev;
 	{
 		std::lock_guard<std::mutex> lk(g_mu);
-		g_body = req.body.substr(start);
+		g_body = body.substr(start);
 		rev = ++g_rev;
 		save_state_file_locked();
 	}
@@ -117,8 +198,11 @@ void handle_events(const httplib::Request &, httplib::Response &res)
 		{
 			std::unique_lock<std::mutex> lk(g_mu);
 			if (*seen < 0) {
+				// Send the current document right away, so a change made
+				// between the page's GET /api/state and this connection is
+				// not missed (the page ignores a revision it already has).
 				*seen = g_rev;
-				msg = "retry: 1000\n\n";
+				msg = "retry: 1000\n\ndata: " + doc_json_locked() + "\n\n";
 			} else {
 				g_cv.wait_for(lk, std::chrono::seconds(15),
 					      [&] { return g_rev != *seen || g_stopping.load(); });
@@ -156,6 +240,23 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 	svr.set_payload_max_length(MAX_BODY);
 	svr.set_keep_alive_timeout(30);
 
+	// Only answer requests addressed to this computer by name/IP + our port.
+	// Blocks DNS rebinding (a web page on another domain that resolves to
+	// 127.0.0.1) from reading or replacing the list.
+	svr.set_pre_routing_handler([](const httplib::Request &req, httplib::Response &res) {
+		const std::string port = std::to_string(g_port.load());
+		const std::string host = req.get_header_value("Host");
+		bool host_ok = host == "127.0.0.1:" + port || host == "localhost:" + port;
+		const std::string origin = req.get_header_value("Origin");
+		bool origin_ok = origin.empty() || origin == "http://127.0.0.1:" + port ||
+				 origin == "http://localhost:" + port;
+		if (host_ok && origin_ok)
+			return httplib::Server::HandlerResponse::Unhandled;
+		res.status = 403;
+		res.set_content("forbidden", "text/plain");
+		return httplib::Server::HandlerResponse::Handled;
+	});
+
 	svr.Get("/api/state", [](const httplib::Request &, httplib::Response &res) {
 		std::lock_guard<std::mutex> lk(g_mu);
 		res.set_header("Cache-Control", "no-store");
@@ -189,7 +290,12 @@ void server_stop()
 {
 	if (!g_server)
 		return;
-	g_stopping = true;
+	{
+		// Under the lock, so a stream thread between its check and its
+		// wait cannot miss this wake-up.
+		std::lock_guard<std::mutex> lk(g_mu);
+		g_stopping = true;
+	}
 	g_cv.notify_all();
 	g_server->stop();
 	if (g_thread.joinable())

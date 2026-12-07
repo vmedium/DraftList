@@ -5,7 +5,7 @@
  *    browser's localStorage, exactly as before.
  *  - "server" mode (served by the Draft List OBS plugin, or tools/devserver.py):
  *    one shared document lives on the local server. Every page (the OBS
- *    source, the OBS dock, a phone on the LAN) loads it from /api/state, saves
+ *    source, the OBS dock, a browser on this computer) loads it from /api/state, saves
  *    with PUT /api/state and hears other pages' changes on /api/events (SSE).
  *
  * Views (URL ?view=...):
