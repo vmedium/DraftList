@@ -6,3 +6,4 @@ obs-plugin/.deps/
 obs-plugin/data/web/
 obs-plugin/release/
 *.pkg
+__pycache__/
