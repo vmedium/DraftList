@@ -43,10 +43,9 @@
       w: Math.max(0, W - s.safeLeft - s.safeRight),
       h: Math.max(0, H - s.safeTop - s.safeBottom)
     };
-    var bw = s.boxFill ? safe.w : Math.min(s.boxW, safe.w);
-    var bh = s.boxFill ? safe.h : Math.min(s.boxH, safe.h);
-    var bx = safe.x + (s.boxAlignX === 'left' ? 0 : s.boxAlignX === 'right' ? safe.w - bw : (safe.w - bw) / 2);
-    var by = safe.y + (s.boxAlignY === 'top' ? 0 : s.boxAlignY === 'bottom' ? safe.h - bh : (safe.h - bh) / 2);
+    // Box: explicit rect, kept on the canvas. The safe area doesn't move it.
+    var bw = DL.clamp(s.boxW, 0, W), bh = DL.clamp(s.boxH, 0, H);
+    var bx = DL.clamp(s.boxX, 0, Math.max(0, W - bw)), by = DL.clamp(s.boxY, 0, Math.max(0, H - bh));
     return { W: W, H: H, safe: safe, box: { x: bx, y: by, w: bw, h: bh } };
   };
 
@@ -76,6 +75,7 @@
       '--line': DL.rgba(c.text, dark ? 0.1 : 0.08),
       '--zebra': DL.rgba(c.text, dark ? 0.045 : 0.035),
       '--box-bg': DL.rgba(c.bg, DL.clamp(s.bgOpacity, 0, 100) / 100),
+      '--box-bg-solid': DL.rgba(c.bg, 0.97), // reveal card: always readable
       '--stroke': c.stroke,
       '--stroke-w': Math.max(0, s.strokeWidth) + 'px',
       '--radius': Math.max(0, s.radius) + 'px',
@@ -268,6 +268,7 @@
   }
 
   DL.render = function () {
+    renderReveal();
     if (DL.editor && DL.editor.isEditing()) { pending = true; return; }
     pending = false;
     var s = DL.store.settings, st = DL.store.state, c = DL.counts();
@@ -319,6 +320,96 @@
     fit(s, st.rows.length, showF);
     if (DL.settingsUI) DL.settingsUI.refreshSession();
   };
+
+  /* ---------- reveal: "Assigning spot for <buyer>" ---------- */
+
+  // Small seeded PRNG so every view shows the same names scrolling by.
+  function seeded(str) {
+    var h = 1779033703 ^ str.length;
+    for (var i = 0; i < str.length; i++) { h = Math.imul(h ^ str.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+    return function () {
+      h = Math.imul(h ^ (h >>> 16), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return ((h ^= h >>> 16) >>> 0) / 4294967296;
+    };
+  }
+
+  var revealKey = '';
+
+  function buildReel(sp, reel, idx) {
+    var win = el('div', 'rv-window');
+    var strip = el('div', 'rv-strip');
+    var teams = DL.store.state.teams, rnd = seeded(sp.id + ':' + idx + ':' + reel.team);
+    var N = 26, names = [];
+    for (var i = 0; i < N - 1; i++) names.push(teams[Math.floor(rnd() * teams.length)] || '—');
+    names.push(reel.team);
+    names.forEach(function (n) { strip.appendChild(el('div', 'rv-item', n)); });
+    var elapsed = (Date.now() - Date.parse(reel.t)) / 1000;
+    strip.style.setProperty('--rv-end', 'calc(var(--rv-h) * -' + (N - 1) + ')');
+    strip.style.setProperty('--rv-ms', (DL.SPIN_MS / 1000) + 's');
+    strip.style.setProperty('--rv-delay', (-elapsed).toFixed(3) + 's');
+    win.appendChild(strip);
+    return win;
+  }
+
+  function revealButton(label, cls, fn) {
+    var b = el('button', 'btn' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', function (e) { e.stopPropagation(); fn(); DL.render(); });
+    return b;
+  }
+
+  function renderReveal() {
+    var box = $('reveal'), st = DL.store.state, sp = st.spin;
+    if (!box) return;
+    if (!sp) { box.hidden = true; revealKey = ''; return; }
+    var key = [sp.id, sp.status, sp.choice, sp.reels.map(function (r) { return r.team + r.t; }).join('|')].join('#');
+    // Position over the list box (canvas pixels); compact editor uses CSS instead.
+    var g = DL.geometry();
+    box.style.left = (g.box.x + g.box.w / 2) + 'px';
+    box.style.top = (g.box.y + g.box.h * 0.45) + 'px';
+    box.style.width = Math.min(g.box.w * 0.9, 940) + 'px';
+    box.style.setProperty('--rv-font', DL.clamp(g.box.w / 17, 22, 56).toFixed(1) + 'px');
+    box.hidden = false;
+    if (key === revealKey) return; // keep running animations untouched
+    revealKey = key;
+
+    box.className = 'reveal kind-' + sp.kind + ' st-' + sp.status;
+    box.textContent = '';
+    var title = el('div', 'rv-title');
+    title.appendChild(document.createTextNode('Assigning spot for '));
+    title.appendChild(el('b', null, sp.buyer || ('spot ' + (sp.row + 1))));
+    box.appendChild(title);
+
+    var reels = el('div', 'rv-reels');
+    sp.reels.forEach(function (r, i) {
+      if (i > 0) reels.appendChild(el('div', 'rv-or', 'or'));
+      var w = buildReel(sp, r, i);
+      if (sp.status === 'done' && sp.choice && r.team !== sp.choice) w.classList.add('rv-dim');
+      reels.appendChild(w);
+    });
+    box.appendChild(reels);
+
+    var msg = '';
+    if (sp.status === 'spinning') msg = sp.kind === 's2p1' ? 'Spin ' + sp.reels.length + ' of 2' : (sp.passes.length ? 'Passed · spinning again' : 'Spinning…');
+    else if (sp.status === 'choose') msg = sp.kind === 's2p1' ? 'Pick one' : sp.kind === 'stash' ? 'Stash or pass?' : '';
+    else if (sp.status === 'done') msg = sp.choice ? sp.choice + '!' : '';
+    box.appendChild(el('div', 'rv-status', msg));
+
+    if (!DL.readOnly) {
+      var act = el('div', 'rv-actions');
+      if (sp.status === 'choose' && sp.kind === 's2p1') {
+        sp.reels.forEach(function (r) { act.appendChild(revealButton(r.team, 'primary', function () { DL.spinPick(r.team); })); });
+      } else if (sp.status === 'choose' && sp.kind === 'stash') {
+        act.appendChild(revealButton('Stash', 'primary', function () { DL.spinStash(); }));
+        act.appendChild(revealButton('Pass', null, function () {
+          var err = DL.spinPass(); if (err) DL.toast(err);
+        }));
+      }
+      if (sp.status !== 'done') act.appendChild(revealButton('Cancel', 'quiet', function () { DL.spinCancel(); }));
+      else act.appendChild(revealButton('Close', 'quiet', function () { DL.spinCancel(); }));
+      box.appendChild(act);
+    }
+  }
 
   // Run a render that was deferred during editing.
   DL.flushRender = function () { if (pending) DL.render(); };

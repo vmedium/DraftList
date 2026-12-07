@@ -32,7 +32,7 @@ python3 -m http.server 8080
 
 The canvas is drawn at 1080 x 1920 and scaled to fit your window, so it previews correctly on a laptop. At a real 1080 x 1920 viewport it renders 1:1.
 
-On first load you'll see a few example sold rows so the layout looks alive. Use **Settings → Data → Clear list** to start fresh.
+On first load you'll see a few example sold rows so the layout looks alive. Use **Settings → Export & backup → Clear list** to start fresh.
 
 > Note: `localStorage` is per browser and per origin. `file://`, `http://localhost:8080` and your GitHub Pages URL each keep their own separate data.
 
@@ -42,7 +42,7 @@ On first load you'll see a few example sold rows so the layout looks alive. Use 
 
 **Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch in **Settings → Session** or with the **O** key. The `#` column is the position in the current sort. Unsold spots always sit at the bottom.
 
-The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and (when enabled) **Randomize teams**.
+The header shows the current phase subtly, for example `Filling · 12/32` or `Assigning teams · 5/32`. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.
 
 ### 1. Filling
 
@@ -60,7 +60,15 @@ The team column is hidden or dimmed during Filling (setting). Unsold rows show a
 
 After sell-out, randomize however you normally do (on stream, wheel, cards), then switch to **Assigning** and click each spot's Team cell. It opens a dropdown of the teams that are still left (taken teams are removed, and the header shows how many remain). Picking a team saves it and moves down to the next team cell; from the keyboard, type a letter to jump, then Enter.
 
-**Randomize teams (optional, off by default).** Turn it on in **Settings → Data**. A "Randomize teams" button then appears in **Settings → Session**; it asks for confirmation, shuffles the still-unassigned teams onto rows, and logs the time of the shuffle. Most hosts randomize on camera and type the results in manually, which is why this is off by default.
+**Spins (on-stream reveal).** Each empty team dropdown has a **↻ Spin…** option. It opens a box on stream, "Assigning spot for *buyer*", with team names scrolling vertically and stopping on a random remaining team. What happens next depends on the row's sale type:
+
+| Sale type | Reveal |
+| --- | --- |
+| Default | One reel; when it stops, that team is assigned. |
+| Spin 2 Pick 1 | Reel 1 stops, reel 2 stops, then click the team the buyer picked. |
+| Stash or Pass | One reel stops, then **Stash** (keep it) or **Pass** (spin again; passed teams aren't spun again for that buyer). |
+
+The reveal shows the same way in the OBS source, the dock and any browser window. Buttons only appear in the editor. **Cancel** closes it without assigning. Every spin, pick, stash and pass is in the activity log.
 
 ---
 
@@ -100,29 +108,33 @@ These work when you're not typing in a cell or settings field (the same list is 
 
 `index.html?bg=transparent` forces the transparent preview background for this page load (also `checker`, `dark`, `light`), without changing the saved setting. Useful for a browser layer.
 
-Editor chrome (gear, safe-area guides, canvas outline) stays hidden on page load and appears only after you move the mouse or press a key, so reloading the browser layer shows nothing extra.
+The safe-area guide and canvas outline stay hidden on page load and appears only after you move the mouse or press a key, so reloading the browser layer shows nothing extra.
 
 ---
 
 ## Settings overview
 
-Open with the gear button (it fades out when the mouse is idle so it won't show on stream) or the **S** key. All settings save to `localStorage`.
+Open with the **Settings** button at the top right (or **S**). Sections are grouped by how often you touch them:
 
-| Section | Highlights |
+**Show** (during a break)
+
+| Section | What's there |
 | --- | --- |
-| Canvas | Width / height (default 1080 x 1920) |
-| Safe area | Insets in px (defaults: top 220, right 140, bottom 420, left 40, leaving room for Whatnot's right-edge and bottom UI). "Show safe-area guides" draws a dashed outline in the editor only. |
-| Box | Fill safe area (default) or fixed width/height, alignment, corner radius, padding, stroke color/width, background color + opacity, optional backdrop blur |
-| Theme | Dark (default) / Light. Light: white, light-gray separators, soft near-black text (~#262626). Dark: ~#161616 background, ~#ececec text. Overrides for text, secondary and accent colors |
-| Typography | Font family, max and min font size (shrink-to-fit floor), name weight, tabular numerals |
-| Header | Title (default "Draft Order"), show/hide header, show/hide phase/progress counter |
-| Columns | Show/hide #, sale type, price, team; currency symbol |
-| Session | Phase, sort order, break name, stats, undo, randomize |
-| Data | Preset picker, editable team list, special sale types list, randomize toggle, Clear list, exports/imports |
-| Preview | Editor background: checkerboard / dark / light / transparent (transparent = what a browser layer needs) |
-| Extras | Highlight latest sale, row zebra on/off, footer with total revenue and spots open |
-| Testing | **Add one record** (fake sale in the next open spot), **Auto fill** (fill every open spot with fake sales, ~45s apart), **Reset** (clear the list, with confirm) |
-| Reset | Restore all settings to defaults (your list data is untouched) |
+| Session | Phase (Filling / Assigning teams), sort (price / entry time), counts and total, Edit next open spot, Undo |
+| Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
+| Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
+| Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
+
+**Look** (set once)
+
+| Section | What's there |
+| --- | --- |
+| Box | X, Y, Width, Height of the list on the 1080 × 1920 frame. **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
+| Header & footer | Break name, title, show header / progress / column labels, footer total and spots open |
+| Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show; zebra, separators, latest-sale highlight |
+| Safe area guide | Shades where Whatnot draws its buttons and chat (editor only). It doesn't move the box |
+| Preview, Canvas | Editor background; frame size (1080 × 1920) |
+| Testing | Add one record, Auto fill, Reset |
 
 **Sizing rule:** the list always shows every row (one per team) and never scrolls or paginates. Rows divide the box height evenly and font size is derived from row height, clamped between your min and max.
 
@@ -147,7 +159,7 @@ Presets that ship: **NFL (32)**, **NBA (30)**, **MLB (30)**, **NHL (32)**.
   mls: { name: "MLS (29)", teams: ["Atlanta United", "Austin FC", /* ... */] },
 ```
 
-**One-off custom list:** in **Settings → Data**, paste one team per line into the team list box and click **Apply**. You'll be asked to confirm if this changes the row count while the list has data, or if some spots already have teams that aren't in the new list. Those assignments are then cleared, and each clear is logged. A team that isn't in the active list is flagged in red, the same way as a duplicate.
+**One-off custom list:** in **Settings → Auction data**, paste one team per line into the team list box and click **Apply**. You'll be asked to confirm if this changes the row count while the list has data, or if some spots already have teams that aren't in the new list. Those assignments are then cleared, and each clear is logged. A team that isn't in the active list is flagged in red, the same way as a duplicate.
 
 ---
 
@@ -161,13 +173,13 @@ Every row keeps:
 | `updatedAt` | Last edit to the row |
 | `teamAssignedAt` | When a team was set |
 
-Every edit is also added to an **event log** (`{ t, row, field, from, to }`, ISO timestamps) that is never rewritten.
+Every edit, spin, pick, stash/pass and settings change is also added to the **activity log** (Settings → Activity log) (`{ t, row, field, from, to }`, ISO timestamps) that is never rewritten.
 
 Timestamps stay off the on-stream view. Hover a row to see them in a tooltip, or turn on the timestamp column in the editor.
 
-**Settings → Data:**
+**Settings → Export & backup:**
 
-- **Export CSV:** one line per row in the current sort order (`pick` = position, `spot` = entry slot), including timestamps. Good for spreadsheets, shipping, payouts.
+- **Export CSV:** one line per row in the current sort order (`break` = break name, `pick` = position, `spot` = entry slot), including timestamps. File name like `Break-465-4X-Hobby_2026-12-07_19-30.csv`. Good for spreadsheets, shipping, payouts.
 - **Export JSON:** full state (rows, settings, event log). Use it as a backup or to move between browsers.
 - **Import JSON:** restore a previous export.
 - **Clear list:** empties all rows after you confirm. Export first if you need the record.
@@ -199,7 +211,7 @@ If the saved list in `localStorage` ever can't be read, the page starts with an 
 
 | URL | What it shows |
 | --- | --- |
-| `index.html` or `?view=control` | The editor (list + gear/settings) |
+| `index.html` or `?view=control` | The editor (list + Settings) |
 | `?view=overlay` | On-stream view: list only, transparent, not clickable, never saves |
 
 When the page is served by the plugin (or `tools/devserver.py`), every view shares one list through the local server. On GitHub Pages or from a file, each browser keeps its own list in localStorage.

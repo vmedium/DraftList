@@ -7,6 +7,9 @@
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
+  <!-- Editor toolbar (hidden in ?view=overlay). -->
+  <div id="toolbar"><button id="gear" type="button" title="Settings (S)">Settings</button></div>
+
   <!-- Fixed-size canvas (default 1080x1920), scaled to fit the window. -->
   <div id="stage">
     <div id="guides" aria-hidden="true"></div>
@@ -24,15 +27,10 @@
         <span id="ftr-open"></span>
       </div>
     </div>
+    <div id="reveal" class="reveal" hidden aria-live="polite"></div>
   </div>
 
   <!-- Editor chrome (outside the canvas; fades when idle). -->
-  <button id="gear" type="button" aria-label="Settings (S)" title="Settings (S)">
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="3"></circle>
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-    </svg>
-  </button>
 
   <aside id="panel" aria-label="Settings" aria-hidden="true">
     <div class="panel-head">
@@ -49,6 +47,7 @@
   <!-- Plain scripts, loaded in order (no modules: works from file://). -->
   <script src="data/presets.js"></script>
   <script src="js/state.js"></script>
+  <script src="js/spin.js"></script>
   <script src="js/render.js"></script>
   <script src="js/editor.js"></script>
   <script src="js/sync.js"></script>

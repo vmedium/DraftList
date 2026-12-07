@@ -55,11 +55,12 @@
       safeLeft: 40,
       showGuides: true,
       // Box
-      boxFill: true,
-      boxW: 860,
-      boxH: 1200,
-      boxAlignX: 'center',
-      boxAlignY: 'top',
+      // The box is placed by X/Y/W/H on the canvas. The safe area is only a
+      // visual guide in the editor (it doesn't move the box).
+      boxX: 40,
+      boxY: 220,
+      boxW: 900,
+      boxH: 1280,
       radius: 28,
       padding: 22,
       strokeColor: '', // '' = theme default
@@ -106,7 +107,6 @@
       // Data
       saleTypes: DL.DEFAULT_SALE_TYPES.slice(),
       defaultSaleType: '', // '' = plain sale, no type
-      randomizeEnabled: false,
       // Preview
       previewBg: 'checker' // checker | dark | light | transparent
     };
@@ -247,6 +247,7 @@
       log: [],
       lastActivity: null, // { row, t } drives the "recent sale" highlight
       shuffles: [],
+      spin: null, // active team reveal, see "spins" below
       createdAt: DL.nowISO()
     };
   };
@@ -306,6 +307,21 @@
     d.defaultSaleType = renamedType(d.defaultSaleType);
     if (d.sortBy !== 'time') d.sortBy = 'price';
     d.settingsV2 = true;
+    // Migration: before boxX existed the box was derived from the safe area
+    // (fill / alignment). Convert so the box stays exactly where it was.
+    if (typeof obj.boxX !== 'number') {
+      var W = d.canvasW, H = d.canvasH;
+      var sx = d.safeLeft, sy = d.safeTop;
+      var sw = Math.max(0, W - d.safeLeft - d.safeRight), sh = Math.max(0, H - d.safeTop - d.safeBottom);
+      var fill = obj.boxFill !== false;
+      var bw = fill ? sw : Math.min(typeof obj.boxW === 'number' ? obj.boxW : sw, sw);
+      var bh = fill ? sh : Math.min(typeof obj.boxH === 'number' ? obj.boxH : sh, sh);
+      var ax = obj.boxAlignX, ay = obj.boxAlignY;
+      d.boxX = Math.round(sx + (ax === 'left' ? 0 : ax === 'right' ? sw - bw : (sw - bw) / 2));
+      d.boxY = Math.round(sy + (ay === 'bottom' ? sh - bh : ay === 'center' ? (sh - bh) / 2 : 0));
+      d.boxW = Math.round(bw);
+      d.boxH = Math.round(bh);
+    }
     return d;
   };
 
@@ -328,6 +344,25 @@
     return row;
   }
 
+  function sanitizeSpin(sp, nRows) {
+    if (!sp || typeof sp !== 'object' || typeof sp.row !== 'number' || sp.row < 0 || sp.row >= nRows) return null;
+    if (['single', 's2p1', 'stash'].indexOf(sp.kind) < 0 || !Array.isArray(sp.reels) || !sp.reels.length) return null;
+    var reels = sp.reels.filter(function (r) { return r && typeof r.team === 'string' && isoOrNull(r.t); })
+      .map(function (r) { return { team: cleanText(r.team, 60), t: r.t }; });
+    if (!reels.length) return null;
+    return {
+      id: cleanText(sp.id, 40) || 'spin',
+      row: sp.row,
+      buyer: cleanText(sp.buyer, 60),
+      kind: sp.kind,
+      reels: reels,
+      passes: Array.isArray(sp.passes) ? sp.passes.filter(function (x) { return typeof x === 'string'; }) : [],
+      status: ['spinning', 'choose', 'done'].indexOf(sp.status) >= 0 ? sp.status : 'spinning',
+      choice: cleanText(sp.choice, 60),
+      doneAt: isoOrNull(sp.doneAt)
+    };
+  }
+
   DL.sanitizeState = function (o) {
     if (!o || typeof o !== 'object' || !Array.isArray(o.teams)) return null;
     var teams = o.teams.filter(function (t) { return typeof t === 'string'; })
@@ -344,6 +379,7 @@
       st.lastActivity = { row: o.lastActivity.row, t: o.lastActivity.t };
     }
     if (isoOrNull(o.createdAt)) st.createdAt = o.createdAt;
+    st.spin = sanitizeSpin(o.spin, st.rows.length);
     return st;
   };
 
@@ -473,6 +509,22 @@
   DL.canUndo = function () { return undoStack.length > 0; };
 
   function logEvent(e) { DL.store.state.log.push(e); }
+  DL.logEvent = logEvent;
+
+  // Settings changes go in the same log. Rapid changes to one setting (a
+  // slider drag, typing) are merged into one entry.
+  DL.logSetting = function (key, from, to) {
+    if (from === to) return;
+    var log = DL.store.state.log, last = log[log.length - 1], now = DL.nowISO();
+    if (last && last.field === 'setting' && last.key === key && Date.parse(now) - Date.parse(last.t) < 4000) {
+      last.to = to;
+      last.t = now;
+      if (last.from === to) log.pop(); // changed and changed back
+    } else {
+      log.push({ t: now, row: null, field: 'setting', key: key, from: from, to: to });
+    }
+    DL.saveState();
+  };
 
   /*
    * Set one cell. `raw` is user input (normalized here).
@@ -585,6 +637,7 @@
     st.phase = 'filling';
     st.lastActivity = null;
     st.shuffles = [];
+    st.spin = null;
     undoStack.length = 0;
     DL.saveState();
   };
@@ -734,13 +787,22 @@
     return v;
   }
 
+  // File name base: "Break-465-4X-Hobby_2026-12-07_19-30" (or "draft-list_...").
+  DL.exportBase = function () {
+    var name = String(DL.store.state.breakName || '').replace(/[^A-Za-z0-9#]+/g, '-').replace(/#/g, '').replace(/^-+|-+$/g, '');
+    var d = new Date();
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    var stamp = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + '_' + p(d.getHours()) + '-' + p(d.getMinutes());
+    return (name || 'draft-list') + '_' + stamp;
+  };
+
   DL.toCSV = function () {
-    var head = ['pick', 'spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
+    var head = ['break', 'pick', 'spot', 'buyer', 'sale_type', 'price', 'team', 'sold_at', 'updated_at', 'team_assigned_at'];
     var lines = [head.join(',')];
     var rows = DL.store.state.rows;
     DL.displayOrder().forEach(function (i, pos) {
       var r = rows[i];
-      lines.push([pos + 1, i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
+      lines.push([csvCell(DL.store.state.breakName || ''), pos + 1, i + 1, csvCell(r.buyer), csvCell(r.saleType), r.price == null ? '' : r.price,
         csvCell(r.team), r.soldAt || '', r.updatedAt || '', r.teamAssignedAt || ''].join(','));
     });
     return lines.join('\r\n') + '\r\n';
@@ -750,6 +812,7 @@
     return JSON.stringify({
       app: 'draft-list',
       version: 1,
+      breakName: DL.store.state.breakName || '',
       exportedAt: DL.nowISO(),
       settings: DL.store.settings,
       state: DL.store.state

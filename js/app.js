@@ -179,6 +179,9 @@
     document.addEventListener('focusout', function () { setTimeout(DL.flushRender, 0); });
     if (DL.readOnly) return;
 
+    // Editor views drive team reveals forward (the overlay only displays them).
+    setInterval(function () { if (DL.spinTick()) DL.render(); }, 200);
+
     document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
     document.getElementById('hdr').addEventListener('mousedown', DL.editor.onHeaderMouseDown);
     document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });

@@ -17,6 +17,7 @@
 
   var DL = window.DL;
   var cur = null; // { row, field, cell, input }
+  var SPIN = '__spin__'; // team dropdown value that starts a reveal
 
   function listEl() { return document.getElementById('list'); }
 
@@ -71,6 +72,8 @@
       var free = st.teams.filter(function (t) { return !used[t.toLowerCase()]; });
       if (data.team && free.indexOf(data.team) < 0) free.unshift(data.team);
       addOpt(input, '', free.length ? '— Pick a team (' + (free.length - (data.team ? 1 : 0)) + ' left) —' : '— No teams left —');
+      // Reveal on stream: the kind follows the row's sale type.
+      if (free.length && !data.team) addOpt(input, SPIN, '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…');
       free.forEach(function (t) { addOpt(input, t, t); });
       input.value = data.team || '';
     } else {
@@ -120,11 +123,21 @@
     DL.render(); // replaces the input with plain text
   }
 
+  var spunJustNow = false;
+
+  function startSpinFrom(c) {
+    var err = DL.startSpin(c.row);
+    if (err) DL.toast(err);
+    spunJustNow = true; // stop Enter/Tab from moving on to another cell
+    DL.render();        // show the reveal right away
+  }
+
   function commit() {
     if (!cur) return;
     var c = cur;
     cur = null; // clear first so the blur fired by re-rendering is ignored
     var val = c.input.value;
+    if (c.field === 'team' && val === SPIN) { finish(); startSpinFrom(c); return; }
     if (c.field === 'price' && typeof DL.parsePrice(val) === 'number' && isNaN(DL.parsePrice(val))) {
       DL.toast('Price not understood: "' + val.slice(0, 20) + '" (kept old value)');
     } else {
@@ -166,7 +179,9 @@
     var from = { row: cur.row, field: cur.field };
     var filling = DL.store.state.phase !== 'assigning' || !DL.teamColumnVisible();
     var lastEnterField = enterFields().slice(-1)[0];
+    spunJustNow = false;
     commit();
+    if (spunJustNow) { spunJustNow = false; return; }
     // Filling + Enter on the last field of a sale (price): the row may have
     // jumped to its sorted spot, so go to the next open spot instead.
     if (mode === 'enter' && dir > 0 && filling && from.field === lastEnterField) {
@@ -212,6 +227,15 @@
   function onSelectChange(e) {
     // Picking a sale type commits and moves on to the next cell (usually price).
     // Picking a team in Assigning goes straight down to the next team cell.
+    // Only a mouse/picker choice starts a spin here; arrowing past the option
+    // must not. (From the keyboard, Enter starts it via commit().)
+    if (cur && cur.input === e.target && cur.picked && cur.field === 'team' && cur.input.value === SPIN) {
+      var c = cur;
+      cur = null;
+      finish();
+      startSpinFrom(c);
+      return;
+    }
     if (cur && cur.input === e.target && cur.picked) {
       var assigning = cur.field === 'team' && DL.store.state.phase === 'assigning';
       move(1, assigning ? 'enter' : 'tab');

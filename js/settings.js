@@ -19,38 +19,44 @@
   function S() { return DL.store.settings; }
 
   var SECTIONS = [
+    // ---- Show: what changes during a break ----
+    { group: 'Show' },
     { title: 'Session', open: true, custom: buildSession },
+    { title: 'Auction data', custom: buildData },
+    { title: 'Export & backup', custom: buildBackup },
+    { title: 'Activity log', custom: buildActivity, onOpen: refreshActivity },
+    // ---- Look: set once ----
+    { group: 'Look' },
     {
-      title: 'Canvas', fields: [
-        { k: 'canvasW', l: 'Width (px)', t: 'number', min: 200, max: 4000 },
-        { k: 'canvasH', l: 'Height (px)', t: 'number', min: 200, max: 4000 }
-      ]
-    },
-    {
-      title: 'Safe area', hint: 'Whatnot draws its own UI along the right edge and the bottom. Keep the list inside these insets.',
+      title: 'Box', hint: 'Where the list sits on the 1080 × 1920 frame.',
       fields: [
-        { k: 'safeTop', l: 'Top', t: 'number', min: 0, max: 3000 },
-        { k: 'safeRight', l: 'Right', t: 'number', min: 0, max: 3000 },
-        { k: 'safeBottom', l: 'Bottom', t: 'number', min: 0, max: 3000 },
-        { k: 'safeLeft', l: 'Left', t: 'number', min: 0, max: 3000 },
-        { k: 'showGuides', l: 'Show safe-area guides (editor only, G)', t: 'check' }
+        { k: 'boxX', l: 'X (from left)', t: 'number', min: 0, max: 8000 },
+        { k: 'boxY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
+        { k: 'boxW', l: 'Width', t: 'number', min: 100, max: 8000 },
+        { k: 'boxH', l: 'Height', t: 'number', min: 100, max: 8000 },
+        {
+          t: 'more', l: 'More box options', fields: [
+            { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
+            { k: 'padding', l: 'Padding', t: 'range', min: 0, max: 80, unit: 'px' },
+            { k: 'strokeWidth', l: 'Stroke width', t: 'range', min: 0, max: 8, unit: 'px' },
+            { k: 'strokeColor', l: 'Stroke color', t: 'color' },
+            { k: 'bgColor', l: 'Background', t: 'color' },
+            { k: 'bgOpacity', l: 'Background opacity', t: 'range', min: 0, max: 100, unit: '%' },
+            { k: 'blur', l: 'Backdrop blur', t: 'range', min: 0, max: 40, unit: 'px' },
+            { k: 'shadow', l: 'Soft shadow', t: 'check' }
+          ]
+        }
       ]
     },
     {
-      title: 'Box', fields: [
-        { k: 'boxFill', l: 'Fill safe area', t: 'check' },
-        { k: 'boxW', l: 'Width', t: 'number', min: 100, max: 4000, disabledIf: function (s) { return s.boxFill; } },
-        { k: 'boxH', l: 'Height', t: 'number', min: 100, max: 4000, disabledIf: function (s) { return s.boxFill; } },
-        { k: 'boxAlignX', l: 'Horizontal align', t: 'select', o: ALIGN_X, disabledIf: function (s) { return s.boxFill; } },
-        { k: 'boxAlignY', l: 'Vertical align', t: 'select', o: ALIGN_Y, disabledIf: function (s) { return s.boxFill; } },
-        { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
-        { k: 'padding', l: 'Padding', t: 'range', min: 0, max: 80, unit: 'px' },
-        { k: 'strokeWidth', l: 'Stroke width', t: 'range', min: 0, max: 8, unit: 'px' },
-        { k: 'strokeColor', l: 'Stroke color', t: 'color' },
-        { k: 'bgColor', l: 'Background', t: 'color' },
-        { k: 'bgOpacity', l: 'Background opacity', t: 'range', min: 0, max: 100, unit: '%' },
-        { k: 'blur', l: 'Backdrop blur', t: 'range', min: 0, max: 40, unit: 'px' },
-        { k: 'shadow', l: 'Soft shadow', t: 'check' }
+      title: 'Header & footer', fields: [
+        { k: 'breakName', l: 'Break name', t: 'text', max: 80, state: true, placeholder: 'Break #465 4X Hobby' },
+        { k: 'title', l: 'Title', t: 'text', max: 60 },
+        { k: 'showHeader', l: 'Show header', t: 'check' },
+        { k: 'showProgress', l: 'Show phase / progress', t: 'check' },
+        { k: 'showColumnLabels', l: 'Show column labels', t: 'check' },
+        { k: 'footerTotal', l: 'Footer: total revenue', t: 'check' },
+        { k: 'footerOpen', l: 'Footer: spots open', t: 'check' }
       ]
     },
     {
@@ -69,16 +75,6 @@
         { k: 'minFont', l: 'Min font size (floor)', t: 'number', min: 6, max: 80 },
         { k: 'nameWeight', l: 'Buyer name weight', t: 'select', num: true, o: [[400, 'Regular'], [500, 'Medium'], [600, 'Semibold'], [700, 'Bold']] },
         { k: 'tabularNums', l: 'Tabular numerals (# and price)', t: 'check' }
-      ]
-    },
-    {
-      title: 'Header & footer', fields: [
-        { k: 'showHeader', l: 'Show header', t: 'check' },
-        { k: 'title', l: 'Title', t: 'text', max: 60 },
-        { k: 'showProgress', l: 'Show phase / progress', t: 'check' },
-        { k: 'showColumnLabels', l: 'Show column labels', t: 'check' },
-        { k: 'footerTotal', l: 'Footer: total revenue', t: 'check' },
-        { k: 'footerOpen', l: 'Footer: spots open', t: 'check' }
       ]
     },
     {
@@ -103,14 +99,26 @@
       ]
     },
     {
-      title: 'Data', custom: buildData, fields: [
-        { k: 'randomizeEnabled', l: 'Enable “Randomize teams” button', t: 'check' }
-      ], after: buildBackup
+      title: 'Safe area guide', hint: 'Shades where Whatnot draws its own buttons and chat, so you can keep the box clear of them. Editor only; it does not move the box.',
+      fields: [
+        { k: 'safeTop', l: 'Top', t: 'number', min: 0, max: 3000 },
+        { k: 'safeRight', l: 'Right', t: 'number', min: 0, max: 3000 },
+        { k: 'safeBottom', l: 'Bottom', t: 'number', min: 0, max: 3000 },
+        { k: 'safeLeft', l: 'Left', t: 'number', min: 0, max: 3000 },
+        { k: 'showGuides', l: 'Show the guide (G)', t: 'check' }
+      ]
     },
     {
-      title: 'Preview', hint: 'Editor background behind the canvas. Choose Transparent for a browser layer (page background becomes transparent). You can also add ?bg=transparent to the URL.',
+      title: 'Preview', hint: 'Editor background behind the frame. Transparent = what a browser layer shows.',
       fields: [
         { k: 'previewBg', l: 'Background', t: 'select', o: [['checker', 'Checkerboard'], ['dark', 'Dark'], ['light', 'Light'], ['transparent', 'Transparent']] }
+      ]
+    },
+    {
+      title: 'Canvas', hint: 'Frame size. 1080 × 1920 for Whatnot vertical.',
+      fields: [
+        { k: 'canvasW', l: 'Width (px)', t: 'number', min: 200, max: 8000 },
+        { k: 'canvasH', l: 'Height (px)', t: 'number', min: 200, max: 8000 }
       ]
     },
     { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
@@ -120,8 +128,10 @@
   /* ---------- generic field builder ---------- */
 
   function set(k, v) {
+    var from = S()[k];
     S()[k] = v;
     DL.saveSettings();
+    if (DL.logSetting) DL.logSetting(k, from, v);
     refreshAll();
   }
 
@@ -139,6 +149,13 @@
   }
 
   function buildField(def) {
+    if (def.t === 'more') {
+      // Collapsible group of less-used options inside a section.
+      var sub = el('details', 'sub');
+      sub.appendChild(el('summary', null, def.l));
+      def.fields.forEach(function (f) { sub.appendChild(buildField(f)); });
+      return sub;
+    }
     var wrap = el(def.t === 'check' ? 'label' : 'div', 'f f-' + def.t);
     var label = el('span', 'f-label', def.l);
     var ctl, out = null;
@@ -175,7 +192,14 @@
         ctl.type = 'text';
         ctl.maxLength = def.max || 60;
         ctl.spellcheck = false;
-        ctl.addEventListener('input', function () { set(def.k, ctl.value); });
+        if (def.placeholder) ctl.placeholder = def.placeholder;
+        if (def.state) {
+          // Bound to the list data (e.g. break name), saved when you leave the field.
+          ctl.addEventListener('change', function () { DL.setBreakName(ctl.value); DL.render(); });
+          ctl.addEventListener('keydown', function (e) { if (e.key === 'Enter') ctl.blur(); });
+        } else {
+          ctl.addEventListener('input', function () { set(def.k, ctl.value); });
+        }
       } else if (def.t === 'select') {
         ctl = el('select');
         def.o.forEach(function (o) {
@@ -204,7 +228,7 @@
   function sync() {
     var s = S(), colors = DL.effectiveColors();
     controls.forEach(function (c) {
-      var d = c.def, v = s[d.k];
+      var d = c.def, v = d.state ? DL.store.state[d.k] || '' : s[d.k];
       if (d.showIf) c.wrap.hidden = !d.showIf(s);
       if (d.disabledIf) { var dis = d.disabledIf(s); c.ctl.disabled = dis; c.wrap.classList.toggle('disabled', dis); }
       if (document.activeElement === c.ctl && d.t !== 'check' && d.t !== 'select') return;
@@ -227,12 +251,8 @@
   function buildSession(box) {
     var seg = el('div', 'seg');
     ses.fill = button('Filling', null, function () { DL.setPhase('filling'); DL.render(); });
-    ses.assign = button('Assigning teams', null, function () {
-      DL.setPhase('assigning');
-      DL.render();
-      DL.togglePanel(false);
-      DL.startAssigning();
-    });
+    // Stays in Settings (no jump to the list).
+    ses.assign = button('Assigning teams', null, function () { DL.setPhase('assigning'); DL.render(); });
     seg.appendChild(ses.fill);
     seg.appendChild(ses.assign);
     box.appendChild(el('div', 'f-label small', 'Phase (P)'));
@@ -246,22 +266,6 @@
     box.appendChild(el('div', 'f-label small', 'Sort list by (O)'));
     box.appendChild(sortSeg);
 
-    var bn = el('div', 'f f-text');
-    var bl = el('label', 'f-label', 'Break name');
-    bl.htmlFor = 'set-breakName';
-    ses.breakName = el('input');
-    ses.breakName.type = 'text';
-    ses.breakName.id = 'set-breakName';
-    ses.breakName.maxLength = 80;
-    ses.breakName.placeholder = 'Break #465 4X Hobby';
-    ses.breakName.addEventListener('change', function () { DL.setBreakName(ses.breakName.value); DL.render(); });
-    bn.appendChild(bl);
-    var bc = el('div', 'f-ctl');
-    bc.appendChild(ses.breakName);
-    bn.appendChild(bc);
-    box.appendChild(bn);
-    box.appendChild(el('div', 'hint', 'You can also click the title or break name on the list to edit it in place.'));
-
     ses.stats = el('div', 'stats');
     box.appendChild(ses.stats);
 
@@ -270,27 +274,38 @@
     ses.undo = button('Undo last edit', null, function () { if (DL.undo()) { DL.render(); DL.toast('Undone'); } });
     row.appendChild(ses.undo);
     box.appendChild(row);
-
-    ses.randWrap = el('div', 'rand');
-    ses.rand = button('Randomize teams', 'primary', onRandomize);
-    ses.randInfo = el('div', 'hint');
-    ses.randWrap.appendChild(ses.rand);
-    ses.randWrap.appendChild(ses.randInfo);
-    box.appendChild(ses.randWrap);
+    box.appendChild(el('div', 'hint', 'Break name: Header & footer, or click it on the list. Spins: pick “Spin…” in a team dropdown.'));
   }
 
-  function onRandomize() {
-    var plan = DL.shufflePlan();
-    var n = Math.min(plan.pool.length, plan.targets.length);
-    if (!n) { window.alert('Nothing to shuffle: every spot already has a team, or no unassigned teams are left.'); return; }
-    var msg = 'Shuffle ' + plan.pool.length + ' unassigned team' + (plan.pool.length === 1 ? '' : 's') +
-      ' onto ' + plan.targets.length + ' spot' + (plan.targets.length === 1 ? '' : 's') + ' without a team?';
-    if (plan.openTargets) msg += '\n\nNote: ' + plan.openTargets + ' of those spots are still unsold and will get teams too.';
-    msg += '\n\nThe shuffle time is logged. You can undo with Ctrl/Cmd+Z.';
-    if (!window.confirm(msg)) return;
-    var done = DL.shuffleTeams();
-    DL.render();
-    DL.toast('Shuffled ' + done + ' teams');
+  /* ---------- Activity log ---------- */
+
+  var act = {};
+
+  function buildActivity(box) {
+    box.appendChild(el('div', 'hint', 'Every edit, spin, pick, stash/pass and settings change, newest first. Kept with the list and included in exports.'));
+    act.list = el('div', 'activity');
+    box.appendChild(act.list);
+    var r = el('div', 'btn-row');
+    r.appendChild(button('Export log (CSV)', null, function () {
+      DL.download(DL.exportBase() + '_log.csv', DL.logToCSV(), 'text/csv;charset=utf-8');
+    }));
+    box.appendChild(r);
+  }
+
+  function refreshActivity() {
+    if (!act.list || !act.list.closest('details').open) return;
+    var log = DL.store.state.log, n = log.length, shown = 0;
+    act.list.textContent = '';
+    for (var i = n - 1; i >= 0 && shown < 300; i--, shown++) {
+      var e = log[i], line = el('div');
+      var t = el('time', null, DL.fmtTime(e.t));
+      t.title = DL.fmtDateTime(e.t);
+      line.appendChild(t);
+      line.appendChild(document.createTextNode(DL.describeEvent(e)));
+      act.list.appendChild(line);
+    }
+    if (!n) act.list.appendChild(el('div', 'empty', 'Nothing yet.'));
+    else if (n > shown) act.list.appendChild(el('div', 'empty', (n - shown) + ' older entries are in the export.'));
   }
 
   function refreshSession() {
@@ -299,15 +314,12 @@
     ses.fill.classList.toggle('on', st.phase === 'filling');
     ses.sortPrice.classList.toggle('on', s.sortBy !== 'time');
     ses.sortTime.classList.toggle('on', s.sortBy === 'time');
-    if (document.activeElement !== ses.breakName) ses.breakName.value = st.breakName || '';
     ses.assign.classList.toggle('on', st.phase === 'assigning');
     ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
       ' teams · ' + DL.formatPrice(c.revenue) + ' total';
     ses.undo.disabled = !DL.canUndo();
-    ses.randWrap.hidden = !s.randomizeEnabled;
-    var last = st.shuffles.length ? st.shuffles[st.shuffles.length - 1] : null;
-    ses.randInfo.textContent = last ? 'Last shuffle: ' + DL.fmtDateTime(last.t) + ' (' + last.count + ' teams)' : 'No shuffle yet.';
-    if (dat.logInfo) dat.logInfo.textContent = 'Event log: ' + st.log.length + ' entries (included in JSON export).';
+    if (dat.logInfo) dat.logInfo.textContent = 'Activity log: ' + st.log.length + ' entries (in the JSON export, or export it on its own).';
+    refreshActivity();
     if (DL.storageError && ses.stats) ses.stats.textContent += ' · NOT SAVED (storage unavailable)';
   }
 
@@ -463,10 +475,10 @@
     box.appendChild(el('div', 'f-label small', 'Export / import'));
     var r1 = el('div', 'btn-row');
     r1.appendChild(button('Export CSV', null, function () {
-      DL.download('draft-list-' + DL.stampForFile() + '.csv', DL.toCSV(), 'text/csv;charset=utf-8');
+      DL.download(DL.exportBase() + '.csv', DL.toCSV(), 'text/csv;charset=utf-8');
     }));
     r1.appendChild(button('Export JSON', null, function () {
-      DL.download('draft-list-' + DL.stampForFile() + '.json', DL.toJSON(), 'application/json');
+      DL.download(DL.exportBase() + '.json', DL.toJSON(), 'application/json');
     }));
     r1.appendChild(button('Import JSON', null, function () { document.getElementById('import-file').click(); }));
     box.appendChild(r1);
@@ -558,7 +570,9 @@
   function build() {
     var body = document.getElementById('panel-body');
     SECTIONS.forEach(function (sec) {
+      if (sec.group) { body.appendChild(el('div', 'sec-group', sec.group)); return; }
       var d = el('details', 'sec');
+      if (sec.onOpen) d.addEventListener('toggle', function () { if (d.open) sec.onOpen(); });
       if (sec.open) d.open = true;
       d.appendChild(el('summary', null, sec.title));
       var inner = el('div', 'sec-body');
