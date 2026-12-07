@@ -373,6 +373,7 @@ html.theme-dark #panel {
   --p-line: #2e2e2e;
   --p-input: #242424;
   --p-accent: #7ea3ff;
+  --p-btn-line: #444;
 }
 
 .panel-head {
@@ -464,7 +465,7 @@ html.theme-dark #panel {
   font: inherit;
   color: var(--p-fg, #262626);
   background: var(--p-input, #fff);
-  border: 1px solid var(--p-line, #ddd);
+  border: 1px solid var(--p-btn-line, #d2d2d2);
   border-radius: 8px;
   padding: 5px 10px;
   cursor: pointer;
@@ -484,20 +485,34 @@ html.theme-dark #panel {
   margin: 8px 0;
 }
 
+/* Choice buttons (phase, sort): normal buttons side by side, chosen one filled. */
 .seg {
   display: flex;
-  border: 1px solid var(--p-line);
-  border-radius: 9px;
-  overflow: hidden;
+  flex-wrap: wrap;
+  gap: 6px;
 }
-.seg .btn {
-  flex: 1;
+.seg .btn { flex: none; }
+.seg .btn.on { background: var(--p-fg); border-color: var(--p-fg); color: var(--p-bg); }
+
+/* Show / Look tabs at the top of Settings. */
+.tabs {
+  display: flex;
+  gap: 4px;
+  padding: 8px 14px 0;
+  border-bottom: 1px solid var(--p-line);
+}
+.tabs button {
+  font: inherit;
+  font-weight: 600;
+  padding: 7px 12px 8px;
   border: 0;
-  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
   background: transparent;
+  color: var(--p-muted);
+  cursor: pointer;
 }
-.seg .btn + .btn { border-left: 1px solid var(--p-line); }
-.seg .btn.on { background: var(--p-fg); color: var(--p-bg); }
+.tabs button.on { color: var(--p-fg); border-bottom-color: var(--p-accent); }
 
 .stats {
   margin: 8px 0 2px;
@@ -563,14 +578,6 @@ body.compact #toolbar { position: static; display: flex; justify-content: flex-e
 body.compact #panel { width: 100vw; }
 
 /* ---------- settings: groups, sub-sections, activity log ---------- */
-.sec-group {
-  padding: 16px 14px 6px;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--p-muted);
-}
 .sub { margin: 6px 0 2px; border-top: 1px dashed var(--p-line); }
 .sub > summary {
   list-style: none;

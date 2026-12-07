@@ -114,23 +114,23 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ## Settings overview
 
-Open with the **Settings** button at the top right (or **S**). Sections are grouped by how often you touch them:
+Open with the **Settings** button at the top right (or **S**). Two tabs split what you touch every break from what you set once:
 
-**Show** (during a break)
+**Show tab**
 
 | Section | What's there |
 | --- | --- |
-| Session | Phase (Filling / Assigning teams), sort (price / entry time), counts and total, Edit next open spot, Undo |
+| Session | Break name, title, phase (Filling / Assigning teams), sort (price / entry time), counts and total, Edit next open spot, Undo |
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
 | Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
 
-**Look** (set once)
+**Look tab**
 
 | Section | What's there |
 | --- | --- |
 | Box | X, Y, Width, Height of the list on the 1080 × 1920 frame. **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
-| Header & footer | Break name, title, show header / progress / column labels, footer total and spots open |
+| Header & footer | Show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show; zebra, separators, latest-sale highlight |
 | Safe area guide | Shades where Whatnot draws its buttons and chat (editor only). It doesn't move the box |
 | Preview, Canvas | Editor background; frame size (1080 × 1920) |

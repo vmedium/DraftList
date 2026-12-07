@@ -50,8 +50,6 @@
     },
     {
       title: 'Header & footer', fields: [
-        { k: 'breakName', l: 'Break name', t: 'text', max: 80, state: true, placeholder: 'Break #465 4X Hobby' },
-        { k: 'title', l: 'Title', t: 'text', max: 60 },
         { k: 'showHeader', l: 'Show header', t: 'check' },
         { k: 'showProgress', l: 'Show phase / progress', t: 'check' },
         { k: 'showColumnLabels', l: 'Show column labels', t: 'check' },
@@ -249,6 +247,10 @@
   /* ---------- Session ---------- */
 
   function buildSession(box) {
+    // The two things that change every break come first.
+    box.appendChild(buildField({ k: 'breakName', l: 'Break name', t: 'text', max: 80, state: true, placeholder: 'Break #465 4X Hobby' }));
+    box.appendChild(buildField({ k: 'title', l: 'Title', t: 'text', max: 60 }));
+
     var seg = el('div', 'seg');
     ses.fill = button('Filling', null, function () { DL.setPhase('filling'); DL.render(); });
     // Stays in Settings (no jump to the list).
@@ -274,7 +276,7 @@
     ses.undo = button('Undo last edit', null, function () { if (DL.undo()) { DL.render(); DL.toast('Undone'); } });
     row.appendChild(ses.undo);
     box.appendChild(row);
-    box.appendChild(el('div', 'hint', 'Break name: Header & footer, or click it on the list. Spins: pick “Spin…” in a team dropdown.'));
+    box.appendChild(el('div', 'hint', 'You can also click the title or break name on the list. Spins: pick “↻ Spin…” in a team dropdown.'));
   }
 
   /* ---------- Activity log ---------- */
@@ -567,11 +569,36 @@
 
   /* ---------- build ---------- */
 
+  // Show / Look tabs: each section belongs to the group named before it.
+  var tabs = {};
+
+  function showTab(name) {
+    Object.keys(tabs).forEach(function (k) {
+      tabs[k].btn.classList.toggle('on', k === name);
+      tabs[k].secs.forEach(function (d) { d.hidden = k !== name; });
+    });
+    try { window.localStorage.setItem('draftlist.settingsTab', name); } catch (e) { /* private mode */ }
+  }
+
   function build() {
     var body = document.getElementById('panel-body');
+    var bar = el('div', 'tabs');
+    bar.setAttribute('role', 'tablist');
+    body.parentNode.insertBefore(bar, body);
+    var group = null;
     SECTIONS.forEach(function (sec) {
-      if (sec.group) { body.appendChild(el('div', 'sec-group', sec.group)); return; }
+      if (sec.group) {
+        group = sec.group;
+        var b = el('button', null, sec.group);
+        b.type = 'button';
+        b.setAttribute('role', 'tab');
+        b.addEventListener('click', function () { showTab(sec.group); });
+        bar.appendChild(b);
+        tabs[group] = { btn: b, secs: [] };
+        return;
+      }
       var d = el('details', 'sec');
+      if (group) tabs[group].secs.push(d);
       if (sec.onOpen) d.addEventListener('toggle', function () { if (d.open) sec.onOpen(); });
       if (sec.open) d.open = true;
       d.appendChild(el('summary', null, sec.title));
@@ -583,6 +610,9 @@
       d.appendChild(inner);
       body.appendChild(d);
     });
+    var saved = null;
+    try { saved = window.localStorage.getItem('draftlist.settingsTab'); } catch (e) { /* private mode */ }
+    showTab(tabs[saved] ? saved : 'Show');
   }
 
   DL.refreshAll = refreshAll;
