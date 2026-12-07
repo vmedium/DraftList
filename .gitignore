@@ -7,3 +7,4 @@ obs-plugin/data/web/
 obs-plugin/release/
 *.pkg
 __pycache__/
+certificates/
