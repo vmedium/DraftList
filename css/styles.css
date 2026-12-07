@@ -304,7 +304,29 @@ select.cell-input option { color: #262626; background: #ffffff; }
   align-items: center;
   gap: 10px;
 }
-.tb-group { display: flex; gap: 4px; }
+/* Sort: a quiet segmented control. The chosen side is only a shade lighter. */
+.tb-group {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 7px;
+  background: rgba(0, 0, 0, 0.04);
+}
+.tb-group .tb-btn {
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: #7a7a7a;
+  font-weight: 500;
+}
+.tb-group .tb-btn:hover { color: #262626; }
+.tb-group .tb-btn.on { background: #ffffff; color: #262626; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+html.theme-dark .tb-group { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
+html.theme-dark .tb-group .tb-btn { background: transparent; color: #8e8e8e; }
+html.theme-dark .tb-group .tb-btn:hover { color: #ececec; }
+html.theme-dark .tb-group .tb-btn.on { background: rgba(255, 255, 255, 0.1); color: #ececec; box-shadow: none; }
 .tb-btn {
   font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   padding: 7px 12px;
