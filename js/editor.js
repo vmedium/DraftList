@@ -40,13 +40,6 @@
     return s.showPrice ? ['buyer', 'price'] : ['buyer'];
   }
 
-  function addOpt(sel, value, label) {
-    var o = document.createElement('option');
-    o.value = value;
-    o.textContent = label;
-    sel.appendChild(o);
-  }
-
   function begin(row, field, opts) {
     opts = opts || {};
     if (cur) commit();
@@ -55,39 +48,39 @@
     var cell = cellEl(row, field);
     if (!cell) return false;
 
-    var input;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.autocomplete = 'off';
+    input.spellcheck = false;
+    var items = null; // menu fields: [{ value, label, cls }]
+
     if (field === 'saleType') {
-      input = document.createElement('select');
       var types = DL.store.settings.saleTypes.slice();
       if (data.saleType && types.indexOf(data.saleType) < 0) types.unshift(data.saleType);
-      addOpt(input, '', DL.STANDARD_LABEL);
-      types.forEach(function (t) { addOpt(input, t, t); });
-      input.value = data.saleType;
+      items = [{ value: '', label: DL.STANDARD_LABEL, cls: 'mi-standard' }].concat(types.map(function (t) {
+        return { value: t, label: t, cls: 'mi-kind-' + DL.spinKind(t) };
+      }));
+      input.placeholder = 'Sale type';
     } else if (field === 'team') {
-      // Dropdown of the teams not yet taken by another spot (plus this row's
-      // current team, so it can be kept or swapped).
-      input = document.createElement('select');
+      // Teams not yet taken by another spot (plus this row's own team, so it
+      // can be kept or swapped). Typing filters the list.
       var st = DL.store.state, used = {};
       st.rows.forEach(function (r, i) { if (r.team && i !== row) used[r.team.toLowerCase()] = 1; });
       var free = st.teams.filter(function (t) { return !used[t.toLowerCase()]; });
       if (data.team && free.indexOf(data.team) < 0) free.unshift(data.team);
-      addOpt(input, '', free.length ? '— Pick a team (' + (free.length - (data.team ? 1 : 0)) + ' left) —' : '— No teams left —');
+      var left = free.length - (data.team ? 1 : 0);
+      items = [];
       // Reveal on stream: the kind follows the row's sale type.
-      if (free.length && !data.team) addOpt(input, SPIN, '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…');
-      free.forEach(function (t) { addOpt(input, t, t); });
-      input.value = data.team || '';
+      if (free.length && !data.team) items.push({ value: SPIN, label: '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…', cls: 'mi-spin', always: true });
+      if (data.team) items.push({ value: '', label: 'No team', cls: 'mi-none', always: true });
+      free.forEach(function (t) { items.push({ value: t, label: t }); });
+      input.placeholder = left ? 'Pick a team · ' + left + ' left · type to filter' : 'No teams left';
+    } else if (field === 'price') {
+      input.inputMode = 'decimal';
+      input.value = data.price == null ? '' : String(data.price);
     } else {
-      input = document.createElement('input');
-      input.type = 'text';
-      input.autocomplete = 'off';
-      input.spellcheck = false;
-      if (field === 'price') {
-        input.inputMode = 'decimal';
-        input.value = data.price == null ? '' : String(data.price);
-      } else {
-        input.value = data[field] || '';
-        input.maxLength = 60;
-      }
+      input.value = data[field] || '';
+      input.maxLength = 60;
     }
     input.className = 'cell-input';
     input.setAttribute('aria-label', field + ' for spot ' + (row + 1));
@@ -101,21 +94,101 @@
 
     input.addEventListener('keydown', onKey);
     input.addEventListener('blur', onBlur);
-    if (input.tagName === 'SELECT') {
-      input.addEventListener('change', onSelectChange);
-      // Only a mouse/picker choice commits + advances on 'change'. Keyboard
-      // type-ahead / arrows on a closed select also fire 'change', so those
-      // just change the value; Enter / Tab / blur commit it.
-      cur.picked = !!opts.openPicker;
-      input.addEventListener('pointerdown', function () { if (cur) cur.picked = true; });
-    }
+    if (items) openMenu(items, field === 'team' ? data.team : data.saleType);
 
     try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); }
-    if (input.tagName !== 'SELECT') input.select();
-    if (input.tagName === 'SELECT' && opts.openPicker && typeof input.showPicker === 'function') {
-      try { input.showPicker(); } catch (e) { /* needs user activation; the dropdown still works */ }
-    }
+    if (!items) input.select();
     return true;
+  }
+
+  /* ---------- dropdown menu (team, sale type) ----------
+   * Our own list instead of a native <select>: styled like the dock, no
+   * checkmark gutter, and the team list filters as you type. */
+
+  function openMenu(items, currentValue) {
+    var menu = document.createElement('div');
+    menu.className = 'dl-menu';
+    menu.setAttribute('role', 'listbox');
+    document.body.appendChild(menu);
+    cur.menu = { el: menu, items: items, shown: [], hi: 0, current: currentValue || '' };
+    // Picking with the mouse: mousedown so the input never loses focus.
+    menu.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      var it = e.target.closest ? e.target.closest('.mi') : null;
+      if (it && cur && cur.menu) pickItem(cur.menu.shown[Number(it.getAttribute('data-i'))]);
+    });
+    cur.input.addEventListener('input', function () { if (cur && cur.menu) renderMenu(); });
+    renderMenu(true);
+    placeMenu();
+  }
+
+  function renderMenu(first) {
+    var m = cur.menu, q = cur.input.value.trim().toLowerCase();
+    m.shown = m.items.filter(function (it) {
+      return !q ? true : !it.always && it.label.toLowerCase().indexOf(q) >= 0;
+    });
+    if (first) {
+      var ci = -1;
+      m.shown.forEach(function (it, i) { if (it.value === m.current && ci < 0 && !it.always) ci = i; });
+      m.hi = ci >= 0 ? ci : 0;
+    } else {
+      m.hi = 0;
+    }
+    m.el.textContent = '';
+    if (!m.shown.length) {
+      m.el.appendChild(DL.el('div', 'mi-empty', 'No match'));
+      return;
+    }
+    m.shown.forEach(function (it, i) {
+      var d = DL.el('div', 'mi' + (it.cls ? ' ' + it.cls : '') + (i === m.hi ? ' hi' : '') +
+        (!it.always && it.value === m.current ? ' current' : ''), it.label);
+      d.setAttribute('data-i', String(i));
+      d.setAttribute('role', 'option');
+      m.el.appendChild(d);
+    });
+  }
+
+  function moveHi(d) {
+    var m = cur.menu;
+    if (!m.shown.length) return;
+    m.hi = (m.hi + d + m.shown.length) % m.shown.length;
+    var kids = m.el.querySelectorAll('.mi');
+    for (var k = 0; k < kids.length; k++) kids[k].classList.toggle('hi', k === m.hi);
+    if (kids[m.hi]) kids[m.hi].scrollIntoView({ block: 'nearest' });
+  }
+
+  // Under the cell (or above it near the bottom), at least as wide as the cell.
+  function placeMenu() {
+    if (!cur || !cur.menu) return;
+    var r = cur.cell.getBoundingClientRect(), el = cur.menu.el;
+    var w = Math.max(r.width, 220);
+    var left = Math.min(r.left, window.innerWidth - w - 8);
+    el.style.width = w + 'px';
+    el.style.left = Math.max(8, left) + 'px';
+    var below = window.innerHeight - r.bottom - 8, above = r.top - 8;
+    var h = Math.min(320, Math.max(below, above));
+    el.style.maxHeight = h + 'px';
+    if (below >= Math.min(200, el.scrollHeight) || below >= above) {
+      el.style.top = (r.bottom + 4) + 'px';
+      el.style.bottom = '';
+    } else {
+      el.style.top = '';
+      el.style.bottom = (window.innerHeight - r.top + 4) + 'px';
+    }
+  }
+  window.addEventListener('scroll', placeMenu, true);
+  window.addEventListener('resize', placeMenu);
+
+  function closeMenu(c) {
+    if (c && c.menu && c.menu.el.parentNode) c.menu.el.parentNode.removeChild(c.menu.el);
+  }
+
+  // A choice was made: save it and move on like Enter would.
+  function pickItem(it) {
+    if (!cur || !it) return;
+    cur.pickValue = it.value;
+    var assigning = cur.field === 'team' && DL.store.state.phase === 'assigning';
+    move(1, assigning ? 'enter' : 'tab');
   }
 
   function finish() {
@@ -136,7 +209,13 @@
     if (!cur) return;
     var c = cur;
     cur = null; // clear first so the blur fired by re-rendering is ignored
+    closeMenu(c);
     var val = c.input.value;
+    if (c.menu) {
+      // Menu fields only change when something was picked.
+      if (c.pickValue === undefined) { finish(); return; }
+      val = c.pickValue;
+    }
     if (c.field === 'team' && val === SPIN) { finish(); startSpinFrom(c); return; }
     if (c.field === 'price' && typeof DL.parsePrice(val) === 'number' && isNaN(DL.parsePrice(val))) {
       DL.toast('Price not understood: "' + val.slice(0, 20) + '" (kept old value)');
@@ -148,7 +227,9 @@
 
   function cancel() {
     if (!cur) return;
+    var c = cur;
     cur = null;
+    closeMenu(c);
     finish();
   }
 
@@ -194,15 +275,19 @@
 
   function onKey(e) {
     e.stopPropagation(); // keep global shortcuts out of the way while typing
-    var isSelect = cur && cur.input.tagName === 'SELECT';
-    if (isSelect && e.key !== 'Enter' && e.key !== 'Tab') cur.picked = false;
+    var menu = cur && cur.menu;
     switch (e.key) {
       case 'Enter':
         e.preventDefault();
+        if (menu) { if (menu.shown.length) pickItem(menu.shown[menu.hi]); return; }
         move(e.shiftKey ? -1 : 1, 'enter');
         break;
       case 'Tab':
         e.preventDefault();
+        if (menu && menu.shown.length && !e.shiftKey) {
+          // Tab keeps the highlighted choice (unchanged if you didn't move).
+          cur.pickValue = menu.shown[menu.hi].value === SPIN ? undefined : menu.shown[menu.hi].value;
+        }
         move(e.shiftKey ? -1 : 1, 'tab');
         break;
       case 'Escape':
@@ -211,35 +296,15 @@
         break;
       case 'ArrowUp':
       case 'ArrowDown':
-        // Selects use arrows themselves; team uses them for autocomplete.
-        if (!isSelect && cur && cur.field !== 'team') {
-          e.preventDefault();
-          move(e.key === 'ArrowUp' ? -1 : 1, 'vertical');
-        }
+        e.preventDefault();
+        if (menu) { moveHi(e.key === 'ArrowUp' ? -1 : 1); return; }
+        move(e.key === 'ArrowUp' ? -1 : 1, 'vertical');
         break;
     }
   }
 
   function onBlur(e) {
     if (cur && cur.input === e.target) commit();
-  }
-
-  function onSelectChange(e) {
-    // Picking a sale type commits and moves on to the next cell (usually price).
-    // Picking a team in Assigning goes straight down to the next team cell.
-    // Only a mouse/picker choice starts a spin here; arrowing past the option
-    // must not. (From the keyboard, Enter starts it via commit().)
-    if (cur && cur.input === e.target && cur.picked && cur.field === 'team' && cur.input.value === SPIN) {
-      var c = cur;
-      cur = null;
-      finish();
-      startSpinFrom(c);
-      return;
-    }
-    if (cur && cur.input === e.target && cur.picked) {
-      var assigning = cur.field === 'team' && DL.store.state.phase === 'assigning';
-      move(1, assigning ? 'enter' : 'tab');
-    }
   }
 
   // Event delegation on the list. mousedown (not click) so we can stop the
@@ -253,7 +318,7 @@
     var rowEl = cell.closest('.row');
     if (!rowEl) return;
     e.preventDefault();
-    begin(Number(rowEl.getAttribute('data-row')), cell.getAttribute('data-field'), { openPicker: true });
+    begin(Number(rowEl.getAttribute('data-row')), cell.getAttribute('data-field'));
   }
 
   // Start editing at the next open spot (keyboard: Enter or E).

@@ -181,11 +181,13 @@
       var chipEm = 0;
       st.rows.forEach(function (r) {
         var label = r.saleType || (DL.hasSale(r) ? DL.STANDARD_LABEL : '');
-        if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.05 + 1.35));
+        if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.06 + 1.5));
       });
       var tw = chipEm ? Math.min(12, chipEm) : 1.5;
-      // Rendered at its real width (max-content); the em estimate is for sizing math.
-      cols.push({ key: 'saleType', w: chipEm ? 'max-content' : tw.toFixed(2) + 'em', em: tw, label: chipEm ? 'Type' : '' });
+      // One fixed width for every row (rows are separate grids, so content-
+      // sized columns wouldn't line up), from the measured widest chip.
+      // + a few px: small text renders a touch wider than it measures.
+      cols.push({ key: 'saleType', w: chipEm ? 'calc(' + tw.toFixed(2) + 'em + 6px)' : tw.toFixed(2) + 'em', em: tw, label: chipEm ? 'Type' : '' });
     }
     if (s.showPrice) {
       // Prices are weight 600 with tabular figures: measure the widest one.
@@ -193,7 +195,8 @@
       st.rows.forEach(function (r) {
         if (r.price != null) priceEm = Math.max(priceEm, textEm(DL.formatPrice(r.price), 600));
       });
-      cols.push({ key: 'price', w: 'max-content', em: fitEm(priceEm), label: 'Price' });
+      var pw = fitEm(priceEm) + 0.1;
+      cols.push({ key: 'price', w: 'calc(' + pw.toFixed(2) + 'em + 3px)', em: pw, label: 'Price' });
     }
     // Team column: exactly as wide as the longest team name in the list.
     if (teamVis) {
