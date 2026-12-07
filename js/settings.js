@@ -86,6 +86,7 @@
         { k: 'showPrice', l: 'Price', t: 'check' },
         { k: 'showTeam', l: 'Team', t: 'check' },
         { k: 'teamInFilling', l: 'Team column while filling', t: 'select', o: [['hide', 'Hidden'], ['dim', 'Dimmed'], ['show', 'Shown']] },
+        { k: 'colGap', l: 'Column spacing', t: 'range', min: 0.1, max: 2, step: 0.05, unit: 'em' },
         { k: 'currency', l: 'Currency symbol', t: 'text', max: 4 },
         { k: 'priceDecimals', l: 'Price decimals', t: 'select', o: [['auto', 'Auto'], ['0', 'None'], ['2', 'Always 2']] },
         { k: 'emptyLabel', l: 'Open spot placeholder', t: 'text', max: 12 },

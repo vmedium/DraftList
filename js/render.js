@@ -85,7 +85,8 @@
       '--blur': Math.max(0, s.blur) + 'px',
       '--font': DL.fontStack(),
       '--name-weight': String(s.nameWeight),
-      '--hl-dur': Math.max(1, s.highlightSeconds) + 's'
+      '--hl-dur': Math.max(1, s.highlightSeconds) + 's',
+      '--col-gap': DL.clamp(s.colGap, 0, 3) + 'em'
     };
     Object.keys(vars).forEach(function (k) { stage.style.setProperty(k, vars[k]); });
 
@@ -142,16 +143,23 @@
 
   /* ---------- list ---------- */
 
-  // Width (in em of the row font) of the longest team name, measured with the
-  // row font at the team cell's weight. Cached per font + team list.
-  var teamEmCache = { key: '', em: 0 };
+  // Text width in em of the row font, measured with the real font. Columns
+  // are sized from these so they're no wider than their contents.
+  var measureCtx = null, measureCache = {};
+  function textEm(text, weight) {
+    var font = DL.fontStack(), key = weight + '|' + font + '|' + text;
+    if (measureCache[key] != null) return measureCache[key];
+    if (!measureCtx) measureCtx = document.createElement('canvas').getContext('2d');
+    measureCtx.font = weight + ' 100px ' + font;
+    return (measureCache[key] = measureCtx.measureText(text).width / 100);
+  }
+  // Rendered text runs ~3% wider than canvas measures; a hair of slack too.
+  function fitEm(em) { return em * 1.03 + 0.08; }
+
+  // Width of the longest team name (team cells are weight 500).
   function teamNameEm(teams) {
-    var font = DL.fontStack(), key = font + '|' + teams.join('|');
-    if (teamEmCache.key === key) return teamEmCache.em;
-    var ctx = document.createElement('canvas').getContext('2d'), em = 4;
-    ctx.font = '500 100px ' + font;
-    teams.forEach(function (t) { em = Math.max(em, ctx.measureText(t).width / 100); });
-    teamEmCache = { key: key, em: em };
+    var em = 4;
+    teams.forEach(function (t) { em = Math.max(em, textEm(t, 500)); });
     return em;
   }
 
@@ -165,21 +173,26 @@
     if (s.showSaleType) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
-      var maxLen = 0;
+      // Chip = text at 0.72em (weight 600) + 0.6em padding each side, in
+      // chip em; sized from the widest chip actually shown.
+      var chipEm = 0;
       st.rows.forEach(function (r) {
         var label = r.saleType || (DL.hasSale(r) ? DL.STANDARD_LABEL : '');
-        if (label.length > maxLen) maxLen = label.length;
+        if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.05 + 1.35));
       });
-      var tw = maxLen ? Math.min(11, maxLen * 0.42 + 1.1) : 1.5;
-      cols.push({ key: 'saleType', w: tw.toFixed(2) + 'em', label: maxLen ? 'Type' : '' });
+      var tw = chipEm ? Math.min(12, chipEm) : 1.5;
+      cols.push({ key: 'saleType', w: tw.toFixed(2) + 'em', label: chipEm ? 'Type' : '' });
     }
     if (s.showPrice) {
-      var maxP = 5;
-      st.rows.forEach(function (r) { var f = DL.formatPrice(r.price); if (f.length > maxP) maxP = f.length; });
-      cols.push({ key: 'price', w: (maxP * 0.6 + 0.3).toFixed(2) + 'em', label: 'Price' });
+      // Prices are weight 600 with tabular figures: measure the widest one.
+      var priceEm = textEm('$000', 600);
+      st.rows.forEach(function (r) {
+        if (r.price != null) priceEm = Math.max(priceEm, textEm(DL.formatPrice(r.price), 600));
+      });
+      cols.push({ key: 'price', w: fitEm(priceEm).toFixed(2) + 'em', label: 'Price' });
     }
     // Team column: exactly as wide as the longest team name in the list.
-    if (teamVis) cols.push({ key: 'team', w: (teamNameEm(st.teams) * 1.03 + 0.3).toFixed(2) + 'em', label: 'Team' });
+    if (teamVis) cols.push({ key: 'team', w: fitEm(teamNameEm(st.teams)).toFixed(2) + 'em', label: 'Team' });
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
   }
@@ -283,7 +296,7 @@
   function widthCapFont(cols, s) {
     var g = DL.geometry().box;
     var innerW = g.w - 2 * Math.max(0, s.padding) - 2 * Math.max(0, s.strokeWidth);
-    var fixed = 1.1 + Math.max(0, cols.length - 1) * 0.7; // row padding + column gaps
+    var fixed = 1.1 + Math.max(0, cols.length - 1) * s.colGap; // row padding + column gaps
     var flex = [], totalFr = 0;
     cols.forEach(function (c) {
       var fr = /([\d.]+)fr/.exec(c.w);
@@ -326,7 +339,7 @@
       var extraRows = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
       f = Math.max(minF, Math.min(f, (inner / (Math.max(1, n) + extraRows)) * 0.55));
       var teamCol = cols.filter(function (c) { return c.key === 'team'; })[0];
-      extra = Math.round(((teamCol ? parseFloat(teamCol.w) : NAME_EM.team) + 0.7) * f);
+      extra = Math.round(((teamCol ? parseFloat(teamCol.w) : NAME_EM.team) + s.colGap) * f);
       DL.boxExtraW = saved;
     }
     if (extra !== DL.boxExtraW) {

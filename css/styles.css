@@ -127,7 +127,7 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
   flex: 0 0 auto;
   display: grid;
   grid-template-columns: var(--cols);
-  column-gap: 0.7em;
+  column-gap: var(--col-gap, 0.5em);
   padding: 0 0.55em 0.3em;
   font-size: var(--rfont, 18px);
   color: var(--muted);
@@ -158,7 +158,7 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
   min-height: 0;
   display: grid;
   grid-template-columns: var(--cols);
-  column-gap: 0.7em;
+  column-gap: var(--col-gap, 0.5em);
   align-items: stretch;
   padding: 0 0.55em;
   border-radius: 0.32em;

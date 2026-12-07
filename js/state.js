@@ -101,6 +101,7 @@
       showPrice: true,
       showTeam: true,
       teamInFilling: 'hide', // hide | dim | show
+      colGap: 0.5, // space between columns, in em of the row text
       currency: '$',
       priceDecimals: 'auto', // auto | 0 | 2
       emptyLabel: '—',
