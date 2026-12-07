@@ -59,7 +59,7 @@
       input = document.createElement('select');
       var types = DL.store.settings.saleTypes.slice();
       if (data.saleType && types.indexOf(data.saleType) < 0) types.unshift(data.saleType);
-      addOpt(input, '', 'Regular (no type)');
+      addOpt(input, '', 'Default');
       types.forEach(function (t) { addOpt(input, t, t); });
       input.value = data.saleType;
     } else if (field === 'team') {
