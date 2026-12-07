@@ -229,6 +229,8 @@
       var d = c.def, v = d.state ? DL.store.state[d.k] || '' : s[d.k];
       if (d.showIf) c.wrap.hidden = !d.showIf(s);
       if (d.disabledIf) { var dis = d.disabledIf(s); c.ctl.disabled = dis; c.wrap.classList.toggle('disabled', dis); }
+      // A slider's number must follow it while you drag (it has focus then).
+      if (d.t === 'range') c.out.textContent = v + (d.unit || '');
       if (document.activeElement === c.ctl && d.t !== 'check' && d.t !== 'select') return;
       if (d.t === 'check') c.ctl.checked = !!v;
       else if (d.t === 'color') {
