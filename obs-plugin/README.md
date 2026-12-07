@@ -36,7 +36,7 @@ Web changes (`index.html`, `css/`, `js/`, `data/` at the repo root) are copied i
 
 ## Install for someone else
 
-- **Mac:** send `release/DraftList-<version>.pkg`. It installs to `/Library/Application Support/obs-studio/plugins`. It is not signed yet, so macOS will refuse to open it the first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway. Signing + notarizing needs an Apple Developer account ($99/yr).
+- **Mac:** send `release/DraftList-<version>.pkg`. It installs for the current user into `~/Library/Application Support/obs-studio/plugins` (OBS on Apple Silicon only loads plugins from there). It is not signed yet, so macOS will refuse to open it the first time: right-click → Open, or System Settings → Privacy & Security → Open Anyway. Signing + notarizing needs an Apple Developer account ($99/yr).
 - If you also used `./build-mac.sh install`, delete `~/Library/Application Support/obs-studio/plugins/draftlist.plugin` so OBS does not load two copies.
 - **Windows:** GitHub Actions (`.github/workflows/plugin.yml` at the repo root) builds a zip on every push. Unzip it into `C:\ProgramData\obs-studio\plugins\` so you get `plugins\draftlist\bin\64bit\draftlist.dll`, then restart OBS. The same workflow also builds the Mac `.pkg`; download both from the run's Artifacts. (The template's own workflows in `obs-plugin/.github/` are unused.)
 

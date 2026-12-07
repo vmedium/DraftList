@@ -46,10 +46,31 @@ case "${1:-}" in
       SIGN_ARGS=(--sign "$SIGN_PKG" --timestamp)
       echo "Signing installer as: $SIGN_PKG"
     fi
-    pkgbuild --root release/root \
+    # OBS on Apple Silicon only loads plugins from the user's
+    # ~/Library/Application Support/obs-studio/plugins, so the installer is a
+    # per-user ("Install for me only") product: the component's path is applied
+    # relative to the home folder. Bundle relocation is off so Installer never
+    # moves it next to an older copy somewhere else.
+    pkgbuild --analyze --root release/root release/component.plist >/dev/null
+    plutil -replace 0.BundleIsRelocatable -bool NO release/component.plist
+    pkgbuild --root release/root --component-plist release/component.plist \
       --install-location "/Library/Application Support/obs-studio/plugins" \
       --identifier xyz.vmedium.draftlist --version "$VERSION" \
+      release/draftlist-component.pkg
+    cat > release/distribution.xml <<DIST
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>Draft List for OBS $VERSION</title>
+  <domains enable_anywhere="false" enable_currentUserHome="true" enable_localSystem="false"/>
+  <options customize="never" require-scripts="false" hostArchitectures="arm64,x86_64"/>
+  <choices-outline><line choice="draftlist"/></choices-outline>
+  <choice id="draftlist" title="Draft List"><pkg-ref id="xyz.vmedium.draftlist"/></choice>
+  <pkg-ref id="xyz.vmedium.draftlist" version="$VERSION" onConclusion="none">draftlist-component.pkg</pkg-ref>
+</installer-gui-script>
+DIST
+    productbuild --distribution release/distribution.xml --package-path release \
       ${SIGN_ARGS[@]+"${SIGN_ARGS[@]}"} "$PKG"
+    rm -f release/draftlist-component.pkg
     if [ "$1" = release ]; then
       echo "Notarizing (usually 1-5 minutes)..."
       xcrun notarytool submit "$PKG" --keychain-profile "$NOTARY_PROFILE" --wait
