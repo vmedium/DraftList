@@ -32,7 +32,7 @@ python3 -m http.server 8080
 
 The canvas is drawn at 1080 x 1920 and scaled to fit your window, so it previews correctly on a laptop. At a real 1080 x 1920 viewport it renders 1:1.
 
-On first load you'll see a few example sold rows so the layout looks alive. Use **Settings → Export & backup → Clear list** to start fresh.
+On first load you see a full sample break (all 32 spots sold) so you can judge the box at its full size. Use **Settings → Export & backup → Clear list** to start fresh.
 
 > Note: `localStorage` is per browser and per origin. `file://`, `http://localhost:8080` and your GitHub Pages URL each keep their own separate data.
 
@@ -126,7 +126,7 @@ The bar at the top of the editor has **Filling | Assigning** (or **P**), the sor
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
 | Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
-| Testing | Add one record, Auto fill, Reset list (clears the list, keeps settings and log), Reset everything (like a fresh install: default settings, sample list, empty log) |
+| Testing | Add one record, Auto fill, Reset list (clears the list, keeps settings and log), Reset everything (like a fresh install: default settings, the full sample list, fresh log) |
 
 **Look tab**
 

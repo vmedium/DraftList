@@ -265,16 +265,22 @@
   DL.seedState = function () {
     var st = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
     st.breakName = 'Break #465 4X Hobby';
+    // A full sample break (one sale per spot) so the box shows at its full
+    // size from the start. Fixed values: everyone sees the same sample.
+    var S2 = 'Spin 2 Pick 1', SP = 'Stash or Pass';
     var seed = [
-      ['cardking_mike', 85, ''],
-      ['breakqueen22', 62, 'Spin 2 Pick 1'],
-      ['tj.hobby', 120, ''],
-      ['slabhunter', 48, ''],
-      ['rookie.rips', 55, 'Stash or Pass']
-    ];
-    var base = Date.now() - seed.length * 95 * 1000;
+      ['cardking_mike', 85, ''], ['breakqueen22', 62, S2], ['tj.hobby', 120, ''], ['slabhunter', 48, ''],
+      ['rookie.rips', 55, SP], ['waxchaser', 139, ''], ['packqueen7', 74, ''], ['gem.mint10', 96, S2],
+      ['autoboss', 41, ''], ['refractorfan', 67, ''], ['hobbydad88', 58, SP], ['chaselord', 112, ''],
+      ['slab_daddy', 37, ''], ['boxbreaker21', 81, ''], ['patchking', 104, S2], ['ripcity', 52, ''],
+      ['mintcondition', 45, ''], ['the_collector', 93, ''], ['wax.wizard', 29, SP], ['rookiehunter', 66, ''],
+      ['cardshark3', 71, ''], ['packrat99', 34, ''], ['gradedgal', 88, S2], ['hitmaker', 125, ''],
+      ['breakfiend', 43, ''], ['sealedsam', 59, ''], ['autograph_al', 77, SP], ['numbered.ned', 39, ''],
+      ['prizmpaul', 101, ''], ['chromekid', 50, ''], ['superfrac', 63, ''], ['lastspot_lou', 32, '']
+    ].slice(0, st.rows.length);
+    var base = Date.now() - seed.length * 45 * 1000;
     seed.forEach(function (s, i) {
-      var t = new Date(base + i * 95 * 1000).toISOString();
+      var t = new Date(base + i * 45 * 1000).toISOString();
       var r = st.rows[i];
       r.buyer = s[0]; r.price = s[1]; r.saleType = s[2];
       r.soldAt = t; r.updatedAt = t;
