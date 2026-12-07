@@ -102,6 +102,8 @@
       sortBy: 'price', // price (highest first) | time (first sold first)
       zebra: true,
       separators: false,
+      collapseOpen: false, // show sold spots + a few open ones, larger text
+      openShown: 3,
       highlightRecent: true,
       highlightSeconds: 8,
       // Data
@@ -490,6 +492,20 @@
       return (ts(a) - ts(b)) || (a - b);
     });
     return sold.concat(open);
+  };
+
+  // Rows on screen: everything, or (collapse setting) sold rows + the next
+  // few open spots. Returns { order: [row indexes], hiddenOpen: n }.
+  DL.visibleRows = function () {
+    var s = DL.store.settings, rows = DL.store.state.rows, order = DL.displayOrder();
+    if (!s.collapseOpen) return { order: order, hiddenOpen: 0 };
+    var keep = Math.max(0, Math.round(s.openShown)), shown = 0, out = [], hidden = 0;
+    order.forEach(function (i) {
+      if (DL.hasSale(rows[i])) out.push(i);
+      else if (shown < keep) { out.push(i); shown++; }
+      else hidden++;
+    });
+    return { order: out, hiddenOpen: hidden };
   };
 
   // Draft pick number per row index (1-based): position in price order.

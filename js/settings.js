@@ -92,6 +92,8 @@
       title: 'Rows', fields: [
         { k: 'zebra', l: 'Zebra stripes', t: 'check' },
         { k: 'separators', l: 'Row separators', t: 'check' },
+        { k: 'collapseOpen', l: 'Collapse open spots (bigger text early on)', t: 'check' },
+        { k: 'openShown', l: 'Open spots shown when collapsed', t: 'number', min: 0, max: 50, showIf: function (s) { return s.collapseOpen; } },
         { k: 'highlightRecent', l: 'Highlight latest sale', t: 'check' },
         { k: 'highlightSeconds', l: 'Highlight duration', t: 'range', min: 1, max: 30, unit: 's' }
       ]

@@ -135,7 +135,9 @@ The bar at the top of the editor has the sort buttons (**Price ↓** / **Entry t
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
 | Testing | Add one record, Auto fill, Reset |
 
-**Sizing rule:** the list always shows every row (one per team) and never scrolls or paginates. Rows divide the box height evenly and font size is derived from row height, clamped between your min and max.
+**Collapse open spots** (Look → Rows, off by default): show only sold spots plus the next few open ones (*Open spots shown*, default 3) and a "+ N open spots" line. The box shrinks to fit and the text grows, up to **Max font size** (Typography), then shrinks again as the list fills up.
+
+**Sizing rule:** by default the list always shows every row (one per team) and never scrolls or paginates. Rows divide the box height evenly and font size is derived from row height, clamped between your min and max.
 
 ---
 

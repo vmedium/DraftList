@@ -156,7 +156,7 @@
   // Walks rows in on-screen (sorted) order, computed after the commit, so a
   // row that just moved because of its new price is handled correctly.
   function findNext(from, dir, mode) {
-    var fields = navFields(), order = DL.displayOrder(), n = order.length;
+    var fields = navFields(), order = DL.visibleRows().order, n = order.length;
     var allow = mode === 'enter' ? enterFields() : mode === 'vertical' ? [from.field] : fields;
     var fi = fields.indexOf(from.field), pos = order.indexOf(from.row);
     if (fi < 0 || pos < 0) return null;
@@ -169,7 +169,7 @@
   }
 
   function firstOpenRow() {
-    var rows = DL.store.state.rows, order = DL.displayOrder();
+    var rows = DL.store.state.rows, order = DL.visibleRows().order;
     for (var k = 0; k < order.length; k++) if (!DL.hasSale(rows[order[k]])) return order[k];
     return -1;
   }
@@ -258,7 +258,7 @@
 
   // Start editing at the next open spot (keyboard: Enter or E).
   function startAtNextOpen() {
-    var st = DL.store.state, order = DL.displayOrder();
+    var st = DL.store.state, order = DL.visibleRows().order;
     var assigning = st.phase === 'assigning' && DL.teamColumnVisible();
     var field = assigning ? 'team' : 'buyer';
     for (var k = 0; k < order.length; k++) {

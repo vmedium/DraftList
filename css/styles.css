@@ -714,3 +714,11 @@ body.compact .reveal {
   --rv-font: 17px !important;
   z-index: 25;
 }
+
+/* ---------- collapsed list: sold spots + a few open ones ---------- */
+#box.collapsed .list { flex: 0 0 auto; }
+#box.collapsed .row { flex: none; height: var(--row-h, 40px); }
+.row.more { display: flex; align-items: center; }
+.row.more .c-more { color: var(--muted); font-size: 0.8em; padding-left: 0.2em; opacity: 0.8; }
+#box.collapsed .row.more { height: calc(var(--row-h, 40px) * 0.8); }
+body.compact .row.more { height: 23px; }

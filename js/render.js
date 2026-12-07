@@ -253,13 +253,34 @@
   }
 
   // Shrink-to-fit: rows split the list height evenly; font follows row height.
-  function fit(s, n, hasFooter) {
+  function fit(s, n, hasFooter, collapsed) {
     var box = $('box');
     n = Math.max(1, n);
     var minF = Math.max(6, s.minFont), maxF = Math.max(minF, s.maxFont);
-    var inner = box.clientHeight - 2 * Math.max(0, s.padding);
+    var boxH = DL.geometry().box.h;
+    var inner = boxH - 2 * Math.max(0, s.padding);
     var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + (hasFooter ? 1.3 : 0);
     var est = inner / (n + extra);
+    var compactEditor = document.body.classList.contains('compact');
+    box.classList.toggle('collapsed', collapsed && !compactEditor);
+    if (collapsed && !compactEditor) {
+      // Rows get a fixed height from the font (up to Max font size) and the
+      // box shrinks to its content, never taller than its Height setting.
+      var f = DL.clamp(est * 0.55, minF, maxF);
+      box.style.setProperty('--rfont', f.toFixed(2) + 'px');
+      box.style.setProperty('--row-h', (f / 0.55).toFixed(2) + 'px');
+      // Header: the size it would have with every row showing, a little
+      // bigger while collapsed, but never so big the title gets cut off.
+      var hFull = (inner / (DL.store.state.rows.length + extra)) * 0.72;
+      box.style.setProperty('--hfont', DL.clamp(Math.max(hFull, f * 0.8), minF, maxF * 1.2).toFixed(2) + 'px');
+      box.style.height = 'auto';
+      box.style.maxHeight = boxH + 'px';
+      return;
+    }
+    if (!compactEditor) {
+      box.style.height = boxH + 'px';
+      box.style.maxHeight = '';
+    }
     box.style.setProperty('--hfont', DL.clamp(est * 0.72, minF, maxF * 1.2).toFixed(2) + 'px');
     box.style.setProperty('--rfont', DL.clamp(est * 0.55, minF, maxF).toFixed(2) + 'px');
     // Measure the real list height (header/footer now sized) and refine.
@@ -305,8 +326,14 @@
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
     var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st) };
     var frag = document.createDocumentFragment();
-    var picks = DL.pickNumbers();
-    DL.displayOrder().forEach(function (i) { frag.appendChild(buildRow(st.rows[i], i, picks[i] - 1, cols, ctx)); });
+    var picks = DL.pickNumbers(), vis = DL.visibleRows();
+    vis.order.forEach(function (i) { frag.appendChild(buildRow(st.rows[i], i, picks[i] - 1, cols, ctx)); });
+    if (vis.hiddenOpen > 0) {
+      // Collapsed: one quiet line stands in for the open spots not shown.
+      var more = el('div', 'row more');
+      more.appendChild(el('div', 'c c-more', '+ ' + vis.hiddenOpen + ' open spot' + (vis.hiddenOpen === 1 ? '' : 's')));
+      frag.appendChild(more);
+    }
     var list = $('list');
     list.textContent = '';
     list.appendChild(frag);
@@ -318,7 +345,7 @@
     $('ftr-open').textContent = !s.footerOpen ? '' :
       c.open === 0 ? 'Sold out' : c.open + ' spot' + (c.open === 1 ? '' : 's') + ' open';
 
-    fit(s, st.rows.length, showF);
+    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.collapseOpen);
     // Toolbar sort buttons show the current order.
     var sb = document.querySelectorAll('#toolbar [data-sort]');
     for (var k = 0; k < sb.length; k++) {
