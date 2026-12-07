@@ -500,7 +500,10 @@
   // few open spots. Returns { order: [row indexes], hiddenOpen: n }.
   DL.visibleRows = function () {
     var s = DL.store.settings, rows = DL.store.state.rows, order = DL.displayOrder();
-    if (!s.autoSizeBox) return { order: order, hiddenOpen: 0 };
+    // The dock (compact editor) always lists every spot; only the on-stream
+    // view (and the full-size preview of it) is shortened.
+    var dock = typeof document !== 'undefined' && document.body && document.body.classList.contains('compact');
+    if (!s.autoSizeBox || dock) return { order: order, hiddenOpen: 0 };
     var keep = Math.max(0, Math.round(s.openShown)), shown = 0, out = [], hidden = 0;
     order.forEach(function (i) {
       if (DL.hasSale(rows[i])) out.push(i);
