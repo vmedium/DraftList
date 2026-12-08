@@ -168,6 +168,7 @@
   function boot() {
     DL.settingsUI.build();
     DL.booted = true;
+    DL.preloadLogos();
     DL.applyStyles();
     DL.render();
     DL.settingsUI.sync();

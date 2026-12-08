@@ -85,7 +85,7 @@
         { k: 'showSaleType', l: 'Sale type', t: 'check' },
         { k: 'showPrice', l: 'Price', t: 'check' },
         { k: 'showTeam', l: 'Team', t: 'check' },
-        { k: 'showLogos', l: 'Team logos (dropdown thumbnails)', t: 'check' },
+        { k: 'showLogos', l: 'Team logos (list, reveal and dropdown)', t: 'check' },
         { k: 'teamInFilling', l: 'Team column while filling', t: 'select', o: [['hide', 'Hidden'], ['dim', 'Dimmed'], ['show', 'Shown']] },
         { k: 'colGap', l: 'Column spacing', t: 'range', min: 0.1, max: 2, step: 0.05, unit: 'em' },
         { k: 'currency', l: 'Currency symbol', t: 'text', max: 4 },

@@ -841,3 +841,15 @@ html.theme-dark .dl-menu .mi-spin { color: #8fb0ff; }
 html.theme-dark .dl-menu .mi-kind-s2p1 { color: #c2a4ff; }
 html.theme-dark .dl-menu .mi-kind-stash { color: #8fb6ff; }
 .dl-menu .mi-empty { padding: 7px 10px; opacity: 0.55; }
+
+/* Team logos: in the team column and on the reveal reel. */
+.c-team .team-logo {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  margin-right: 0.35em;
+  object-fit: contain;
+}
+.rv-item { display: flex; align-items: center; justify-content: center; gap: 0.3em; }
+.rv-item .rv-logo { flex: none; width: 1em; height: 1em; object-fit: contain; }
+.rv-item .rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

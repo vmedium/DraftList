@@ -203,7 +203,9 @@
       // Sized for the longest team name in the list (not just those assigned
       // so far), so the column doesn't jump as teams fill in.
       var tEm = fitEm(teamNameEm(st.teams));
-      cols.push({ key: 'team', w: tEm.toFixed(2) + 'em', em: tEm, label: 'Team' });
+      // Room for the logo in front of the name (1.15em + 0.35em gap).
+      if (st.teams.some(function (t) { return DL.teamLogo(t); })) tEm += 1.5;
+      cols.push({ key: 'team', w: 'calc(' + tEm.toFixed(2) + 'em + 6px)', em: tEm, label: 'Team' });
     }
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
@@ -217,6 +219,25 @@
   }
 
   function textSpan(cell, text) { cell.appendChild(el('span', 'v', text)); }
+
+  // Team logo <img>; hidden (space kept) if it can't load, e.g. offline.
+  function logoImg(src, cls) {
+    var img = document.createElement('img');
+    img.className = cls;
+    img.alt = '';
+    img.src = src;
+    img.onerror = function () { this.style.visibility = 'hidden'; };
+    return img;
+  }
+
+  // Fetch every logo once up front so nothing pops in on stream.
+  var preloaded = {};
+  DL.preloadLogos = function () {
+    (DL.store.state.teams || []).forEach(function (t) {
+      var u = DL.teamLogo(t);
+      if (u && !preloaded[u]) { preloaded[u] = new Image(); preloaded[u].src = u; }
+    });
+  };
 
   function editable(field) {
     var c = el('div', 'c c-' + field + ' editable');
@@ -269,6 +290,8 @@
           cell = editable('team');
           if (ctx.fxRows && ctx.fxRows[i]) cell.classList.add('shuffling');
           if (r.team) {
+            var logo = DL.teamLogo(r.team);
+            if (logo) cell.appendChild(logoImg(logo, 'team-logo'));
             textSpan(cell, r.team);
             if (ctx.dupes[r.team.toLowerCase()] > 1) {
               cell.classList.add('dup');
@@ -539,7 +562,13 @@
     var N = 26, names = [];
     for (var i = 0; i < N - 1; i++) names.push(teams[Math.floor(rnd() * teams.length)] || '—');
     names.push(reel.team);
-    names.forEach(function (n) { strip.appendChild(el('div', 'rv-item', n)); });
+    names.forEach(function (n) {
+      var item = el('div', 'rv-item');
+      var logo = DL.teamLogo(n);
+      if (logo) item.appendChild(logoImg(logo, 'rv-logo'));
+      item.appendChild(el('span', 'rv-name', n));
+      strip.appendChild(item);
+    });
     var elapsed = (Date.now() - Date.parse(reel.t)) / 1000;
     strip.style.setProperty('--rv-end', 'calc(var(--rv-h) * -' + (N - 1) + ')');
     strip.style.setProperty('--rv-ms', (DL.SPIN_MS / 1000) + 's');
