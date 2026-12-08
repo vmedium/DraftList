@@ -73,7 +73,7 @@
       // Reveal on stream: the kind follows the row's sale type.
       if (free.length && !data.team) items.push({ value: SPIN, label: '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…', cls: 'mi-spin', always: true });
       if (data.team) items.push({ value: '', label: 'No team', cls: 'mi-none', always: true });
-      free.forEach(function (t) { items.push({ value: t, label: t }); });
+      free.forEach(function (t) { items.push({ value: t, label: t, logo: DL.teamLogo(t) }); });
       input.placeholder = left ? 'Pick a team · ' + left + ' left · type to filter' : 'No teams left';
     } else if (field === 'price') {
       input.inputMode = 'decimal';
@@ -141,7 +141,16 @@
     }
     m.shown.forEach(function (it, i) {
       var d = DL.el('div', 'mi' + (it.cls ? ' ' + it.cls : '') + (i === m.hi ? ' hi' : '') +
-        (!it.always && it.value === m.current ? ' current' : ''), it.label);
+        (!it.always && it.value === m.current ? ' current' : ''));
+      if (it.logo) {
+        var img = document.createElement('img');
+        img.className = 'mi-logo';
+        img.alt = '';
+        img.src = it.logo;
+        img.onerror = function () { this.style.visibility = 'hidden'; }; // offline: keep alignment
+        d.appendChild(img);
+      }
+      d.appendChild(DL.el('span', 'mi-label', it.label));
       d.setAttribute('data-i', String(i));
       d.setAttribute('role', 'option');
       m.el.appendChild(d);

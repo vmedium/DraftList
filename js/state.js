@@ -102,6 +102,7 @@
       showTeam: true,
       teamInFilling: 'hide', // hide | dim | show
       colGap: 0.5, // space between columns, in em of the row text
+      showLogos: true, // team logo thumbnails (from presets' `logos`)
       currency: '$',
       priceDecimals: 'auto', // auto | 0 | 2
       emptyLabel: '—',
@@ -220,6 +221,18 @@
     var out = [];
     for (var i = 1; i <= 32; i++) out.push('Team ' + i);
     return out;
+  };
+
+  // Logo image URL for a team name, from any preset that lists one.
+  DL.teamLogo = function (team) {
+    if (!team || !DL.store.settings.showLogos) return '';
+    var key = String(team).toLowerCase(), presets = window.DRAFT_PRESETS || {};
+    for (var p in presets) {
+      var logos = presets[p] && presets[p].logos;
+      if (!logos) continue;
+      for (var name in logos) if (name.toLowerCase() === key) return logos[name];
+    }
+    return '';
   };
 
   // Normalize typed team text to a canonical team name when unambiguous:

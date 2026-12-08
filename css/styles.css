@@ -816,6 +816,9 @@ html.theme-dark .dl-menu {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
 }
 .dl-menu .mi {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   padding: 7px 10px;
   border-radius: 5px;
   cursor: pointer;
@@ -823,6 +826,8 @@ html.theme-dark .dl-menu {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.dl-menu .mi-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.dl-menu .mi-logo { flex: none; width: 22px; height: 22px; object-fit: contain; }
 .dl-menu .mi.hi { background: rgba(61, 111, 217, 0.14); }
 html.theme-dark .dl-menu .mi.hi { background: rgba(126, 163, 255, 0.2); }
 .dl-menu .mi.current { font-weight: 700; }
