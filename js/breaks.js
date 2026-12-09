@@ -369,8 +369,8 @@
     }
 
     var t = el('table', 'pk-table'), hr = el('tr');
-    var heads = byBuyer ? ['', 'Buyer', 'Team', 'Pick', 'Type'] : ['', 'Team', 'Buyer', 'Pick', 'Type'];
-    var classes = ['box', 'main', 'second', 'num pick', 'type'];
+    var heads = byBuyer ? ['', 'Buyer', 'Team', 'Pick'] : ['', 'Team', 'Buyer', 'Pick'];
+    var classes = ['box', 'main', 'second', 'num pick'];
     if (pk.prices) { heads.push('Price'); classes.push('num price'); }
     heads.forEach(function (h, i) { hr.appendChild(el('th', classes[i], h)); });
     t.appendChild(hr);
@@ -384,7 +384,6 @@
       td(tr, byBuyer ? (same ? '' : buyer) : team, 'main');
       td(tr, byBuyer ? team : buyer, 'second');
       td(tr, String(x.pick), 'num pick');
-      td(tr, x.r.saleType || '', 'type');
       if (pk.prices) td(tr, money(x.r.price), 'num price');
       t.appendChild(tr);
       prev = buyer.toLowerCase();
