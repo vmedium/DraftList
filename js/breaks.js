@@ -295,7 +295,7 @@
 
   /* ---------- packing list page ---------- */
 
-  var pk = { st: null, title: '', currency: '$', group: 'team', prices: true };
+  var pk = { st: null, title: '', currency: '$', group: 'buyer', prices: true };
 
   function money(n) {
     if (n == null) return '';
@@ -339,7 +339,7 @@
 
     var bar = el('div', 'pk-controls');
     bar.appendChild(el('span', 'pk-ctl-label', 'Sort by'));
-    [['team', 'Team'], ['buyer', 'Buyer']].forEach(function (g) {
+    [['buyer', 'Buyer'], ['team', 'Team']].forEach(function (g) {
       bar.appendChild(btn(g[1], pk.group === g[0] ? 'on' : null, function () { pk.group = g[0]; renderPacking(); }));
     });
     var lab = el('label', 'pk-check');
