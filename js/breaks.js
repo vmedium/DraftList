@@ -327,14 +327,12 @@
     var root = document.getElementById('packing'), st = pk.st;
     root.textContent = '';
     var rows = packedRows(st);
-    var total = 0;
-    rows.forEach(function (x) { if (x.r.price != null) total += x.r.price; });
-
     var head = el('div', 'pk-head');
     head.appendChild(el('h1', null, st.breakName || 'Break'));
-    var sub = [new Date().toLocaleDateString(), rows.length + ' of ' + st.rows.length + ' sold'];
-    if (pk.prices) sub.push(money(Math.round(total * 100) / 100));
-    head.appendChild(el('span', 'pk-sub', sub.join(' · ')));
+    // Just when it was printed.
+    var now = new Date();
+    head.appendChild(el('span', 'pk-sub', now.toLocaleDateString() + ' · ' +
+      now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })));
     root.appendChild(head);
 
     var bar = el('div', 'pk-controls');
