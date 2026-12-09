@@ -19,14 +19,17 @@
   function S() { return DL.store.settings; }
 
   var SECTIONS = [
-    // ---- Show: what changes during a break ----
-    { group: 'Show' },
-    // (No "Session" section: the step card and top bar do that job now.)
-    { title: 'Breaks', open: true, hint: 'Every break is saved. Open one again, or get its packing list.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
-    { title: 'Auction data', custom: buildData },
-    { title: 'Export & backup', custom: buildBackup },
+    // ---- This break: only the break that is open right now ----
+    { group: 'This break' },
+    { banner: function (box) { ses.banner = box; } },
+    { title: 'Teams', open: true, hint: 'The team list for this break. Other breaks keep their own.', custom: buildTeams },
+    { title: 'Export', hint: 'Files for this break only.', custom: buildExport },
     { title: 'Activity log', custom: buildActivity, onOpen: refreshActivity },
-    { title: 'Testing', hint: 'Fake data for trying the overlay. Not for a live break.', custom: buildTesting },
+    // ---- All breaks: everything above a single break ----
+    { group: 'All breaks' },
+    { title: 'Breaks', open: true, hint: 'Every break is saved. Open one again, or get its packing list.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
+    { title: 'Sale types', hint: 'Used by every break.', custom: buildSaleTypes },
+    { title: 'Backup', hint: 'One file with every saved break and all settings.', custom: buildBackup },
     // ---- Look: set once ----
     { group: 'Look' },
     {
@@ -122,8 +125,12 @@
       ]
     },
     // ---- Shortcuts ----
+    { title: 'Reset look', hint: 'Puts everything on this tab back to how it was installed. Breaks and sale types are not touched.', custom: buildResetLook },
     { group: 'Shortcuts' },
-    { title: 'Keyboard shortcuts', open: true, custom: buildShortcuts }
+    { title: 'Keyboard shortcuts', open: true, custom: buildShortcuts },
+    // ---- Testing: fake data, never for a live break ----
+    { group: 'Testing' },
+    { title: 'Test data', open: true, hint: 'Fake data for trying the overlay. Not for a live break. These act on the break that is open.', custom: buildTesting },
   ];
 
   /* ---------- generic field builder ---------- */
@@ -256,14 +263,9 @@
   var act = {};
 
   function buildActivity(box) {
-    box.appendChild(el('div', 'hint', 'Every edit, spin, pick, stash/pass and settings change, newest first. Kept with the list and included in exports.'));
+    box.appendChild(el('div', 'hint', 'Every edit, spin, pick, stash/pass and settings change, newest first. Kept with this break. Export it under Export above.'));
     act.list = el('div', 'activity');
     box.appendChild(act.list);
-    var r = el('div', 'btn-row');
-    r.appendChild(button('Export log (CSV)', null, function () {
-      DL.download(DL.exportBase() + '_log.csv', DL.logToCSV(), 'text/csv;charset=utf-8');
-    }));
-    box.appendChild(r);
   }
 
   function refreshActivity() {
@@ -285,6 +287,12 @@
   // Called after every render: keep the live parts of Settings current.
   function refreshSession() {
     var st = DL.store.state;
+    if (ses.banner) {
+      var c = DL.counts();
+      ses.banner.textContent = '';
+      ses.banner.appendChild(el('div', 'tab-banner-name', st.breakName || 'Untitled break'));
+      ses.banner.appendChild(el('div', 'tab-banner-sub', DL.STEP_LABELS[st.step] + ' · ' + c.sold + ' of ' + c.total + ' sold · the break that is open now'));
+    }
     if (DL.breaksUI) DL.breaksUI.refreshList();
     if (dat.logInfo) dat.logInfo.textContent = 'Activity log: ' + st.log.length + ' entries (in the JSON export, or export it on its own).';
     refreshActivity();
@@ -301,7 +309,7 @@
     return out;
   }
 
-  function buildData(box) {
+  function buildTeams(box) {
     var presets = window.DRAFT_PRESETS || {};
 
     var pr = el('div', 'f f-select');
@@ -346,7 +354,9 @@
     r.appendChild(button('Revert', null, function () { dat.dirty = false; syncData(true); }));
     r.appendChild(dat.teamCount);
     box.appendChild(r);
+  }
 
+  function buildSaleTypes(box) {
     var sl = el('label', 'f-label block', 'Special sale types (one per line; Standard = no special type)');
     sl.htmlFor = 'set-saletypes';
     box.appendChild(sl);
@@ -438,29 +448,43 @@
     dat.defSale.value = s.saleTypes.indexOf(s.defaultSaleType) >= 0 ? s.defaultSaleType : '';
   }
 
-  function buildBackup(box) {
-    box.appendChild(el('div', 'f-label small', 'Export / import'));
-    var r1 = el('div', 'btn-row');
-    r1.appendChild(button('Export CSV', null, function () {
+  function buildExport(box) {
+    var r = el('div', 'btn-row');
+    r.appendChild(button('Export CSV', null, function () {
       DL.download(DL.exportBase() + '.csv', DL.toCSV(), 'text/csv;charset=utf-8');
     }));
-    r1.appendChild(button('Export JSON', null, function () {
-      DL.download(DL.exportBase() + '.json', DL.toJSON(), 'application/json');
+    r.appendChild(button('Export log (CSV)', null, function () {
+      DL.download(DL.exportBase() + '_log.csv', DL.logToCSV(), 'text/csv;charset=utf-8');
     }));
-    r1.appendChild(button('Import JSON', null, function () { document.getElementById('import-file').click(); }));
-    box.appendChild(r1);
+    box.appendChild(r);
     dat.logInfo = el('div', 'hint');
     box.appendChild(dat.logInfo);
+  }
 
-    var r2 = el('div', 'btn-row');
-    r2.appendChild(button('Reset settings', 'danger', function () {
-      if (!window.confirm('Reset all settings to defaults? Your list data is not touched.')) return;
-      DL.store.settings = DL.defaultSettings();
+  function buildResetLook(box) {
+    var r = el('div', 'btn-row');
+    r.appendChild(button('Reset look', 'danger', function () {
+      if (!window.confirm('Reset the look to defaults? Breaks, list data and sale types are not touched.')) return;
+      var old = S(), fresh = DL.defaultSettings();
+      ['saleTypes', 'defaultSaleType', 'sortBy'].forEach(function (k) { fresh[k] = old[k]; });
+      DL.store.settings = fresh;
       DL.saveSettings();
       refreshAll();
-      DL.toast('Settings reset');
+      DL.toast('Look reset');
     }));
-    box.appendChild(r2);
+    box.appendChild(r);
+  }
+
+  function buildBackup(box) {
+    var r1 = el('div', 'btn-row');
+    r1.appendChild(button('Export backup', null, function () {
+      DL.fullBackup().then(function (res) {
+        DL.download('DraftList_backup_' + DL.stampForFile() + '.json', res.json, 'application/json');
+        DL.toast('Backup: ' + res.count + ' break' + (res.count === 1 ? '' : 's') + (res.missing ? ' (' + res.missing + ' could not be read)' : ''), 3000);
+      }, function (e) { window.alert('Backup failed: ' + (e && e.message || e)); });
+    }));
+    r1.appendChild(button('Import backup', null, function () { document.getElementById('import-file').click(); }));
+    box.appendChild(r1);
 
     var file = document.getElementById('import-file');
     file.addEventListener('change', function () {
@@ -471,13 +495,17 @@
       reader.onload = function () {
         var obj;
         try { obj = JSON.parse(String(reader.result)); } catch (e) { window.alert('That file is not valid JSON.'); return; }
-        if (!window.confirm('Replace the current list and settings with "' + f.name + '"?')) return;
+        var n = obj && obj.breaks && typeof obj.breaks === 'object' ? Object.keys(obj.breaks).length : 0;
+        if (!window.confirm('Replace the open break, the list of breaks and all settings with "' + f.name + '"?' +
+          (n ? '\n\nIt also restores ' + n + ' saved break' + (n === 1 ? '' : 's') + '.' : ''))) return;
         var err = DL.importData(obj);
         if (err) { window.alert('Import failed: ' + err); return; }
         dat.dirty = false;
         refreshAll();
         syncData(true);
-        DL.toast('Imported');
+        DL.restoreBreaks(obj.breaks).then(function (k) {
+          DL.toast(k ? 'Imported, with ' + k + ' saved break' + (k === 1 ? '' : 's') : 'Imported');
+        });
       };
       reader.readAsText(f);
     });
@@ -509,7 +537,7 @@
       DL.resetEverything();
       try { window.localStorage.removeItem('draftlist.settingsTab'); } catch (e) { /* private mode */ }
       dat.dirty = false;
-      showTab('Show');
+      showTab('This break');
       refreshAll();
       syncData(true);
       DL.toast('Everything reset');
@@ -543,7 +571,7 @@
 
   /* ---------- build ---------- */
 
-  // Show / Look tabs: each section belongs to the group named before it.
+  // Tabs: each section belongs to the group named before it.
   var tabs = {};
 
   function showTab(name) {
@@ -571,6 +599,14 @@
         tabs[group] = { btn: b, secs: [] };
         return;
       }
+      if (sec.banner) {
+        // A plain heading at the top of a tab (not collapsible).
+        var bn = el('div', 'tab-banner');
+        tabs[group].secs.push(bn);
+        sec.banner(bn);
+        body.appendChild(bn);
+        return;
+      }
       var d = el('details', 'sec');
       if (group) tabs[group].secs.push(d);
       if (sec.onOpen) d.addEventListener('toggle', function () { if (d.open) sec.onOpen(); });
@@ -586,7 +622,7 @@
     });
     var saved = null;
     try { saved = window.localStorage.getItem('draftlist.settingsTab'); } catch (e) { /* private mode */ }
-    showTab(tabs[saved] ? saved : 'Show');
+    showTab(tabs[saved] ? saved : 'This break');
   }
 
   DL.refreshAll = refreshAll;

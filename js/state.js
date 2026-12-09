@@ -1073,6 +1073,38 @@
     }, null, 2);
   };
 
+  // Everything in one file: settings, the open break (with the index of all
+  // breaks) and every other saved break. Resolves { json, count, missing }.
+  DL.fullBackup = function () {
+    var st = DL.store.state;
+    return DL.archiveCurrent().then(function () {
+      var ids = st.history.map(function (h) { return h.id; }).filter(function (id) { return id !== st.id; });
+      var breaks = {}, missing = 0;
+      return Promise.all(ids.map(function (id) {
+        return DL.archive.get(id).then(function (snap) { breaks[id] = snap; }, function () { missing++; });
+      })).then(function () {
+        return {
+          count: Object.keys(breaks).length + 1, missing: missing,
+          json: JSON.stringify({
+            app: 'draft-list', version: 2, kind: 'full-backup', exportedAt: DL.nowISO(),
+            settings: DL.store.settings, state: st, breaks: breaks
+          }, null, 2)
+        };
+      });
+    });
+  };
+
+  // Put a backup's saved breaks back (after importData). Resolves how many.
+  DL.restoreBreaks = function (breaks) {
+    if (!breaks || typeof breaks !== 'object') return Promise.resolve(0);
+    var n = 0;
+    return Promise.all(Object.keys(breaks).map(function (id) {
+      var snap = breaks[id];
+      if (!/^[A-Za-z0-9_-]{1,40}$/.test(id) || !snap || typeof snap !== 'object' || !snap.state) return null;
+      return DL.archive.put(id, snap).then(function () { n++; }, function () {});
+    })).then(function () { return n; });
+  };
+
   // Returns an error string, or '' on success.
   DL.importData = function (obj) {
     if (!obj || typeof obj !== 'object') return 'Not a JSON object.';

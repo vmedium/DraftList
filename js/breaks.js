@@ -3,7 +3,7 @@
  *
  *  - Step card (editor only): Setup form before selling, Wrap-up actions once
  *    every spot has a team.
- *  - Breaks list (Settings > Show): every saved break; start a new one or
+ *  - Breaks list (Settings > All breaks): every saved break; start a new one or
  *    reopen an earlier one.
  *  - Packing list (?view=packing[&break=<id>]): a print-ready page.
  *
@@ -251,7 +251,7 @@
       afterSwap();
     });
     card.appendChild(field('Teams', sel));
-    card.appendChild(el('div', 'sc-note', st.teams.length + ' spots. Edit the list in Settings > Auction data.'));
+    card.appendChild(el('div', 'sc-note', st.teams.length + ' spots. Edit the list in Settings > This break.'));
 
     var row = el('div', 'sc-actions');
     row.appendChild(btn('Start selling', 'primary', function () {

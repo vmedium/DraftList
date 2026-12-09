@@ -128,17 +128,27 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ## Settings overview
 
-The bar at the top of the editor has **Filling | Assigning** (or **P**), the sort buttons (**Price ↓** / **Entry time**, or **O**), an **Auto size** toggle, and **Settings** (or **S**). Tabs split what you touch every break (**Show**) from what you set once (**Look**); **Shortcuts** lists the keyboard shortcuts.
+**Settings** (or **S**) has five tabs: **This break**, **All breaks**, **Look**, **Shortcuts**, **Testing**.
 
-**Show tab**
+**This break tab** (only the break that is open; its name is shown at the top)
+
+| Section | What's there |
+| --- | --- |
+| Teams | Team list preset (NFL, NBA, MLB, NHL) or your own list |
+| Export | Export CSV and Export log (CSV) for this break (file names include the break name, date and time) |
+| Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first |
+
+**All breaks tab** (everything above a single break)
 
 | Section | What's there |
 | --- | --- |
 | Breaks | Every saved break: open one again, or get its packing list |
-| Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
-| Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Reset settings |
-| Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
-| Testing | Add one record, Auto fill, Reset list (clears the list, keeps settings and log), Reset everything (like a fresh install: default settings, the full sample list, fresh log) |
+| Sale types | Special sale types and the default sale type, used by every break |
+| Backup | Export backup (one JSON file with every saved break and all settings), Import backup |
+
+**Testing tab**: Add one record, Auto fill, Reset list (clears the open break's list, keeps settings and log), Reset everything (like a fresh install).
+
+The **Look** tab ends with **Reset look**, which resets that tab only (breaks and sale types are kept).
 
 **Look tab**
 
