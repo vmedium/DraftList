@@ -247,7 +247,7 @@
 
   /* ---------- packing list page ---------- */
 
-  var pk = { st: null, title: '', currency: '$', group: 'buyer', prices: true };
+  var pk = { st: null, title: '', currency: '$', group: 'team', prices: true };
 
   function money(n) {
     if (n == null) return '';
@@ -272,18 +272,9 @@
 
   function td(tr, text, cls) { tr.appendChild(el('td', cls || null, text)); }
 
-  function tableOf(rows, cols) {
-    var t = el('table', 'pk-table'), head = el('tr');
-    cols.forEach(function (c) { head.appendChild(el('th', c.cls || null, c.label)); });
-    t.appendChild(head);
-    rows.forEach(function (x) {
-      var tr = el('tr');
-      cols.forEach(function (c) { td(tr, c.get(x), c.cls); });
-      t.appendChild(tr);
-    });
-    return t;
-  }
-
+  // One compact table, a line per spot, so a 32-spot break fits one page.
+  //  - team:  in team-list order (matches how the cards are sorted)
+  //  - buyer: A-Z by buyer, name shown once, a rule between buyers
   function renderPacking() {
     var root = document.getElementById('packing'), st = pk.st;
     root.textContent = '';
@@ -293,16 +284,15 @@
 
     var head = el('div', 'pk-head');
     head.appendChild(el('h1', null, st.breakName || 'Break'));
-    var sub = [pk.title, new Date().toLocaleString(), rows.length + ' of ' + st.rows.length + ' spots sold'];
-    if (pk.prices) sub.push(money(Math.round(total * 100) / 100) + ' total');
-    head.appendChild(el('div', 'pk-sub', sub.filter(Boolean).join(' · ')));
+    var sub = [new Date().toLocaleDateString(), rows.length + ' of ' + st.rows.length + ' sold'];
+    if (pk.prices) sub.push(money(Math.round(total * 100) / 100));
+    head.appendChild(el('span', 'pk-sub', sub.join(' · ')));
     root.appendChild(head);
 
     var bar = el('div', 'pk-controls');
-    bar.appendChild(el('span', 'pk-ctl-label', 'Group by'));
-    [['buyer', 'Buyer'], ['team', 'Team'], ['pick', 'Pick order']].forEach(function (g) {
-      var b = btn(g[1], pk.group === g[0] ? 'on' : null, function () { pk.group = g[0]; renderPacking(); });
-      bar.appendChild(b);
+    bar.appendChild(el('span', 'pk-ctl-label', 'Sort by'));
+    [['team', 'Team'], ['buyer', 'Buyer']].forEach(function (g) {
+      bar.appendChild(btn(g[1], pk.group === g[0] ? 'on' : null, function () { pk.group = g[0]; renderPacking(); }));
     });
     var lab = el('label', 'pk-check');
     var cb = el('input');
@@ -310,55 +300,48 @@
     cb.checked = pk.prices;
     cb.addEventListener('change', function () { pk.prices = cb.checked; renderPacking(); });
     lab.appendChild(cb);
-    lab.appendChild(document.createTextNode(' Show prices'));
+    lab.appendChild(document.createTextNode(' Prices'));
     bar.appendChild(lab);
     bar.appendChild(btn('Print', 'primary', function () { window.print(); }));
     root.appendChild(bar);
 
-    var priceCol = { label: 'Price', cls: 'num', get: function (x) { return money(x.r.price); } };
-    var typeCol = { label: 'Type', get: function (x) { return x.r.saleType || ''; } };
-    var pickCol = { label: 'Pick', cls: 'num', get: function (x) { return String(x.pick); } };
-    var teamCol = { label: 'Team', get: function (x) { return x.r.team || '(no team)'; } };
-    var buyerCol = { label: 'Buyer', get: function (x) { return x.r.buyer || '(no name)'; } };
-    var boxCol = { label: '', cls: 'box', get: function () { return ''; } };
-
-    if (pk.group === 'buyer') {
-      // One block per buyer: everything that goes in their box.
-      var by = {}, order = [];
-      rows.forEach(function (x) {
-        var k = (x.r.buyer || '(no name)').toLowerCase();
-        if (!by[k]) { by[k] = { name: x.r.buyer || '(no name)', rows: [] }; order.push(k); }
-        by[k].rows.push(x);
-      });
-      order.sort();
-      order.forEach(function (k) {
-        var g = by[k], sum = 0;
-        g.rows.forEach(function (x) { if (x.r.price != null) sum += x.r.price; });
-        var blk = el('div', 'pk-block');
-        var h = el('div', 'pk-buyer');
-        h.appendChild(el('span', 'pk-box'));
-        h.appendChild(el('span', 'pk-buyer-name', g.name));
-        h.appendChild(el('span', 'pk-buyer-meta', g.rows.length + (g.rows.length === 1 ? ' spot' : ' spots') + (pk.prices ? ' · ' + money(Math.round(sum * 100) / 100) : '')));
-        blk.appendChild(h);
-        var cols = [teamCol, pickCol, typeCol];
-        if (pk.prices) cols.push(priceCol);
-        blk.appendChild(tableOf(g.rows, cols));
-        root.appendChild(blk);
+    var byBuyer = pk.group === 'buyer';
+    var sorted = rows.slice();
+    if (byBuyer) {
+      sorted.sort(function (a, b) {
+        return (a.r.buyer || '').toLowerCase().localeCompare((b.r.buyer || '').toLowerCase()) || a.pick - b.pick;
       });
     } else {
-      var sorted = rows.slice();
-      if (pk.group === 'team') {
-        var pos = {};
-        st.teams.forEach(function (t, i) { pos[t.toLowerCase()] = i; });
-        sorted.sort(function (a, b) {
-          var pa = pos[(a.r.team || '').toLowerCase()], pb = pos[(b.r.team || '').toLowerCase()];
-          return (pa == null ? 1e9 : pa) - (pb == null ? 1e9 : pb) || a.pick - b.pick;
-        });
-      }
-      var cols2 = pk.group === 'team' ? [boxCol, teamCol, buyerCol, pickCol, typeCol] : [boxCol, pickCol, buyerCol, teamCol, typeCol];
-      if (pk.prices) cols2.push(priceCol);
-      root.appendChild(tableOf(sorted, cols2));
+      var pos = {};
+      st.teams.forEach(function (t, i) { pos[t.toLowerCase()] = i; });
+      sorted.sort(function (a, b) {
+        var pa = pos[(a.r.team || '').toLowerCase()], pb = pos[(b.r.team || '').toLowerCase()];
+        return (pa == null ? 1e9 : pa) - (pb == null ? 1e9 : pb) || a.pick - b.pick;
+      });
     }
+
+    var t = el('table', 'pk-table'), hr = el('tr');
+    var heads = byBuyer ? ['', 'Buyer', 'Team', 'Pick', 'Type'] : ['', 'Team', 'Buyer', 'Pick', 'Type'];
+    var classes = ['box', 'main', 'second', 'num pick', 'type'];
+    if (pk.prices) { heads.push('Price'); classes.push('num price'); }
+    heads.forEach(function (h, i) { hr.appendChild(el('th', classes[i], h)); });
+    t.appendChild(hr);
+    var prev = null;
+    sorted.forEach(function (x) {
+      var buyer = x.r.buyer || '(no name)', team = x.r.team || '(no team)';
+      var same = byBuyer && prev === buyer.toLowerCase();
+      var tr = el('tr', byBuyer && !same && prev !== null ? 'pk-newgroup' : null);
+      td(tr, '', 'box');
+      // Buyer view: a buyer with several spots is named once.
+      td(tr, byBuyer ? (same ? '' : buyer) : team, 'main');
+      td(tr, byBuyer ? team : buyer, 'second');
+      td(tr, String(x.pick), 'num pick');
+      td(tr, x.r.saleType || '', 'type');
+      if (pk.prices) td(tr, money(x.r.price), 'num price');
+      t.appendChild(tr);
+      prev = buyer.toLowerCase();
+    });
+    root.appendChild(t);
 
     var open = st.rows.length - rows.length;
     if (open) root.appendChild(el('div', 'pk-note', open + ' spot' + (open === 1 ? '' : 's') + ' not sold.'));

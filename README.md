@@ -47,7 +47,7 @@ The top bar has two rows. Row 1: the **current break** (click it to switch to an
 | Setup | Name the break, pick the team list, **Start selling** |
 | Selling | Log buyer + price for each spot. When the last spot has both, it moves to Teams by itself |
 | Teams | Pick or spin a team for each spot. When every spot has one, it moves to Wrap up |
-| Wrap up | **Packing list** (opens in your browser, print-ready: by buyer, team or pick order, prices on/off), **Export CSV / log**, **Finish & start new break** |
+| Wrap up | **Packing list** (opens in your browser, one compact page: sorted by team or by buyer, prices on/off), **Export CSV / log**, **Finish & start new break** |
 
 **Breaks are saved.** Finishing a break archives it (the plugin keeps one file per break next to its settings) and starts the next one in Setup with the number bumped (#465 → #466). **Settings → Breaks** lists every break: open its packing list, or **Open** it to make it the current break again (the one you were on is saved first).
 
