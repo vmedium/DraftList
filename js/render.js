@@ -566,7 +566,7 @@
     if (DL.breaksUI) DL.breaksUI.renderCard();
     if (DL.autoWrapped) {
       DL.autoWrapped = false;
-      if (!DL.readOnly && DL.toast) DL.toast('All teams assigned: wrap up', 2500);
+      if (!DL.readOnly && DL.toast) DL.toast('Every spot has a team. Go to Wrap up when you are ready.', 3500);
     }
   };
 

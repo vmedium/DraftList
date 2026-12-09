@@ -1084,8 +1084,8 @@
   function teamsDoneCheck() {
     var st = DL.store.state;
     if (st.step !== 'teams' || !st.rows.every(function (r) { return r.team; })) return;
-    logEvent({ t: DL.nowISO(), row: null, field: 'step', from: 'teams', to: 'wrap', source: 'all teams assigned' });
-    st.step = 'wrap';
+    // No automatic move to Wrap up: people may still trade or swap teams.
+    // The host goes there when ready; this only triggers a heads-up.
     DL.autoWrapped = true;
   }
 

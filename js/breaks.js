@@ -203,11 +203,11 @@
     cardHead(card, 'teams',
       left ? 'Give each spot a team: click its Team cell to pick one' +
                (DL.store.settings.randomize ? ', or choose Spin for a reveal on stream.' : '.')
-           : 'Every spot has a team. Next: wrap up.',
+           : 'Every spot has a team. Change any that need it, then go to Wrap up.',
       c.assigned, c.total, c.assigned + ' of ' + c.total + ' teams');
     var row = el('div', 'sc-actions');
     if (left) {
-      row.appendChild(btn('Next spot without a team', 'primary', function () { DL.editor.startAtNextOpen(); }));
+      row.appendChild(btn('Next spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
       if (DL.store.settings.randomize) row.appendChild(btn('Randomize the rest', null, function () {
         if (!window.confirm('Randomly assign teams to the ' + left + ' spot' + (left === 1 ? '' : 's') + ' without one?\n\nUndo (Ctrl/Cmd+Z) puts them back.')) return;
         DL.shuffleTeams();
