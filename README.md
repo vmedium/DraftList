@@ -202,7 +202,7 @@ Every row keeps:
 
 Every edit, spin, pick, stash/pass and settings change is also added to the **activity log** (Settings → Activity log) (`{ t, row, field, from, to }`, ISO timestamps) that is never rewritten.
 
-Timestamps stay off the on-stream view. Hover a row to see them in a tooltip, or turn on the timestamp column in the editor.
+Timestamps stay off the on-stream view. Turn on the timestamp column in the editor (**T**) to see them.
 
 **Settings → Export & backup:**
 

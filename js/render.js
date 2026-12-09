@@ -217,13 +217,6 @@
     return cols;
   }
 
-  function rowTitle(r, i, pos) {
-    return 'Pick ' + (pos + 1) + ' (entry slot ' + (i + 1) + ')' +
-      '\nSold: ' + (DL.fmtDateTime(r.soldAt) || '—') +
-      '\nUpdated: ' + (DL.fmtDateTime(r.updatedAt) || '—') +
-      '\nTeam assigned: ' + (DL.fmtDateTime(r.teamAssignedAt) || '—');
-  }
-
   function textSpan(cell, text) { cell.appendChild(el('span', 'v', text)); }
 
   // Team logo <img>; hidden (space kept) if it can't load, e.g. offline.
@@ -256,7 +249,6 @@
     var row = el('div', 'row ' + (DL.hasSale(r) ? 'sold' : 'open'));
     row.setAttribute('data-row', String(i));
     row.setAttribute('role', 'listitem');
-    row.title = rowTitle(r, i, pos);
     if (ctx.recent && ctx.recent.row === i) {
       row.classList.add('recent');
       // Negative delay keeps the fade continuous across re-renders.
@@ -272,6 +264,7 @@
         case 'buyer':
           cell = editable('buyer');
           if (r.buyer) textSpan(cell, r.buyer);
+          else if (i === ctx.nextOpen) { cell.classList.add('empty', 'hint'); textSpan(cell, 'click to add buyer name'); }
           else { cell.classList.add('empty'); textSpan(cell, s.emptyLabel); }
           break;
         case 'saleType':
@@ -518,7 +511,12 @@
     st.rows.forEach(function (r) { if (r.team) { var k = r.team.toLowerCase(); dupes[k] = (dupes[k] || 0) + 1; } });
     var inList = {};
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
-    var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st), fxRows: null };
+    var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st), fxRows: null, nextOpen: -1 };
+    // Dock only, while selling: the next open spot says what to do there.
+    if (!assigning && DL.view !== 'overlay' && document.body.classList.contains('compact')) {
+      var ord0 = DL.displayOrder();
+      for (var q = 0; q < ord0.length; q++) if (!DL.hasSale(st.rows[ord0[q]])) { ctx.nextOpen = ord0[q]; break; }
+    }
     if (DL.shuffleFxActive()) {
       ctx.fxRows = {};
       st.shuffleFx.rows.forEach(function (r) { ctx.fxRows[r] = 1; });

@@ -580,7 +580,7 @@
       dl.appendChild(el('dd', null, r[1]));
     });
     box.appendChild(dl);
-    box.appendChild(el('div', 'hint', 'Shortcuts work when you are not typing in a cell or field. Hover a row to see its timestamps.'));
+    box.appendChild(el('div', 'hint', 'Shortcuts work when you are not typing in a cell or field.'));
   }
 
   /* ---------- build ---------- */
