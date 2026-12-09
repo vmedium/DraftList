@@ -996,3 +996,9 @@ html.theme-dark .sc-warn { color: #ff8a7e; }
 
 /* A step that isn't ready yet (spots unsold / teams missing). */
 .tb-group .tb-btn.notready { opacity: 0.45; }
+
+/* Settings open: the list behind it doesn't scroll, and reaching the end of
+   the settings doesn't pass the scroll on to it. */
+html:has(body.panel-open),
+body.panel-open { overflow: hidden !important; }
+#panel-body { overscroll-behavior: contain; }
