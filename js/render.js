@@ -163,6 +163,11 @@
     return em;
   }
 
+  // The text only shrinks to fit a buyer name up to about this wide (roughly
+  // 18 characters). A longer name is cut with "…" instead, so one very long
+  // name can't make the whole list tiny.
+  var BUYER_FIT_EM = 10;
+
   function columnSpec(s, st, teamVis) {
     var cols = [];
     var n = st.rows.length;
@@ -175,7 +180,7 @@
     // + the space kept after the name when the box hugs its content
     // (#box.hug .c-buyer has padding-right: 0.35em). Without it the font is
     // sized a touch too big and the longest names get cut off.
-    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(buyerEm) + (s.autoSizeBox ? 0.4 : 0), label: 'Buyer' });
+    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + (s.autoSizeBox ? 0.4 : 0), label: 'Buyer' });
     if (s.showSaleType) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
