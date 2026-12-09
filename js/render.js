@@ -575,9 +575,22 @@
   function buildReel(sp, reel, idx) {
     var win = el('div', 'rv-window');
     var strip = el('div', 'rv-strip');
-    var teams = DL.store.state.teams, rnd = seeded(sp.id + ':' + idx + ':' + reel.team);
+    // Only teams this buyer could still get scroll past: not ones other spots
+    // hold, not ones this buyer passed on, not the other reel's team.
+    var st = DL.store.state, out = {};
+    st.rows.forEach(function (r, i) { if (r.team && i !== sp.row) out[r.team.toLowerCase()] = 1; });
+    (sp.passes || []).forEach(function (t) { out[t.toLowerCase()] = 1; });
+    sp.reels.forEach(function (r, i) { if (i !== idx) out[r.team.toLowerCase()] = 1; });
+    var teams = st.teams.filter(function (t) { return !out[t.toLowerCase()] || t === reel.team; });
+    if (!teams.length) teams = [reel.team];
+    var rnd = seeded(sp.id + ':' + idx + ':' + reel.team);
     var N = 16, names = []; // fewer, bigger steps: smoother at 30 fps
-    for (var i = 0; i < N - 1; i++) names.push(teams[Math.floor(rnd() * teams.length)] || '—');
+    for (var i = 0; i < N - 1; i++) {
+      // Avoid the same name twice in a row so the reel visibly moves.
+      var pick = teams[Math.floor(rnd() * teams.length)];
+      if (teams.length > 1 && pick === names[names.length - 1]) pick = teams[(teams.indexOf(pick) + 1) % teams.length];
+      names.push(pick);
+    }
     names.push(reel.team);
     names.forEach(function (n) {
       var item = el('div', 'rv-item');

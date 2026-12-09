@@ -751,11 +751,18 @@ body.compact.panel-open::before {
 .rv-window.rv-wait { border-style: dashed; opacity: 0.45; }
 .rv-window.rv-dim { opacity: 0.35; }
 .rv-strip {
-  animation: rv-spin var(--rv-ms, 2.8s) cubic-bezier(0.25, 0.6, 0.2, 1) var(--rv-delay, 0s) both;
+  /* Invisible until its spin starts, so no team ever sits in the window
+     looking like a result before the reel moves. */
+  opacity: 0;
+  animation: rv-spin var(--rv-ms, 2.8s) cubic-bezier(0.25, 0.6, 0.2, 1) var(--rv-delay, 0s) forwards;
   will-change: transform;
   backface-visibility: hidden;
 }
-@keyframes rv-spin { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--rv-end), 0); } }
+/* Starts half a row in, so the first frame is already between two names. */
+@keyframes rv-spin {
+  from { opacity: 1; transform: translate3d(0, calc(var(--rv-h) * -0.5), 0); }
+  to { opacity: 1; transform: translate3d(0, var(--rv-end), 0); }
+}
 .rv-item {
   height: var(--rv-h);
   line-height: var(--rv-h);
