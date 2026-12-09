@@ -42,6 +42,7 @@
 
   function begin(row, field, opts) {
     opts = opts || {};
+    if (DL.needsName && DL.needsName()) return false; // name the break before logging sales
     if (cur) commit();
     var data = DL.store.state.rows[row];
     if (!data) return false;

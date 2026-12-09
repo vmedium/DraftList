@@ -85,9 +85,23 @@
   }
 
   // Step change asked for by the host (buttons, P key). Returns true if it happened.
+  // A break must be named before anything else happens: true while the host
+  // is still on Setup with no name. Points them at the name field.
+  DL.needsName = function (quiet) {
+    var st = DL.store.state;
+    if (st.step !== 'setup' || (st.breakName || '').trim()) return false;
+    if (!quiet) {
+      DL.toast('Type a name for this break first', 2500);
+      var f = document.getElementById('setup-name');
+      if (f) { f.classList.add('bad'); f.focus(); }
+    }
+    return true;
+  };
+
   DL.requestStep = function (step) {
     var st = DL.store.state;
     if (st.step === step) return false;
+    if (DL.needsName()) return false;
     var ahead = DL.STEPS.indexOf(step) > DL.STEPS.indexOf(st.step);
     var problem = ahead ? stepProblem(step) : '';
     if (problem && !window.confirm(problem + '\n\nMove to ' + DL.STEP_LABELS[step] + ' anyway?')) return false;
@@ -109,7 +123,7 @@
     card.hidden = false;
     var c = DL.counts();
     var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
-    var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? st.teams.length + st.presetKey + st.history.length
+    var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
       : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo()].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
@@ -133,6 +147,7 @@
         if (DL.requestStep(k) && k === 'teams') DL.startAssigning();
       });
       var why = i > DL.STEPS.indexOf(step) ? stepProblem(k) : '';
+      if (k !== step && DL.needsName(true)) why = 'name the break first.';
       if (why) { b.classList.add('notready'); b.title = 'Not ready: ' + why; }
       steps.appendChild(b);
     });
@@ -208,7 +223,8 @@
     var name = el('input');
     name.type = 'text';
     name.maxLength = 80;
-    name.placeholder = 'Break #465 4X Hobby';
+    name.id = 'setup-name';
+    name.placeholder = 'Type a name, e.g. Break #465 4X Hobby';
     name.value = st.breakName || '';
     var warn = el('div', 'sc-warn');
     function check() {
@@ -230,6 +246,14 @@
     }
     // No red warning on a brand new, still unnamed break.
     if (name.value) check(); else warn.hidden = true;
+    // Brand new break: put the cursor in the name field (unless the host is
+    // busy somewhere else, like Settings).
+    if (!name.value && !document.body.classList.contains('panel-open')) {
+      setTimeout(function () {
+        var a = document.activeElement;
+        if (!a || a === document.body) name.focus();
+      }, 0);
+    }
 
     var presets = window.DRAFT_PRESETS || {};
     var sel = el('select');
