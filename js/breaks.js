@@ -190,7 +190,7 @@
            : 'Every spot is sold. Next: give each spot a team.',
       soldFull, c.total, soldFull + ' of ' + c.total + ' sold · ' + DL.formatPrice(c.revenue));
     var row = el('div', 'sc-actions');
-    if (left) row.appendChild(btn('Next open spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
+    if (left) row.appendChild(btn('Next spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
     row.appendChild(btn('Go to Teams', left ? null : 'primary', function () {
       if (DL.requestStep('teams')) DL.startAssigning();
     }));
@@ -207,7 +207,7 @@
       c.assigned, c.total, c.assigned + ' of ' + c.total + ' teams');
     var row = el('div', 'sc-actions');
     if (left) {
-      row.appendChild(btn('Next spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
+      row.appendChild(btn('Next team', 'primary', function () { DL.editor.startAtNextOpen(); }));
       if (DL.store.settings.randomize) row.appendChild(btn('Randomize the rest', null, function () {
         if (!window.confirm('Randomly assign teams to the ' + left + ' spot' + (left === 1 ? '' : 's') + ' without one?\n\nUndo (Ctrl/Cmd+Z) puts them back.')) return;
         DL.shuffleTeams();
