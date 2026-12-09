@@ -99,9 +99,25 @@
     name.maxLength = 80;
     name.placeholder = 'Break #465 4X Hobby';
     name.value = st.breakName || '';
-    name.addEventListener('change', function () { DL.setBreakName(name.value); DL.render(); });
+    var warn = el('div', 'sc-warn');
+    function check() {
+      var v = name.value.trim(), msg = '';
+      if (!v) msg = 'Give the break a name.';
+      else if (DL.breakNameTaken(v)) msg = 'Another break already has this name.';
+      warn.textContent = msg;
+      warn.hidden = !msg;
+      name.classList.toggle('bad', !!msg);
+      return !msg;
+    }
+    name.addEventListener('input', check);
+    name.addEventListener('change', function () { if (check()) { DL.setBreakName(name.value); DL.render(); } });
     name.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Enter') name.blur(); });
     card.appendChild(field('Break name', name));
+    card.appendChild(warn);
+    if (st.history.length) {
+      card.appendChild(el('div', 'sc-note', 'Suggested from your last break. Change it if it isn\'t right.'));
+    }
+    check();
 
     var presets = window.DRAFT_PRESETS || {};
     var sel = el('select');
@@ -128,7 +144,8 @@
 
     var row = el('div', 'sc-actions');
     row.appendChild(btn('Start selling', 'primary', function () {
-      if (document.activeElement === name) DL.setBreakName(name.value);
+      if (!check()) { name.focus(); return; }
+      DL.setBreakName(name.value);
       DL.setStep('selling');
       DL.render();
       DL.editor.startAtNextOpen();

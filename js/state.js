@@ -579,6 +579,11 @@
   DL.setBreakName = function (raw) {
     var st = DL.store.state, to = cleanText(raw, 80);
     if (st.breakName === to) return false;
+    // Two breaks with the same name would be impossible to tell apart later.
+    if (DL.breakNameTaken(to)) {
+      if (DL.toast) DL.toast('Another break is already called "' + to + '". Pick a different name.', 4000);
+      return false;
+    }
     logEvent({ t: DL.nowISO(), row: null, field: 'breakName', from: st.breakName, to: to });
     st.breakName = to;
     DL.saveState();
@@ -762,13 +767,33 @@
 
   // "Break #465 4X Hobby" -> "Break #466 4X Hobby" (first number after a #,
   // else the first number); unchanged if there is no number.
-  DL.nextBreakName = function (name) {
-    var m = /#(\d+)/.exec(name) || /(\d+)/.exec(name);
-    if (!m) return name;
+  // Is this name already used by another saved break? (case-insensitive)
+  DL.breakNameTaken = function (name) {
+    var st = DL.store.state, key = cleanText(name, 80).toLowerCase();
+    if (!key) return false;
+    return st.history.some(function (h) { return h.id !== st.id && (h.name || '').toLowerCase() === key; });
+  };
+
+  // One step on from a name. Only a number that is clearly the break's own
+  // counts: one right after "#", or one at the very end. Numbers inside the
+  // product ("4X Hobby") are left alone; with no break number, " 2" is added.
+  //   "Break #465 4X Hobby" -> "Break #466 4X Hobby"
+  //   "Friday Night 12"     -> "Friday Night 13"
+  //   "4X Hobby Mega Box"   -> "4X Hobby Mega Box 2"
+  function bumpName(name) {
+    var m = /#(\d+)/.exec(name) || /(\d+)\s*$/.exec(name);
+    if (!m) return name ? name + ' 2' : '';
     var n = String(parseInt(m[1], 10) + 1);
     while (n.length < m[1].length) n = '0' + n;
-    var at = m.index + (m[0].length - m[1].length);
+    var at = m.index + m[0].indexOf(m[1]);
     return name.slice(0, at) + n + name.slice(at + m[1].length);
+  }
+
+  // Suggested name for the next break: bumped until no saved break has it.
+  DL.nextBreakName = function (name) {
+    var next = bumpName(name), guard = 0;
+    while (next && DL.breakNameTaken(next) && guard++ < 500) next = bumpName(next);
+    return next;
   };
 
   // Archive this break, then start an empty one (same team list) in Setup.

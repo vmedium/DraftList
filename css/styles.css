@@ -988,3 +988,8 @@ body.view-packing #stepcard { display: none !important; }
 body.compact .tb-group .tb-btn { padding: 5px 7px; font-size: 12.5px; }
 /* Break switcher: bold marks the current break; no extra tag. */
 .dl-menu .mi.nomark::after { content: none; }
+
+/* Setup: break name problems. */
+.sc-warn { color: #d1493d; font-size: 12px; margin: 2px 0 2px 94px; }
+html.theme-dark .sc-warn { color: #ff8a7e; }
+.sc-field input.bad { border-color: #d1493d; }
