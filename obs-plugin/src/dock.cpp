@@ -7,6 +7,7 @@
 
 #include "vendor/browser-panel.hpp"
 
+#include <QApplication>
 #include <QDesktopServices>
 #include <QDockWidget>
 #include <QEvent>
@@ -122,6 +123,12 @@ void create_dock()
 		}
 	}
 
+	// Pages ask the server to open e.g. the packing list in the real browser;
+	// hop to the UI thread to do it.
+	server_set_open_handler([](const std::string &url) {
+		QString q = QString::fromStdString(url);
+		QMetaObject::invokeMethod(qApp, [q] { QDesktopServices::openUrl(QUrl(q)); }, Qt::QueuedConnection);
+	});
 	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	obs_frontend_add_tools_menu_item(obs_module_text("DraftList.ToolsOpen"), open_in_browser, nullptr);
 }

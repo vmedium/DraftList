@@ -18,9 +18,9 @@
 
   var DL = window.DL;
 
-  var m = /[?&]view=(overlay|control)\b/.exec(window.location.search);
+  var m = /[?&]view=(overlay|control|packing)\b/.exec(window.location.search);
   DL.view = m ? m[1] : 'control';
-  DL.readOnly = DL.view === 'overlay';
+  DL.readOnly = DL.view === 'overlay' || DL.view === 'packing';
 
   var sync = (DL.sync = {
     mode: 'local',
@@ -127,6 +127,48 @@
       applyDoc(doc);
     };
   }
+
+  /* ---------- per-break archive ----------
+   * Each break is saved under its id: a file kept by the plugin
+   * (PUT/GET /api/breaks/<id>), or a localStorage entry without a server. */
+
+  DL.archive = {
+    put: function (id, obj) {
+      if (sync.mode === 'server') {
+        return fetchT(apiUrl('breaks/' + id), {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj)
+        }, 5000).then(function (r) { if (!r.ok) throw new Error('Could not save the break (HTTP ' + r.status + ').'); });
+      }
+      try {
+        window.localStorage.setItem('draftlist.break.' + id, JSON.stringify(obj));
+        return Promise.resolve();
+      } catch (e) { return Promise.reject(new Error('Could not save the break in this browser.')); }
+    },
+    get: function (id) {
+      if (sync.mode === 'server') {
+        return fetchT(apiUrl('breaks/' + id), { cache: 'no-store' }, 5000).then(function (r) {
+          if (!r.ok) throw new Error('That break was not found.');
+          return r.json();
+        });
+      }
+      try {
+        var raw = window.localStorage.getItem('draftlist.break.' + id);
+        return raw ? Promise.resolve(JSON.parse(raw)) : Promise.reject(new Error('That break was not found.'));
+      } catch (e) { return Promise.reject(e); }
+    }
+  };
+
+  // Open one of our pages in the computer's normal browser (the OBS dock
+  // can't print or open windows itself). query e.g. "view=packing&break=b1".
+  DL.openInBrowser = function (query) {
+    if (sync.mode === 'server') {
+      return fetchT(apiUrl('open?' + query), { method: 'POST' }, 3000).then(function (r) {
+        if (!r.ok) window.open('?' + query, '_blank');
+      }, function () { window.open('?' + query, '_blank'); });
+    }
+    window.open('?' + query, '_blank');
+    return Promise.resolve();
+  };
 
   /* ---------- auto-reload when the plugin is updated ---------- */
 

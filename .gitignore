@@ -8,3 +8,4 @@ obs-plugin/release/
 *.pkg
 __pycache__/
 certificates/
+tools/.devbreaks/

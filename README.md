@@ -40,6 +40,18 @@ On first load you see a full sample break (all 32 spots sold) so you can judge t
 
 ## Running a break
 
+The bar at the top walks through a break in four steps: **Setup → Selling → Teams → Wrap up**.
+
+| Step | What you do |
+| --- | --- |
+| Setup | Name the break, pick the team list, **Start selling** |
+| Selling | Log buyer + price for each spot. When the last spot has both, it moves to Teams by itself |
+| Teams | Pick or spin a team for each spot. When every spot has one, it moves to Wrap up |
+| Wrap up | **Packing list** (opens in your browser, print-ready: by buyer, team or pick order, prices on/off), **Export CSV / log**, **Finish & start new break** |
+
+**Breaks are saved.** Finishing a break archives it (the plugin keeps one file per break next to its settings) and starts the next one in Setup with the number bumped (#465 → #466). **Settings → Breaks** lists every break: open its packing list, or **Open** it to make it the current break again (the one you were on is saved first).
+
+
 **Sort order.** The list is sorted by **price, highest first** (default) or by **entry time** (first sold first). Switch with the **Price ↓ / Entry time** buttons at the top of the editor, or the **O** key. The `#` column is always the **draft pick** (position by price), and it travels with its row: sorted by entry time, the rows move but each keeps its pick number. Unsold spots always sit at the bottom.
 
 The header shows progress: `12 of 32` sold while filling, `Teams 5 of 32` while assigning. Switch phases in **Settings → Session** or with the **P** key. The Session section also has **Undo last edit** and **Edit next open spot**.

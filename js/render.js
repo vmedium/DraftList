@@ -532,9 +532,9 @@
       sb[k].classList.toggle('on', on);
       sb[k].setAttribute('aria-pressed', String(on));
     }
-    var ph = document.querySelectorAll('#toolbar [data-phase]');
+    var ph = document.querySelectorAll('#toolbar [data-step]');
     for (var p = 0; p < ph.length; p++) {
-      var onP = ph[p].getAttribute('data-phase') === st.phase;
+      var onP = ph[p].getAttribute('data-step') === st.step;
       ph[p].classList.toggle('on', onP);
       ph[p].setAttribute('aria-pressed', String(onP));
     }
@@ -545,6 +545,11 @@
       tg[t].setAttribute('aria-pressed', String(v));
     }
     if (DL.settingsUI) DL.settingsUI.refreshSession();
+    if (DL.breaksUI) DL.breaksUI.renderCard();
+    if (DL.autoWrapped) {
+      DL.autoWrapped = false;
+      if (!DL.readOnly && DL.toast) DL.toast('All teams assigned: wrap up', 2500);
+    }
   };
 
   /* ---------- reveal: "Assigning spot for <buyer>" ---------- */

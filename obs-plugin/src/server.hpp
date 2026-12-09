@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include <functional>
 #include <string>
 
 namespace draftlist {
@@ -19,6 +20,9 @@ namespace draftlist {
 // Start serving; returns false if no port could be bound. Safe to call once.
 bool server_start(const std::string &web_dir, const std::string &state_file);
 void server_stop();
+
+// Called (on a server thread) with a URL of ours to open in the system browser.
+void server_set_open_handler(std::function<void(const std::string &)> handler);
 
 // Port actually bound (0 if not running).
 int server_port();

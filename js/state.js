@@ -257,10 +257,22 @@
 
   DL.hasSale = function (r) { return !!r.buyer || r.price != null; };
 
+  DL.newId = function () {
+    return 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36);
+  };
+
+  DL.STEPS = ['setup', 'selling', 'teams', 'wrap'];
+  DL.STEP_LABELS = { setup: 'Setup', selling: 'Selling', teams: 'Teams', wrap: 'Wrap up' };
+
   DL.defaultState = function (teams, presetKey) {
     return {
       version: 1,
+      id: DL.newId(),    // each break has its own id (its archive file name)
+      // Where the host is: setup -> selling -> teams -> wrap. `phase` follows
+      // it (filling for setup/selling, assigning for teams/wrap).
+      step: 'selling',
       phase: 'filling',
+      history: [],       // [{ id, name, updatedAt, spots, sold, assigned, total }] all breaks
       breakName: '', // e.g. "Break #465 4X Hobby", shown after the title
       presetKey: presetKey || 'nfl',
       teams: teams.slice(),
@@ -400,6 +412,17 @@
     var rows = Array.isArray(o.rows) ? o.rows : [];
     st.rows = teams.map(function (_, i) { return sanitizeRow(rows[i]); });
     st.phase = o.phase === 'assigning' ? 'assigning' : 'filling';
+    st.step = DL.STEPS.indexOf(o.step) >= 0 ? o.step : (st.phase === 'assigning' ? 'teams' : 'selling');
+    st.phase = st.step === 'teams' || st.step === 'wrap' ? 'assigning' : 'filling';
+    if (typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(o.id)) st.id = o.id;
+    st.history = Array.isArray(o.history) ? o.history.filter(function (h) {
+      return h && typeof h.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(h.id);
+    }).map(function (h) {
+      return {
+        id: h.id, name: cleanText(h.name, 80), updatedAt: isoOrNull(h.updatedAt),
+        spots: +h.spots || 0, sold: +h.sold || 0, assigned: +h.assigned || 0, total: +h.total || 0
+      };
+    }) : [];
     st.breakName = cleanText(o.breakName, 80);
     st.log = Array.isArray(o.log) ? o.log.filter(function (e) { return e && typeof e === 'object' && typeof e.t === 'string'; }) : [];
     st.shuffles = Array.isArray(o.shuffles) ? o.shuffles.filter(function (e) { return e && typeof e.t === 'string'; }) : [];
@@ -646,6 +669,7 @@
       }
     }
     if ((field === 'buyer' || field === 'price') && !opts.undo) soldOutCheck();
+    if (field === 'team' && to && !opts.undo) teamsDoneCheck();
     if (field === 'team') {
       row.teamAssignedAt = to ? t : null;
       if (to) st.lastActivity = { row: i, t: t };
@@ -684,12 +708,97 @@
   };
 
   DL.setPhase = function (p) {
+    DL.setStep(p === 'assigning' ? 'teams' : 'selling');
+  };
+
+  DL.setStep = function (step) {
     var st = DL.store.state;
-    p = p === 'assigning' ? 'assigning' : 'filling';
-    if (st.phase === p) return;
-    logEvent({ t: DL.nowISO(), row: null, field: 'phase', from: st.phase, to: p });
-    st.phase = p;
+    if (DL.STEPS.indexOf(step) < 0 || st.step === step) return;
+    logEvent({ t: DL.nowISO(), row: null, field: 'step', from: st.step, to: step });
+    st.step = step;
+    st.phase = step === 'teams' || step === 'wrap' ? 'assigning' : 'filling';
     DL.saveState();
+  };
+
+  /* ---------- breaks: archive, new, reopen ---------- */
+
+  DL.breakMeta = function (st) {
+    var sold = 0, assigned = 0, total = 0;
+    st.rows.forEach(function (r) {
+      if (DL.hasSale(r)) sold++;
+      if (r.team) assigned++;
+      if (r.price != null) total += r.price;
+    });
+    return {
+      id: st.id, name: st.breakName || 'Untitled break', updatedAt: DL.nowISO(),
+      spots: st.rows.length, sold: sold, assigned: assigned, total: Math.round(total * 100) / 100
+    };
+  };
+
+  // What gets written to a break's own file (everything but the history index).
+  DL.breakSnapshot = function () {
+    var st = DL.store.state, copy = {};
+    Object.keys(st).forEach(function (k) { if (k !== 'history' && k !== 'spin' && k !== 'shuffleFx') copy[k] = st[k]; });
+    return {
+      app: 'draftlist-break', id: st.id, savedAt: DL.nowISO(),
+      title: DL.store.settings.title, currency: DL.store.settings.currency, state: copy
+    };
+  };
+
+  function upsertHistory(meta) {
+    var h = DL.store.state.history, i = -1;
+    h.forEach(function (x, k) { if (x.id === meta.id) i = k; });
+    if (i >= 0) h[i] = meta; else h.unshift(meta);
+  }
+
+  // Save the current break to its own file and refresh its line in the index.
+  DL.archiveCurrent = function () {
+    var st = DL.store.state;
+    return DL.archive.put(st.id, DL.breakSnapshot()).then(function () {
+      upsertHistory(DL.breakMeta(st));
+      DL.saveState();
+    });
+  };
+
+  // "Break #465 4X Hobby" -> "Break #466 4X Hobby" (first number after a #,
+  // else the first number); unchanged if there is no number.
+  DL.nextBreakName = function (name) {
+    var m = /#(\d+)/.exec(name) || /(\d+)/.exec(name);
+    if (!m) return name;
+    var n = String(parseInt(m[1], 10) + 1);
+    while (n.length < m[1].length) n = '0' + n;
+    var at = m.index + (m[0].length - m[1].length);
+    return name.slice(0, at) + n + name.slice(at + m[1].length);
+  };
+
+  // Archive this break, then start an empty one (same team list) in Setup.
+  DL.newBreak = function () {
+    return DL.archiveCurrent().then(function () {
+      var old = DL.store.state;
+      var st = DL.defaultState(old.teams, old.presetKey);
+      st.step = 'setup';
+      st.breakName = DL.nextBreakName(old.breakName || '');
+      st.history = old.history;
+      st.log.push({ t: DL.nowISO(), row: null, field: 'newBreak', from: old.breakName, to: st.breakName });
+      DL.store.state = st;
+      undoStack.length = 0;
+      DL.saveState();
+    });
+  };
+
+  // Archive this break, then make an earlier one the current break again.
+  DL.openBreak = function (id) {
+    if (id === DL.store.state.id) return Promise.resolve();
+    return DL.archiveCurrent().then(function () { return DL.archive.get(id); }).then(function (snap) {
+      var st = snap && snap.state ? DL.sanitizeState(snap.state) : null;
+      if (!st) throw new Error('That break could not be read.');
+      st.id = id;
+      st.history = DL.store.state.history;
+      st.log.push({ t: DL.nowISO(), row: null, field: 'reopen', from: null, to: st.breakName });
+      DL.store.state = st;
+      undoStack.length = 0;
+      DL.saveState();
+    });
   };
 
   // Back to a fresh install: default settings, the sample list, empty log.
@@ -707,6 +816,7 @@
     logEvent({ t: DL.nowISO(), row: null, field: 'clear', from: DL.counts().sold, to: 0 });
     st.rows = st.teams.map(DL.newRow);
     st.phase = 'filling';
+    st.step = 'selling';
     st.lastActivity = null;
     st.shuffles = [];
     st.spin = null;
@@ -841,9 +951,19 @@
     var st = DL.store.state;
     // Every spot needs a buyer and a price (not just the name typed so far).
     if (st.phase !== 'filling' || !st.rows.every(function (r) { return r.buyer && r.price != null; })) return;
-    logEvent({ t: DL.nowISO(), row: null, field: 'phase', from: 'filling', to: 'assigning', source: 'sold out' });
+    logEvent({ t: DL.nowISO(), row: null, field: 'step', from: st.step, to: 'teams', source: 'sold out' });
     st.phase = 'assigning';
+    st.step = 'teams';
     DL.autoFlipped = true; // the editor shows a note and opens the first team
+  }
+
+  // Every spot has a team while assigning: move on to Wrap up.
+  function teamsDoneCheck() {
+    var st = DL.store.state;
+    if (st.step !== 'teams' || !st.rows.every(function (r) { return r.team; })) return;
+    logEvent({ t: DL.nowISO(), row: null, field: 'step', from: 'teams', to: 'wrap', source: 'all teams assigned' });
+    st.step = 'wrap';
+    DL.autoWrapped = true;
   }
 
   DL.addFakeSale = function () {

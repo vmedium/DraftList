@@ -117,7 +117,7 @@
       case 'p': case 'P':
         DL.setPhase(DL.store.state.phase === 'filling' ? 'assigning' : 'filling');
         DL.render();
-        DL.toast(DL.store.state.phase === 'filling' ? 'Phase: Filling' : 'Phase: Assigning teams');
+        DL.toast(DL.store.state.phase === 'filling' ? 'Step: Selling' : 'Step: Teams');
         if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
       case 'o': case 'O':
@@ -166,6 +166,7 @@
   }
 
   function boot() {
+    if (DL.view === 'packing') { DL.packing.start(); return; } // print page only
     DL.settingsUI.build();
     DL.booted = true;
     DL.preloadLogos();
@@ -189,8 +190,8 @@
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-sort]'), function (b) {
       b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
     });
-    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-phase]'), function (b) {
-      b.addEventListener('click', function () { DL.setPhase(b.getAttribute('data-phase')); DL.render(); });
+    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-step]'), function (b) {
+      b.addEventListener('click', function () { DL.setStep(b.getAttribute('data-step')); DL.render(); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-toggle]'), function (b) {
       b.addEventListener('click', function () {

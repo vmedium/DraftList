@@ -876,3 +876,100 @@ html.theme-dark .dl-menu .mi-kind-stash { color: #8fb6ff; }
 .rv-item { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
 .rv-item .rv-logo { flex: none; width: 2em; height: 2em; object-fit: contain; }
 .rv-item .rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- step card: Setup / Wrap up (editor only) ---------- */
+#stepcard {
+  position: fixed;
+  left: 10px;
+  top: 10px;
+  z-index: 15;
+  width: 320px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #1f1f1f;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+html.theme-dark #stepcard { background: #1d1d1d; color: #ececec; border-color: rgba(255, 255, 255, 0.12); }
+body.compact #stepcard { position: static; width: auto; margin: 8px 8px 0; box-shadow: none; }
+body.view-overlay #stepcard { display: none; }
+.sc-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.sc-field { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.sc-label { flex: 0 0 84px; opacity: 0.7; }
+.sc-field input,
+.sc-field select {
+  flex: 1 1 auto;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4);
+  background: rgba(128, 128, 128, 0.08);
+}
+.sc-note { opacity: 0.65; font-size: 12px; margin: 4px 0 2px; }
+.sc-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#stepcard .btn {
+  font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  padding: 8px 12px;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+#stepcard .btn.primary { background: #3d6fd9; border-color: #3d6fd9; color: #fff; }
+
+/* Breaks list in Settings. */
+.breaks { margin-top: 8px; border: 1px solid var(--p-line); border-radius: 8px; overflow: hidden; }
+.break-item { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--p-line); }
+.break-item:last-child { border-bottom: 0; }
+.break-item.current { background: var(--p-open); }
+.break-info { flex: 1 1 auto; min-width: 0; }
+.break-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.break-meta { color: var(--p-muted); font-size: 12px; }
+.break-acts { flex: none; display: flex; gap: 4px; }
+
+/* ---------- packing list page (?view=packing) ---------- */
+html.view-packing,
+html.view-packing body { background: #ffffff; height: auto; overflow: auto; }
+body.view-packing #stage,
+body.view-packing #toolbar,
+body.view-packing #panel,
+body.view-packing #stepcard { display: none !important; }
+#packing {
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 28px 24px 60px;
+  color: #111;
+  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+#packing h1 { margin: 0; font-size: 24px; }
+.pk-sub { color: #555; margin-top: 2px; }
+.pk-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 16px 0 18px; padding: 10px 12px; background: #f3f3f3; border-radius: 8px; }
+.pk-ctl-label { color: #555; margin-right: 2px; }
+.pk-controls .btn { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid #c9c9c9; background: #fff; color: #111; cursor: pointer; }
+.pk-controls .btn.on { background: #222; border-color: #222; color: #fff; }
+.pk-controls .btn.primary { margin-left: auto; background: #3d6fd9; border-color: #3d6fd9; color: #fff; }
+.pk-check { margin-left: 10px; }
+.pk-block { margin-bottom: 14px; break-inside: avoid; }
+.pk-buyer { display: flex; align-items: center; gap: 8px; padding: 6px 0 4px; border-bottom: 2px solid #111; }
+.pk-box { width: 14px; height: 14px; border: 1.5px solid #111; border-radius: 2px; flex: none; }
+.pk-buyer-name { font-weight: 700; font-size: 16px; }
+.pk-buyer-meta { margin-left: auto; color: #555; }
+.pk-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.pk-table th:nth-last-child(2):not(.num),
+.pk-table td:nth-last-child(2):not(.num) { width: 150px; }
+.pk-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: #666; padding: 5px 8px 3px; }
+.pk-table td { padding: 5px 8px; border-bottom: 1px solid #ddd; }
+.pk-table .num { text-align: right; font-variant-numeric: tabular-nums; width: 70px; }
+.pk-table td.box::before { content: ""; display: inline-block; width: 12px; height: 12px; border: 1.5px solid #111; border-radius: 2px; vertical-align: middle; }
+.pk-table .box { width: 24px; }
+.pk-note { margin-top: 14px; color: #555; }
+@media print {
+  .pk-controls { display: none; }
+  #packing { max-width: none; padding: 0; }
+  #toast { display: none; }
+}

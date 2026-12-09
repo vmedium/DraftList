@@ -14,6 +14,7 @@
 #include <cstring>
 #include <chrono>
 #include <condition_variable>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <thread>
@@ -40,6 +41,8 @@ std::condition_variable g_cv;
 long long g_rev = 0;
 std::string g_body;
 std::string g_state_file;
+std::string g_breaks_dir;
+std::function<void(const std::string &)> g_open_handler;
 
 // True if `body` (a JSON object) has at least one member.
 bool has_members(const std::string &body)
@@ -231,6 +234,10 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 	g_stopping = false;
 	g_state_file = state_file;
 	{
+		size_t slash = state_file.find_last_of("/\\");
+		g_breaks_dir = (slash == std::string::npos ? std::string(".") : state_file.substr(0, slash)) + "/breaks";
+	}
+	{
 		std::lock_guard<std::mutex> lk(g_mu);
 		load_state_file();
 	}
@@ -264,6 +271,52 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 	});
 	svr.Put("/api/state", handle_put);
 	svr.Get("/api/events", handle_events);
+
+	// One file per archived break: <config>/breaks/<id>.json. The route
+	// pattern is the id check (letters, digits, _ and - only).
+	svr.Put(R"(/api/breaks/([A-Za-z0-9_-]{1,40}))", [](const httplib::Request &req, httplib::Response &res) {
+		if (req.body.empty() || req.body.size() > MAX_BODY || !valid_object(req.body)) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		os_mkdirs(g_breaks_dir.c_str());
+		std::string path = g_breaks_dir + "/" + req.matches[1].str() + ".json";
+		bool ok = os_quick_write_utf8_file_safe(path.c_str(), req.body.c_str(), req.body.size(), false, "tmp",
+							"bak");
+		res.status = ok ? 200 : 500;
+		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
+	});
+	svr.Get(R"(/api/breaks/([A-Za-z0-9_-]{1,40}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_breaks_dir + "/" + req.matches[1].str() + ".json";
+		char *text = os_quick_read_utf8_file(path.c_str());
+		if (!text) {
+			res.status = 404;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		res.set_header("Cache-Control", "no-store");
+		res.set_content(text, "application/json");
+		bfree(text);
+	});
+
+	// Open one of our own pages in the system browser (the dock can't print).
+	svr.Post("/api/open", [](const httplib::Request &req, httplib::Response &res) {
+		std::string view = req.get_param_value("view"), id = req.get_param_value("break");
+		bool id_ok = id.size() <= 40;
+		for (char c : id)
+			id_ok = id_ok && (isalnum((unsigned char)c) || c == '_' || c == '-');
+		if ((view != "packing" && view != "control") || !id_ok || !g_open_handler) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		std::string url = server_url(view.c_str());
+		if (!id.empty())
+			url += "&break=" + id;
+		g_open_handler(url);
+		res.set_content("{\"ok\":true}", "application/json");
+	});
 
 	if (!svr.set_mount_point("/", web_dir))
 		obs_log(LOG_WARNING, "web folder not found: %s", web_dir.c_str());
@@ -302,6 +355,11 @@ void server_stop()
 		g_thread.join();
 	g_server.reset();
 	g_port = 0;
+}
+
+void server_set_open_handler(std::function<void(const std::string &)> handler)
+{
+	g_open_handler = std::move(handler);
 }
 
 int server_port()

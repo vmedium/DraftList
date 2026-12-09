@@ -9,9 +9,11 @@
 <body>
   <!-- Editor toolbar (hidden in ?view=overlay). -->
   <div id="toolbar">
-    <div class="tb-group" role="group" aria-label="Phase">
-      <button type="button" class="tb-btn" data-phase="filling" title="Filling: logging sales (P)">Filling</button>
-      <button type="button" class="tb-btn" data-phase="assigning" title="Assigning teams (P)">Assigning</button>
+    <div class="tb-group" role="group" aria-label="Break step">
+      <button type="button" class="tb-btn" data-step="setup" title="Set up the break">Setup</button>
+      <button type="button" class="tb-btn" data-step="selling" title="Selling: log buyers and prices (P)">Selling</button>
+      <button type="button" class="tb-btn" data-step="teams" title="Assign teams (P)">Teams</button>
+      <button type="button" class="tb-btn" data-step="wrap" title="Wrap up: packing list, export, next break">Wrap up</button>
     </div>
     <div class="tb-group" role="group" aria-label="Sort list by">
       <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
@@ -20,6 +22,9 @@
     <button type="button" class="tb-toggle" data-toggle="autoSizeBox" title="Auto size box: on stream, show sold spots plus a few open ones with bigger text"><span class="tb-check" aria-hidden="true"></span>Auto size</button>
     <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
   </div>
+
+  <!-- Setup / Wrap-up card for the host (editor only). -->
+  <div id="stepcard" hidden></div>
 
   <!-- Fixed-size canvas (default 1080x1920), scaled to fit the window. -->
   <div id="stage">
@@ -51,6 +56,9 @@
     <div id="panel-body"></div>
   </aside>
 
+  <!-- Print-ready packing list (?view=packing). -->
+  <div id="packing" hidden></div>
+
   <div id="toast" role="status" aria-live="polite"></div>
   <datalist id="team-options"></datalist>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -63,6 +71,7 @@
   <script src="js/editor.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/settings.js"></script>
+  <script src="js/breaks.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -22,6 +22,7 @@
     // ---- Show: what changes during a break ----
     { group: 'Show' },
     { title: 'Session', open: true, custom: buildSession },
+    { title: 'Breaks', hint: 'Every break is saved. Start the next one, or reopen an earlier one.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
     { title: 'Auction data', custom: buildData },
     { title: 'Export & backup', custom: buildBackup },
     { title: 'Activity log', custom: buildActivity, onOpen: refreshActivity },
@@ -255,12 +256,12 @@
     box.appendChild(buildField({ k: 'title', l: 'Title', t: 'text', max: 60 }));
 
     var seg = el('div', 'seg');
-    ses.fill = button('Filling', null, function () { DL.setPhase('filling'); DL.render(); });
-    // Stays in Settings (no jump to the list).
-    ses.assign = button('Assigning teams', null, function () { DL.setPhase('assigning'); DL.render(); });
-    seg.appendChild(ses.fill);
-    seg.appendChild(ses.assign);
-    box.appendChild(el('div', 'f-label small', 'Phase (P)'));
+    ses.steps = {};
+    DL.STEPS.forEach(function (k) {
+      ses.steps[k] = button(DL.STEP_LABELS[k], null, function () { DL.setStep(k); DL.render(); });
+      seg.appendChild(ses.steps[k]);
+    });
+    box.appendChild(el('div', 'f-label small', 'Step'));
     box.appendChild(seg);
 
     ses.stats = el('div', 'stats');
@@ -327,8 +328,8 @@
   function refreshSession() {
     if (!ses.stats) return;
     var st = DL.store.state, s = S(), c = DL.counts();
-    ses.fill.classList.toggle('on', st.phase === 'filling');
-    ses.assign.classList.toggle('on', st.phase === 'assigning');
+    DL.STEPS.forEach(function (k) { ses.steps[k].classList.toggle('on', st.step === k); });
+    if (DL.breaksUI) DL.breaksUI.refreshList();
     ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
       ' teams · ' + DL.formatPrice(c.revenue) + ' total';
     ses.undo.disabled = !DL.canUndo();
@@ -645,5 +646,5 @@
   }
 
   DL.refreshAll = refreshAll;
-  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession, set: set };
+  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession, set: set, button: button, syncData: function () { dat.dirty = false; syncData(true); } };
 })();

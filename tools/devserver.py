@@ -15,16 +15,21 @@ API (keep in sync with obs-plugin/src/server.cpp):
     GET  /api/state   -> {"app":"draftlist","rev":N,"clientId":..,"settings":{..}|null,"state":{..}|null}
     PUT  /api/state   <- {"clientId":..,"settings":{..},"state":{..}}  -> {"ok":true,"rev":N}
     GET  /api/events  -> text/event-stream; each change sends the full document as one "data:" line
+    GET/PUT /api/breaks/<id>  one archived break per file
+    POST /api/open?view=...   open that page in the system browser
 Everything else is a static file from the repository root.
 """
 import json
 import os
+import re
+import webbrowser
 import sys
 import threading
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_FILE = os.path.join(ROOT, "tools", ".devstate.json")
+BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
 MAX_BODY = 8 * 1024 * 1024
 
 lock = threading.Condition()
@@ -76,10 +81,43 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, doc)
         if path == "/api/events":
             return self._events()
+        if path.startswith("/api/breaks/"):
+            f = self._break_file(path)
+            if not f or not os.path.exists(f):
+                return self._json(404, {"ok": False})
+            with open(f) as fh:
+                return self._json(200, json.load(fh))
         return super().do_GET()
 
+    def _break_file(self, path):
+        bid = path[len("/api/breaks/"):]
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,40}", bid):
+            return None
+        os.makedirs(BREAKS_DIR, exist_ok=True)
+        return os.path.join(BREAKS_DIR, bid + ".json")
+
+    def do_POST(self):
+        # Same as the plugin: open one of our pages in the system browser.
+        if self.path.startswith("/api/open?view="):
+            webbrowser.open("http://localhost:%d/?%s" % (self.server.server_address[1], self.path.split("?", 1)[1]))
+            return self._json(200, {"ok": True})
+        return self._json(404, {"ok": False})
+
     def do_PUT(self):
-        if self.path.split("?")[0] != "/api/state":
+        path = self.path.split("?")[0]
+        if path.startswith("/api/breaks/"):
+            f = self._break_file(path)
+            n = int(self.headers.get("Content-Length") or 0)
+            if not f or n <= 0 or n > MAX_BODY:
+                return self._json(400, {"ok": False})
+            try:
+                body = json.loads(self.rfile.read(n))
+            except ValueError:
+                return self._json(400, {"ok": False})
+            with open(f, "w") as fh:
+                json.dump(body, fh)
+            return self._json(200, {"ok": True})
+        if path != "/api/state":
             return self._json(404, {"ok": False})
         n = int(self.headers.get("Content-Length") or 0)
         if n <= 0 or n > MAX_BODY:
