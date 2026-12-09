@@ -1184,5 +1184,5 @@ body.compact .tabs button { padding: 7px 2px 8px; }
 
 /* The next open spot in the dock: a quiet prompt instead of a dash. */
 .c-buyer.empty.hint .v { font-style: italic; opacity: 0.7; }
-.c[data-field="saleType"].empty.hint .v,
+.c[data-field="saleType"].hint .chip { opacity: 0.6; }
 .c[data-field="price"].empty.hint .v { font-style: italic; font-weight: 400; color: var(--muted); opacity: 0.7; }

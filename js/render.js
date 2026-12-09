@@ -182,14 +182,17 @@
       // Chip = text at 0.72em (weight 600) + 0.6em padding each side, in
       // chip em; sized from the widest chip actually shown.
       var chipEm = 0;
+      var overlay = DL.view === 'overlay';
+      function chipW(label) { return 0.72 * (textEm(label, 600) * 1.06 + 1.5); }
       st.rows.forEach(function (r) {
+        if (overlay && r.price == null) return; // not shown to viewers yet
         var label = r.saleType || (DL.hasSale(r) ? DL.STANDARD_LABEL : '');
-        if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.06 + 1.5));
+        if (label) chipEm = Math.max(chipEm, chipW(label));
       });
-      // Dock, while selling: room for the "not set" prompt on the next open spot.
-      if (DL.view !== 'overlay' && document.body.classList.contains('compact') && st.phase !== 'assigning' &&
+      // Dock, while selling: room for the Standard chip on the next open spot.
+      if (!overlay && document.body.classList.contains('compact') && st.phase !== 'assigning' &&
           st.rows.some(function (r) { return !DL.hasSale(r); })) {
-        chipEm = Math.max(chipEm, textEm('not set', 400) * 1.1 + 0.2);
+        chipEm = Math.max(chipEm, chipW(DL.STANDARD_LABEL));
       }
       var tw = chipEm ? Math.min(12, chipEm) : 1.5;
       // One fixed width for every row (rows are separate grids, so content-
@@ -274,17 +277,22 @@
           break;
         case 'saleType':
           cell = editable('saleType');
-          if (r.saleType) {
+          // Viewers only see a type once the sale has its price.
+          var showType = DL.view !== 'overlay' || r.price != null;
+          if (r.saleType && showType) {
             // Specials stand out: Spin 2 Pick 1 purple, Stash or Pass blue.
             var chip = el('span', 'chip kind-' + DL.spinKind(r.saleType), r.saleType);
             cell.appendChild(chip);
-          } else if (DL.hasSale(r)) {
+          } else if (DL.hasSale(r) && showType) {
             // A sold spot with no special type still shows something.
+            cell.appendChild(el('span', 'chip standard', DL.STANDARD_LABEL));
+          } else if (i === ctx.nextOpen) {
+            // Next open spot in the dock: Standard from the start (it's what
+            // the sale will be unless another type is picked).
+            cell.classList.add('hint');
             cell.appendChild(el('span', 'chip standard', DL.STANDARD_LABEL));
           } else {
             cell.classList.add('empty');
-            // Next open spot in the dock: show that a type can go here.
-            if (i === ctx.nextOpen) { cell.classList.add('hint'); textSpan(cell, 'not set'); }
           }
           break;
         case 'price':
