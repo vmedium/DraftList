@@ -292,16 +292,17 @@
     st.breakName = 'Break #465 4X Hobby';
     // A full sample break (one sale per spot) so the box shows at its full
     // size from the start. Fixed values: everyone sees the same sample.
+    // Several buyers hold more than one spot, as in a real break.
     var S2 = 'Spin 2 Pick 1', SP = 'Stash or Pass';
     var seed = [
       ['cardking_mike', 85, ''], ['breakqueen22', 62, S2], ['tj.hobby', 120, ''], ['slabhunter', 48, ''],
       ['rookie.rips', 55, SP], ['waxchaser', 139, ''], ['packqueen7', 74, ''], ['gem.mint10', 96, S2],
-      ['autoboss', 41, ''], ['refractorfan', 67, ''], ['hobbydad88', 58, SP], ['chaselord', 112, ''],
-      ['slab_daddy', 37, ''], ['boxbreaker21', 81, ''], ['patchking', 104, S2], ['ripcity', 52, ''],
+      ['cardking_mike', 41, ''], ['refractorfan', 67, ''], ['hobbydad88', 58, SP], ['chaselord', 112, ''],
+      ['cardking_mike', 37, ''], ['boxbreaker21', 81, ''], ['patchking', 104, S2], ['tj.hobby', 52, ''],
       ['mintcondition', 45, ''], ['the_collector', 93, ''], ['wax.wizard', 29, SP], ['rookiehunter', 66, ''],
-      ['cardshark3', 71, ''], ['packrat99', 34, ''], ['gradedgal', 88, S2], ['hitmaker', 125, ''],
-      ['breakfiend', 43, ''], ['sealedsam', 59, ''], ['autograph_al', 77, SP], ['numbered.ned', 39, ''],
-      ['prizmpaul', 101, ''], ['chromekid', 50, ''], ['superfrac', 63, ''], ['lastspot_lou', 32, '']
+      ['waxchaser', 71, ''], ['packrat99', 34, ''], ['gradedgal', 88, S2], ['hitmaker', 125, ''],
+      ['breakqueen22', 43, ''], ['sealedsam', 59, ''], ['autograph_al', 77, SP], ['numbered.ned', 39, ''],
+      ['prizmpaul', 101, ''], ['waxchaser', 50, ''], ['superfrac', 63, ''], ['lastspot_lou', 32, '']
     ].slice(0, st.rows.length);
     var base = Date.now() - seed.length * 45 * 1000;
     seed.forEach(function (s, i) {
@@ -955,7 +956,12 @@
   function fakeInto(i, t) {
     var st = DL.store.state, r = st.rows[i];
     t = t || DL.nowISO();
-    r.buyer = fakeHandle();
+    // About a third of test sales go to someone who already bought a spot:
+    // repeat buyers are common and need testing (packing list, sorting).
+    var existing = st.rows.filter(function (x) { return x.buyer; }).map(function (x) { return x.buyer; });
+    r.buyer = existing.length >= 2 && Math.random() < 0.35
+      ? existing[Math.floor(Math.random() * existing.length)]
+      : fakeHandle();
     r.price = Math.round(20 + Math.random() * 130);
     r.saleType = fakeSaleType();
     r.soldAt = t; r.updatedAt = t;
