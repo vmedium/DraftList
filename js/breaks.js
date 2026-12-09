@@ -299,20 +299,12 @@
   }
 
   function buildWrap(card, st, c) {
-    cardHead(card, 'wrap', 'Print the packing list, export if you need a record, then finish to start the next break.',
+    cardHead(card, 'wrap', 'Print the packing list, then finish to start the next break.',
       null, null, c.sold + ' sold · ' + c.assigned + ' teams · ' + DL.formatPrice(c.revenue));
 
-    var row = el('div', 'sc-actions');
-    row.appendChild(btn('Packing list', 'primary', function () { packing(); }));
-    row.appendChild(btn('Export CSV', null, function () {
-      DL.download(DL.exportBase() + '.csv', DL.toCSV(), 'text/csv;charset=utf-8');
-    }));
-    row.appendChild(btn('Export log', null, function () {
-      DL.download(DL.exportBase() + '_log.csv', DL.logToCSV(), 'text/csv;charset=utf-8');
-    }));
-    card.appendChild(row);
-
+    // (Exports live in Settings > This break.)
     var row2 = el('div', 'sc-actions');
+    row2.appendChild(btn('Packing list', 'primary', function () { packing(); }));
     row2.appendChild(btn('Finish & start new break', null, finishAndNew));
     card.appendChild(row2);
   }

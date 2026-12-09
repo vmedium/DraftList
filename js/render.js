@@ -172,7 +172,10 @@
     // Room the buyer column needs: the longest handle in the list.
     var buyerEm = 4;
     st.rows.forEach(function (r) { if (r.buyer) buyerEm = Math.max(buyerEm, textEm(r.buyer, s.nameWeight)); });
-    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(buyerEm), label: 'Buyer' });
+    // + the space kept after the name when the box hugs its content
+    // (#box.hug .c-buyer has padding-right: 0.35em). Without it the font is
+    // sized a touch too big and the longest names get cut off.
+    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(buyerEm) + (s.autoSizeBox ? 0.4 : 0), label: 'Buyer' });
     if (s.showSaleType) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
@@ -352,6 +355,9 @@
     var fixed = 1.1 + Math.max(0, cols.length - 1) * s.colGap; // row padding + column gaps
     var flex = [], totalFr = 0;
     cols.forEach(function (c) {
+      // Fixed pixels inside a column width, e.g. "calc(4.18em + 6px)".
+      var px = /\+\s*([\d.]+)px/.exec(c.w);
+      if (px) innerW -= +px[1];
       var fr = /([\d.]+)fr/.exec(c.w);
       if (fr) { flex.push({ need: c.need || NAME_EM[c.key] || 6, fr: +fr[1] }); totalFr += +fr[1]; }
       else if (c.em != null) fixed += c.em;
@@ -362,7 +368,8 @@
     var flexEm = 0;
     flex.forEach(function (c) { flexEm = Math.max(flexEm, c.need * totalFr / c.fr); });
     var em = fixed + flexEm;
-    return em > 0 ? innerW / em : Infinity;
+    // A hair under, so rounding never costs the last letter.
+    return em > 0 ? (innerW - 2) / em : Infinity;
   }
 
   // Shrink the header until the title line fits (it scales with its font).
