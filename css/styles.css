@@ -902,7 +902,15 @@ html.theme-dark .dl-menu .mi-kind-stash { color: #8fb6ff; }
 html.theme-dark #stepcard { background: #1d1d1d; color: #ececec; border-color: rgba(255, 255, 255, 0.12); }
 body.compact #stepcard { position: static; width: auto; margin: 8px 8px 0; box-shadow: none; }
 body.view-overlay #stepcard { display: none; }
-.sc-title { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+/* Every step's card starts the same way. */
+.sc-top { display: flex; align-items: baseline; gap: 8px; }
+.sc-stepno { font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.55; }
+.sc-title { font-size: 15px; font-weight: 700; }
+.sc-count { margin-left: auto; font-size: 12px; opacity: 0.7; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.sc-text { margin: 4px 0 8px; opacity: 0.8; }
+.sc-bar { height: 4px; border-radius: 2px; background: rgba(128, 128, 128, 0.25); overflow: hidden; }
+.sc-bar-fill { height: 100%; background: #3d6fd9; border-radius: 2px; }
+.sc-bar.full .sc-bar-fill { background: #2e9e5b; }
 .sc-field { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
 .sc-label { flex: 0 0 84px; opacity: 0.7; }
 .sc-field input,

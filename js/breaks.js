@@ -105,14 +105,71 @@
     var card = document.getElementById('stepcard');
     if (!card) return;
     var st = DL.store.state;
-    if (DL.readOnly || (st.step !== 'setup' && st.step !== 'wrap')) { card.hidden = true; cardKey = ''; return; }
+    if (DL.readOnly) { card.hidden = true; cardKey = ''; return; }
     card.hidden = false;
     var c = DL.counts();
-    var key = st.step + '|' + st.id + '|' + (st.step === 'wrap' ? [c.sold, c.assigned, c.revenue].join(',') : st.teams.length + st.presetKey);
+    var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
+    var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? st.teams.length + st.presetKey + st.history.length
+      : [c.sold, soldFull, c.assigned, c.revenue, c.total].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
     card.textContent = '';
-    if (st.step === 'setup') buildSetup(card, st); else buildWrap(card, st, c);
+    card.className = 'step-' + st.step;
+    if (st.step === 'setup') buildSetup(card, st);
+    else if (st.step === 'selling') buildSelling(card, st, c, soldFull);
+    else if (st.step === 'teams') buildTeams(card, st, c);
+    else buildWrap(card, st, c);
+  }
+
+  // Same top for every step: "Step 2 of 4", the step's name, one line on what
+  // to do, and (where it applies) a progress bar.
+  function cardHead(card, step, text, done, total, progressLabel) {
+    var top = el('div', 'sc-top');
+    top.appendChild(el('span', 'sc-stepno', 'Step ' + (DL.STEPS.indexOf(step) + 1) + ' of ' + DL.STEPS.length));
+    top.appendChild(el('span', 'sc-title', DL.STEP_LABELS[step]));
+    if (progressLabel) top.appendChild(el('span', 'sc-count', progressLabel));
+    card.appendChild(top);
+    card.appendChild(el('div', 'sc-text', text));
+    if (total) {
+      var bar = el('div', 'sc-bar'), fill = el('div', 'sc-bar-fill');
+      fill.style.width = Math.round(100 * Math.min(1, done / total)) + '%';
+      if (done >= total) bar.classList.add('full');
+      bar.appendChild(fill);
+      card.appendChild(bar);
+    }
+  }
+
+  function buildSelling(card, st, c, soldFull) {
+    var left = c.total - soldFull;
+    cardHead(card, 'selling',
+      left ? 'Log each sale: click a spot, type the buyer, Enter, the price, Enter.'
+           : 'Every spot is sold. Next: give each spot a team.',
+      soldFull, c.total, soldFull + ' of ' + c.total + ' sold · ' + DL.formatPrice(c.revenue));
+    var row = el('div', 'sc-actions');
+    if (left) row.appendChild(btn('Next open spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
+    row.appendChild(btn('Go to Teams', left ? null : 'primary', function () {
+      if (DL.requestStep('teams')) DL.startAssigning();
+    }));
+    card.appendChild(row);
+  }
+
+  function buildTeams(card, st, c) {
+    var left = c.total - c.assigned;
+    cardHead(card, 'teams',
+      left ? 'Give each spot a team: click its Team cell to pick one, or choose Spin for a reveal on stream.'
+           : 'Every spot has a team. Next: wrap up.',
+      c.assigned, c.total, c.assigned + ' of ' + c.total + ' teams');
+    var row = el('div', 'sc-actions');
+    if (left) {
+      row.appendChild(btn('Next spot without a team', 'primary', function () { DL.editor.startAtNextOpen(); }));
+      row.appendChild(btn('Randomize the rest', null, function () {
+        if (!window.confirm('Randomly assign teams to the ' + left + ' spot' + (left === 1 ? '' : 's') + ' without one?\n\nUndo (Ctrl/Cmd+Z) puts them back.')) return;
+        DL.shuffleTeams();
+        DL.render();
+      }));
+    }
+    row.appendChild(btn('Go to Wrap up', left ? null : 'primary', function () { DL.requestStep('wrap'); }));
+    card.appendChild(row);
   }
 
   function field(label, control) {
@@ -123,7 +180,7 @@
   }
 
   function buildSetup(card, st) {
-    card.appendChild(el('div', 'sc-title', 'Set up the break'));
+    cardHead(card, 'setup', 'Name this break and choose the team list. Then start selling.');
 
     var name = el('input');
     name.type = 'text';
@@ -185,9 +242,8 @@
   }
 
   function buildWrap(card, st, c) {
-    card.appendChild(el('div', 'sc-title', 'Wrap up'));
-    var bits = [c.sold + ' of ' + c.total + ' sold', c.assigned + ' teams assigned', DL.formatPrice(c.revenue) + ' total'];
-    card.appendChild(el('div', 'sc-note', bits.join(' · ')));
+    cardHead(card, 'wrap', 'Print the packing list, export if you need a record, then finish to start the next break.',
+      null, null, c.sold + ' sold · ' + c.assigned + ' teams · ' + DL.formatPrice(c.revenue));
 
     var row = el('div', 'sc-actions');
     row.appendChild(btn('Packing list', 'primary', function () { packing(); }));
