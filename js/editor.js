@@ -72,7 +72,7 @@
       var left = free.length - (data.team ? 1 : 0);
       items = [];
       // Reveal on stream: the kind follows the row's sale type.
-      if (free.length && !data.team) items.push({ value: SPIN, label: '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…', cls: 'mi-spin', always: true });
+      if (DL.store.settings.randomize && free.length && !data.team) items.push({ value: SPIN, label: '↻ ' + DL.spinLabel(DL.spinKind(data.saleType)) + '…', cls: 'mi-spin', always: true });
       if (data.team) items.push({ value: '', label: 'No team', cls: 'mi-none', always: true });
       free.forEach(function (t) { items.push({ value: t, label: t, logo: DL.teamLogo(t) }); });
       input.placeholder = left ? 'Pick a team · ' + left + ' left · type to filter' : 'No teams left';

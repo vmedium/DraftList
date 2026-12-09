@@ -29,6 +29,10 @@
     { group: 'All breaks' },
     { title: 'Breaks', open: true, hint: 'Every break is saved. Open one again, or get its packing list.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
     { title: 'Sale types', hint: 'Used by every break.', custom: buildSaleTypes },
+    {
+      title: 'Randomize', hint: 'Off: you pick every team yourself. On: adds Spin (a random reveal on stream) to the team dropdown and "Randomize the rest" to the Teams card. The Testing buttons are not affected.',
+      fields: [{ k: 'randomize', l: 'Randomize teams', t: 'check' }]
+    },
     { title: 'Backup', hint: 'One file with every saved break and all settings.', custom: buildBackup },
     // ---- Look: set once ----
     { group: 'Look' },
@@ -466,7 +470,7 @@
     r.appendChild(button('Reset look', 'danger', function () {
       if (!window.confirm('Reset the look to defaults? Breaks, list data and sale types are not touched.')) return;
       var old = S(), fresh = DL.defaultSettings();
-      ['saleTypes', 'defaultSaleType', 'sortBy'].forEach(function (k) { fresh[k] = old[k]; });
+      ['saleTypes', 'defaultSaleType', 'sortBy', 'randomize'].forEach(function (k) { fresh[k] = old[k]; });
       DL.store.settings = fresh;
       DL.saveSettings();
       refreshAll();

@@ -124,7 +124,7 @@
     var c = DL.counts();
     var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
     var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
-      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo()].join(','));
+      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo(), DL.store.settings.randomize].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
     card.textContent = '';
@@ -201,13 +201,14 @@
   function buildTeams(card, st, c) {
     var left = c.total - c.assigned;
     cardHead(card, 'teams',
-      left ? 'Give each spot a team: click its Team cell to pick one, or choose Spin for a reveal on stream.'
+      left ? 'Give each spot a team: click its Team cell to pick one' +
+               (DL.store.settings.randomize ? ', or choose Spin for a reveal on stream.' : '.')
            : 'Every spot has a team. Next: wrap up.',
       c.assigned, c.total, c.assigned + ' of ' + c.total + ' teams');
     var row = el('div', 'sc-actions');
     if (left) {
       row.appendChild(btn('Next spot without a team', 'primary', function () { DL.editor.startAtNextOpen(); }));
-      row.appendChild(btn('Randomize the rest', null, function () {
+      if (DL.store.settings.randomize) row.appendChild(btn('Randomize the rest', null, function () {
         if (!window.confirm('Randomly assign teams to the ' + left + ' spot' + (left === 1 ? '' : 's') + ' without one?\n\nUndo (Ctrl/Cmd+Z) puts them back.')) return;
         DL.shuffleTeams();
         DL.render();

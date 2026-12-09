@@ -145,6 +145,7 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 | --- | --- |
 | Breaks | Every saved break: open one again, get its packing list, or delete it |
 | Sale types | Special sale types and the default sale type, used by every break |
+| Randomize | Off by default. On: adds Spin (random reveal) to the team dropdown and Randomize the rest to the Teams card |
 | Backup | Export backup (one JSON file with every saved break and all settings), Import backup |
 
 **Testing tab**: Add one record, Auto fill, Load sample break, Reset list (clears the open break's list, keeps settings and log), Reset everything (like a fresh install).

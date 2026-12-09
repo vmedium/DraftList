@@ -67,6 +67,7 @@
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
       widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
+      randomize: false,  // off: no Spin in the team dropdown, no "Randomize the rest" (Testing is unaffected)
       openShown: 3,
       radius: 28,
       padding: 22,
