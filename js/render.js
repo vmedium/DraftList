@@ -186,6 +186,11 @@
         var label = r.saleType || (DL.hasSale(r) ? DL.STANDARD_LABEL : '');
         if (label) chipEm = Math.max(chipEm, 0.72 * (textEm(label, 600) * 1.06 + 1.5));
       });
+      // Dock, while selling: room for the "not set" prompt on the next open spot.
+      if (DL.view !== 'overlay' && document.body.classList.contains('compact') && st.phase !== 'assigning' &&
+          st.rows.some(function (r) { return !DL.hasSale(r); })) {
+        chipEm = Math.max(chipEm, textEm('not set', 400) * 1.1 + 0.2);
+      }
       var tw = chipEm ? Math.min(12, chipEm) : 1.5;
       // One fixed width for every row (rows are separate grids, so content-
       // sized columns wouldn't line up), from the measured widest chip.
@@ -278,6 +283,8 @@
             cell.appendChild(el('span', 'chip standard', DL.STANDARD_LABEL));
           } else {
             cell.classList.add('empty');
+            // Next open spot in the dock: show that a type can go here.
+            if (i === ctx.nextOpen) { cell.classList.add('hint'); textSpan(cell, 'not set'); }
           }
           break;
         case 'price':

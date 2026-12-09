@@ -186,7 +186,7 @@
   function buildSelling(card, st, c, soldFull) {
     var left = c.total - soldFull;
     cardHead(card, 'selling',
-      left ? 'Log each sale: click a spot, type the buyer, Enter, the price, Enter.'
+      left ? 'Add each buyer, then press Tab to move to type and price.'
            : 'Every spot is sold. Next: give each spot a team.',
       soldFull, c.total, soldFull + ' of ' + c.total + ' sold · ' + DL.formatPrice(c.revenue));
     var row = el('div', 'sc-actions');
