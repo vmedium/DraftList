@@ -536,6 +536,8 @@
    */
   DL.displayOrder = function (sortBy) {
     var rows = DL.store.state.rows, by = sortBy || DL.store.settings.sortBy;
+    // While a row is being typed into, the editor holds the order steady.
+    if (!sortBy && DL.orderHold && DL.orderHold.length === rows.length) return DL.orderHold.slice();
     var sold = [], open = [];
     rows.forEach(function (r, i) { (DL.hasSale(r) ? sold : open).push(i); });
     function ts(i) { var t = Date.parse(rows[i].soldAt); return isNaN(t) ? Infinity : t; }

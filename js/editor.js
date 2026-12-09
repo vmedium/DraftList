@@ -215,8 +215,12 @@
     DL.render();        // show the reveal right away
   }
 
+  // True only while move() saves a cell and stays in the same row.
+  var keepHold = false;
+
   function commit() {
     if (!cur) return;
+    if (!keepHold) DL.orderHold = null;
     var c = cur;
     cur = null; // clear first so the blur fired by re-rendering is ignored
     closeMenu(c);
@@ -240,6 +244,7 @@
 
   function cancel() {
     if (!cur) return;
+    DL.orderHold = null;
     var c = cur;
     cur = null;
     closeMenu(c);
@@ -247,8 +252,7 @@
   }
 
   // Find the next cell from `from` in direction `dir` (+1/-1) for a nav mode.
-  // Walks rows in on-screen (sorted) order, computed after the commit, so a
-  // row that just moved because of its new price is handled correctly.
+  // Walks rows in on-screen (sorted) order.
   function findNext(from, dir, mode) {
     var fields = navFields(), order = DL.visibleRows().order, n = order.length;
     var allow = mode === 'enter' ? enterFields() : mode === 'vertical' ? [from.field] : fields;
@@ -275,8 +279,19 @@
     var lastEnterField = enterFields().slice(-1)[0];
     spunJustNow = false;
     justFlipped = false;
+    // Decide where to go BEFORE saving: saving can re-sort the list, and the
+    // next cell should be the one that was next when the key was pressed.
+    // (If it's in the same row, the cursor follows that row to its new place.)
+    var planned = findNext(from, dir, mode);
+    // Still in the same row: keep the list in its current order until the
+    // cursor leaves the row, so the row doesn't jump away mid-entry.
+    var sameRow = !!planned && planned.row === from.row;
+    DL.orderHold = sameRow ? DL.displayOrder() : null;
+    keepHold = sameRow;
     commit();
-    if (spunJustNow) { spunJustNow = false; return; }
+    keepHold = false;
+    if (spunJustNow || justFlipped) DL.orderHold = null;
+    if (spunJustNow) { spunJustNow = false; DL.render(); return; }
     if (justFlipped) {
       // That was the last open spot: we're now assigning teams.
       justFlipped = false;
@@ -289,6 +304,8 @@
       var open = firstOpenRow();
       if (open >= 0) { begin(open, 'buyer'); return; }
     }
+    if (planned && begin(planned.row, planned.field)) return;
+    if (DL.orderHold) { DL.orderHold = null; DL.render(); }
     var next = findNext(from, dir, mode);
     if (next) begin(next.row, next.field);
   }
