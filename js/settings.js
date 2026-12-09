@@ -361,7 +361,7 @@
   }
 
   function buildSaleTypes(box) {
-    var sl = el('label', 'f-label block', 'Special sale types (one per line; Standard = no special type)');
+    var sl = el('label', 'f-label block', 'Special sale types (one per line; Random = no special type, the buyer gets one random team)');
     sl.htmlFor = 'set-saletypes';
     box.appendChild(sl);
     dat.sale = el('textarea');

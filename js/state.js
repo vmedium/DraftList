@@ -24,7 +24,9 @@
   // Old v1 defaults that are no longer types; stripped from saved data on load.
   DL.LEGACY_PLAIN_TYPES = ['auction', 'buy it now'];
   // What a sale with no special type is called on screen.
-  DL.STANDARD_LABEL = 'Standard';
+  // The plain sale: the buyer gets one random team. (Internally still
+  // "standard": no sale type set.)
+  DL.STANDARD_LABEL = 'Random';
   function isLegacyPlain(t) { return DL.LEGACY_PLAIN_TYPES.indexOf(String(t || '').toLowerCase()) >= 0; }
 
   // Theme palettes. Text is deliberately not pure black/white.

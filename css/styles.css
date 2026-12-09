@@ -237,9 +237,12 @@ body.ui-active #break-name.empty::before { opacity: 0.5; }
 }
 /* Standard (no special type): subdued. */
 .chip.standard {
+  /* The everyday type: quiet. No fill, a hairline, lighter text. */
   color: var(--muted);
-  background: var(--chip-bg);
-  font-weight: 500;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-weight: 400;
+  opacity: 0.75;
 }
 /* Specials: Spin 2 Pick 1 purple, Stash or Pass blue. */
 .chip.kind-s2p1 { color: #6d43cf; background: rgba(122, 79, 214, 0.14); }
