@@ -205,7 +205,10 @@
       var tEm = fitEm(teamNameEm(st.teams));
       // Room for the logo in front of the name (1.15em + 0.35em gap).
       if (st.teams.some(function (t) { return DL.teamLogo(t); })) tEm += 2.15;
-      cols.push({ key: 'team', w: 'calc(' + tEm.toFixed(2) + 'em + 6px)', em: tEm, label: 'Team' });
+      // In the narrow dock a fixed team column would squeeze the buyer down
+      // to a letter, so there the two share the space (long names shorten).
+      var dock = DL.view !== 'overlay' && document.body.classList.contains('compact');
+      cols.push({ key: 'team', w: dock ? 'minmax(0, 1.3fr)' : 'calc(' + tEm.toFixed(2) + 'em + 6px)', em: tEm, label: 'Team' });
     }
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
     return cols;
@@ -318,6 +321,15 @@
       }
       row.appendChild(cell);
     });
+    // Editor only: an X at the end of a row that has anything in it.
+    if (DL.view !== 'overlay' && (r.buyer || r.price != null || r.saleType || r.team)) {
+      var x = el('button', 'row-x', '×');
+      x.type = 'button';
+      x.tabIndex = -1;
+      x.title = 'Clear this spot (Undo brings it back)';
+      x.setAttribute('aria-label', 'Clear spot ' + (pos + 1));
+      row.appendChild(x);
+    }
     return row;
   }
 
@@ -592,18 +604,26 @@
       names.push(pick);
     }
     names.push(reel.team);
-    names.forEach(function (n) {
-      var item = el('div', 'rv-item');
-      var logo = DL.teamLogo(n);
-      if (logo) item.appendChild(logoImg(logo, 'rv-logo'));
-      item.appendChild(el('span', 'rv-name', n));
-      strip.appendChild(item);
-    });
+    // Two copies moving together: a vertically blurred one for the fast part
+    // and the sharp one it fades into as the reel slows. Fast text at 30 fps
+    // strobes without the blur.
+    var blur = el('div', 'rv-strip rv-blur');
+    blur.setAttribute('aria-hidden', 'true');
     var elapsed = (Date.now() - Date.parse(reel.t)) / 1000;
-    strip.style.setProperty('--rv-end', 'calc(var(--rv-h) * -' + (N - 1) + ')');
-    strip.style.setProperty('--rv-ms', (DL.SPIN_MS / 1000) + 's');
-    strip.style.setProperty('--rv-delay', (-elapsed).toFixed(3) + 's');
+    [strip, blur].forEach(function (sEl) {
+      names.forEach(function (n) {
+        var item = el('div', 'rv-item');
+        var logo = DL.teamLogo(n);
+        if (logo) item.appendChild(logoImg(logo, 'rv-logo'));
+        item.appendChild(el('span', 'rv-name', n));
+        sEl.appendChild(item);
+      });
+      sEl.style.setProperty('--rv-end', 'calc(var(--rv-h) * -' + (N - 1) + ')');
+      sEl.style.setProperty('--rv-ms', (DL.SPIN_MS / 1000) + 's');
+      sEl.style.setProperty('--rv-delay', (-elapsed).toFixed(3) + 's');
+    });
     win.appendChild(strip);
+    win.appendChild(blur);
     return win;
   }
 

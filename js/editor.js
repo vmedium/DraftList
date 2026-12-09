@@ -81,6 +81,7 @@
     } else {
       input.value = data[field] || '';
       input.maxLength = 60;
+      if (field === 'buyer') autocompleteBuyer(input, row);
     }
     input.className = 'cell-input';
     input.setAttribute('aria-label', field + ' for spot ' + (row + 1));
@@ -104,6 +105,24 @@
   /* ---------- dropdown menu (team, sale type) ----------
    * Our own list instead of a native <select>: styled like the dock, no
    * checkmark gutter, and the team list filters as you type. */
+
+  // Typing the start of a buyer already in this break fills in the rest,
+  // selected, so Enter keeps it and more typing (or Backspace) replaces it.
+  // Only when exactly one name matches, so it never guesses between two.
+  function autocompleteBuyer(input, row) {
+    var names = DL.buyerNames(row);
+    if (!names.length) return;
+    input.addEventListener('input', function (e) {
+      if (!e.inputType || e.inputType.indexOf('insert') !== 0) return; // not while deleting
+      var typed = input.value;
+      if (!typed || input.selectionStart !== typed.length) return;
+      var q = typed.toLowerCase();
+      var hits = names.filter(function (n) { return n.length > q.length && n.toLowerCase().indexOf(q) === 0; });
+      if (hits.length !== 1) return;
+      input.value = hits[0];
+      input.setSelectionRange(typed.length, hits[0].length);
+    });
+  }
 
   function openMenu(items, currentValue) {
     var menu = document.createElement('div');
@@ -349,6 +368,15 @@
   // the clicked one, even though committing re-renders the list.
   function onListMouseDown(e) {
     if (e.button !== 0) return;
+    var x = e.target.closest ? e.target.closest('.row-x') : null;
+    if (x) {
+      // Clear the spot. Done on mousedown: a re-render would eat the click.
+      e.preventDefault();
+      var xr = Number(x.closest('.row').getAttribute('data-row'));
+      if (cur) commit();
+      if (DL.clearRow(xr)) { DL.render(); DL.toast('Spot cleared. Undo brings it back.', 2500); }
+      return;
+    }
     var cell = e.target.closest ? e.target.closest('.c[data-field]') : null;
     if (!cell) return;
     if (cur && cur.cell === cell) return; // clicks inside the active editor behave normally

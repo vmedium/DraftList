@@ -144,6 +144,16 @@
         return Promise.resolve();
       } catch (e) { return Promise.reject(new Error('Could not save the break in this browser.')); }
     },
+    remove: function (id) {
+      if (sync.mode === 'server') {
+        // 404 = already gone (or a plugin from before Delete existed).
+        return fetchT(apiUrl('breaks/' + id), { method: 'DELETE' }, 5000).then(function (r) {
+          if (!r.ok && r.status !== 404) throw new Error('Could not delete the break (HTTP ' + r.status + ').');
+        });
+      }
+      try { window.localStorage.removeItem('draftlist.break.' + id); } catch (e) { /* nothing to remove */ }
+      return Promise.resolve();
+    },
     get: function (id) {
       if (sync.mode === 'server') {
         return fetchT(apiUrl('breaks/' + id), { cache: 'no-store' }, 5000).then(function (r) {

@@ -308,6 +308,17 @@
       var acts = el('div', 'break-acts');
       acts.appendChild(btn('Packing list', 'btn-mini', function () { packing(m.id); }));
       if (i > 0) acts.appendChild(btn('Open', 'btn-mini', function () { reopen(m); }));
+      if (i > 0) {
+        var del = btn('Delete', 'btn-mini danger', function () {
+          if (!window.confirm('Delete "' + m.name + '" for good?\n\nIts sales, teams and packing list are erased. This cannot be undone.')) return;
+          DL.deleteBreak(m.id).then(function () {
+            refreshList();
+            DL.render();
+            DL.toast('Deleted ' + m.name);
+          }, fail);
+        });
+        acts.appendChild(del);
+      }
       item.appendChild(acts);
       listEl.appendChild(item);
     });
@@ -449,6 +460,12 @@
     if (pk.prices) { heads.push('Price'); classes.push('num price'); }
     heads.forEach(function (h, i) { hr.appendChild(el('th', classes[i], h)); });
     t.appendChild(hr);
+    // How many spots each buyer has (the number of items to pack for them).
+    var spots = {};
+    sorted.forEach(function (x) {
+      var k = (x.r.buyer || '(no name)').toLowerCase();
+      spots[k] = (spots[k] || 0) + 1;
+    });
     var prev = null;
     sorted.forEach(function (x) {
       var buyer = x.r.buyer || '(no name)', team = x.r.team || '(no team)';
@@ -457,6 +474,10 @@
       td(tr, '', 'box');
       // Buyer view: a buyer with several spots is named once.
       td(tr, byBuyer ? (same ? '' : buyer) : team, 'main');
+      if (byBuyer && !same) {
+        var n = spots[buyer.toLowerCase()];
+        tr.lastChild.appendChild(el('span', 'pk-count', n + (n === 1 ? ' spot' : ' spots')));
+      }
       td(tr, byBuyer ? team : buyer, 'second');
       td(tr, String(x.pick), 'num pick');
       if (pk.prices) td(tr, money(x.r.price), 'num price');

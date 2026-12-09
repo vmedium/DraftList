@@ -50,6 +50,12 @@
       </div>
     </div>
     <div id="reveal" class="reveal" hidden aria-live="polite"></div>
+    <!-- Vertical-only blur for the fast part of the reveal reel. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <filter id="rv-vblur" x="0" y="-0.02" width="1" height="1.04" primitiveUnits="objectBoundingBox">
+        <feGaussianBlur stdDeviation="0 0.006"/>
+      </filter>
+    </svg>
   </div>
 
   <!-- Editor chrome (outside the canvas; fades when idle). -->

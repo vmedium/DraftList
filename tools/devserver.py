@@ -103,6 +103,17 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, {"ok": True})
         return self._json(404, {"ok": False})
 
+    def do_DELETE(self):
+        path = self.path.split("?")[0]
+        if path.startswith("/api/breaks/"):
+            f = self._break_file(path)
+            if not f:
+                return self._json(400, {"ok": False})
+            if os.path.exists(f):
+                os.remove(f)
+            return self._json(200, {"ok": True})
+        return self._json(404, {"ok": False})
+
     def do_PUT(self):
         path = self.path.split("?")[0]
         if path.startswith("/api/breaks/"):

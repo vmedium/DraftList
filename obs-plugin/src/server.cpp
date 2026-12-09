@@ -287,6 +287,15 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.status = ok ? 200 : 500;
 		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
 	});
+	// Delete a saved break (and the backup copy written beside it).
+	svr.Delete(R"(/api/breaks/([A-Za-z0-9_-]{1,40}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_breaks_dir + "/" + req.matches[1].str() + ".json";
+		bool existed = os_file_exists(path.c_str());
+		bool ok = !existed || os_unlink(path.c_str()) == 0;
+		os_unlink((path + ".bak").c_str());
+		res.status = ok ? 200 : 500;
+		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
+	});
 	svr.Get(R"(/api/breaks/([A-Za-z0-9_-]{1,40}))", [](const httplib::Request &req, httplib::Response &res) {
 		std::string path = g_breaks_dir + "/" + req.matches[1].str() + ".json";
 		char *text = os_quick_read_utf8_file(path.c_str());

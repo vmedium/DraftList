@@ -142,7 +142,7 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 | Section | What's there |
 | --- | --- |
-| Breaks | Every saved break: open one again, or get its packing list |
+| Breaks | Every saved break: open one again, get its packing list, or delete it |
 | Sale types | Special sale types and the default sale type, used by every break |
 | Backup | Export backup (one JSON file with every saved break and all settings), Import backup |
 

@@ -701,6 +701,35 @@
     return changes;
   };
 
+  // Empty one spot (buyer, price, sale type, team) as a single undo step, so
+  // it can be sold again. Returns false if there was nothing to clear.
+  DL.clearRow = function (i) {
+    var st = DL.store.state, row = st.rows[i];
+    if (!row || (st.spin && st.spin.row === i)) return false;
+    var batch = [];
+    ['team', 'saleType', 'price', 'buyer'].forEach(function (f) {
+      DL.setField(i, f, '', { collect: batch, raw: true, noSave: true, source: 'clear-row' });
+    });
+    if (!batch.length) return false;
+    row.soldAt = null; // a resale gets its own time (undo puts the old one back)
+    pushUndo(batch);
+    DL.saveState();
+    return true;
+  };
+
+  // Buyer names already used in this break, most spots first.
+  DL.buyerNames = function (exceptRow) {
+    var count = {}, name = {};
+    DL.store.state.rows.forEach(function (r, i) {
+      if (!r.buyer || i === exceptRow) return;
+      var k = r.buyer.toLowerCase();
+      count[k] = (count[k] || 0) + 1;
+      name[k] = name[k] || r.buyer;
+    });
+    return Object.keys(count).sort(function (a, b) { return count[b] - count[a] || (a < b ? -1 : 1); })
+      .map(function (k) { return name[k]; });
+  };
+
   function pushUndo(batch) {
     if (!batch.length) return;
     undoStack.push(batch);
@@ -775,6 +804,17 @@
     var st = DL.store.state;
     return DL.archive.put(st.id, DL.breakSnapshot()).then(function () {
       upsertHistory(DL.breakMeta(st));
+      DL.saveState();
+    });
+  };
+
+  // Remove a saved break for good: its file and its line in the index. The
+  // open break can't be deleted (start or open another one first).
+  DL.deleteBreak = function (id) {
+    var st = DL.store.state;
+    if (!id || id === st.id) return Promise.reject(new Error('The open break cannot be deleted.'));
+    return DL.archive.remove(id).then(function () {
+      st.history = st.history.filter(function (h) { return h.id !== id; });
       DL.saveState();
     });
   };
