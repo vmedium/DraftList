@@ -302,7 +302,7 @@
             cell.classList.add('empty');
             // Next open spot in the dock: a placeholder price, so the whole
             // row reads as something to fill in.
-            if (i === ctx.nextOpen) { cell.classList.add('hint'); textSpan(cell, DL.formatPrice(0)); }
+            if (i === ctx.nextOpen) { cell.classList.add('hint'); textSpan(cell, '$$'); }
           }
           break;
         case 'team':
