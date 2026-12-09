@@ -40,7 +40,7 @@ On first load you see a full sample break (all 32 spots sold) so you can judge t
 
 ## Running a break
 
-The bar at the top walks through a break in four steps: **Setup → Selling → Teams → Wrap up**.
+The top bar has two rows. Row 1: the **current break** (click it to switch to another break or start a new one) and **Settings**. Row 2: the four steps, **Setup → Selling → Teams → Wrap up**, and the sort control.
 
 | Step | What you do |
 | --- | --- |

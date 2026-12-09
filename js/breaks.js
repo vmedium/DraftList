@@ -188,7 +188,62 @@
     });
   }
 
-  DL.breaksUI = { renderCard: renderCard, buildList: buildList, refreshList: refreshList };
+  /* ---------- break switcher (top left of the toolbar) ---------- */
+
+  var menuEl = null;
+
+  function closeBreakMenu() {
+    if (menuEl && menuEl.parentNode) menuEl.parentNode.removeChild(menuEl);
+    menuEl = null;
+    document.removeEventListener('mousedown', outsideMenu, true);
+    document.removeEventListener('keydown', escMenu, true);
+  }
+  function outsideMenu(e) {
+    if (menuEl && !menuEl.contains(e.target) && !(e.target.closest && e.target.closest('#break-btn'))) closeBreakMenu();
+  }
+  function escMenu(e) { if (e.key === 'Escape') { e.stopPropagation(); closeBreakMenu(); } }
+
+  function openBreakMenu() {
+    if (menuEl) { closeBreakMenu(); return; }
+    var st = DL.store.state, anchor = document.getElementById('break-btn').getBoundingClientRect();
+    menuEl = el('div', 'dl-menu');
+    menuEl.setAttribute('role', 'listbox');
+    var items = [DL.breakMeta(st)].concat(st.history.filter(function (h) { return h.id !== st.id; }));
+    items.forEach(function (m, i) {
+      var it = el('div', 'mi nomark' + (i === 0 ? ' current' : ''));
+      it.appendChild(el('span', 'mi-label', m.name));
+      it.appendChild(el('span', 'mi-meta', m.sold + '/' + m.spots));
+      it.addEventListener('click', function () { closeBreakMenu(); if (i > 0) reopen(m); });
+      menuEl.appendChild(it);
+    });
+    var add = el('div', 'mi mi-new mi-spin');
+    add.appendChild(el('span', 'mi-label', '+ New break'));
+    add.addEventListener('click', function () { closeBreakMenu(); finishAndNew(); });
+    menuEl.appendChild(add);
+    document.body.appendChild(menuEl);
+    var w = Math.max(anchor.width, 260);
+    menuEl.style.width = w + 'px';
+    menuEl.style.left = Math.max(8, Math.min(anchor.left, window.innerWidth - w - 8)) + 'px';
+    menuEl.style.top = (anchor.bottom + 4) + 'px';
+    menuEl.style.maxHeight = Math.max(160, window.innerHeight - anchor.bottom - 16) + 'px';
+    document.addEventListener('mousedown', outsideMenu, true);
+    document.addEventListener('keydown', escMenu, true);
+  }
+
+  function refreshBreakButton() {
+    var n = document.getElementById('break-btn-name');
+    if (n) n.textContent = DL.store.state.breakName || 'Untitled break';
+  }
+
+  function initToolbar() {
+    var b = document.getElementById('break-btn');
+    if (b) b.addEventListener('click', openBreakMenu);
+  }
+
+  DL.breaksUI = {
+    renderCard: function () { renderCard(); refreshBreakButton(); },
+    buildList: buildList, refreshList: refreshList, initToolbar: initToolbar
+  };
 
   /* ---------- packing list page ---------- */
 

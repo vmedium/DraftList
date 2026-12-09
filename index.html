@@ -9,18 +9,24 @@
 <body>
   <!-- Editor toolbar (hidden in ?view=overlay). -->
   <div id="toolbar">
-    <div class="tb-group" role="group" aria-label="Break step">
-      <button type="button" class="tb-btn" data-step="setup" title="Set up the break">Setup</button>
-      <button type="button" class="tb-btn" data-step="selling" title="Selling: log buyers and prices (P)">Selling</button>
-      <button type="button" class="tb-btn" data-step="teams" title="Assign teams (P)">Teams</button>
-      <button type="button" class="tb-btn" data-step="wrap" title="Wrap up: packing list, export, next break">Wrap up</button>
+    <!-- Row 1: which break (left), Settings (right). -->
+    <div class="tb-row">
+      <button id="break-btn" type="button" class="tb-btn tb-break" title="Current break. Click to switch or start a new one" aria-haspopup="listbox"><span id="break-btn-name"></span><span class="tb-caret" aria-hidden="true">▾</span></button>
+      <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
     </div>
-    <div class="tb-group" role="group" aria-label="Sort list by">
-      <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
-      <button type="button" class="tb-btn" data-sort="time" title="Sort by entry time, first sale first (O)">Entry time</button>
+    <!-- Row 2: the break's steps (left), sort (right). -->
+    <div class="tb-row">
+      <div class="tb-group" role="group" aria-label="Break step">
+        <button type="button" class="tb-btn" data-step="setup" title="Set up the break">Setup</button>
+        <button type="button" class="tb-btn" data-step="selling" title="Selling: log buyers and prices (P)">Selling</button>
+        <button type="button" class="tb-btn" data-step="teams" title="Assign teams (P)">Teams</button>
+        <button type="button" class="tb-btn" data-step="wrap" title="Wrap up: packing list, export, next break">Wrap up</button>
+      </div>
+      <div class="tb-group" role="group" aria-label="Sort list by">
+        <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
+        <button type="button" class="tb-btn" data-sort="time" title="Sort by entry time, first sale first (O)">Entry time</button>
+      </div>
     </div>
-    <button type="button" class="tb-toggle" data-toggle="autoSizeBox" title="Auto size box: on stream, show sold spots plus a few open ones with bigger text"><span class="tb-check" aria-hidden="true"></span>Auto size</button>
-    <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
   </div>
 
   <!-- Setup / Wrap-up card for the host (editor only). -->

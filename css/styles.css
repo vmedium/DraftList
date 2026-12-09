@@ -307,10 +307,17 @@ select.cell-input option { color: #262626; background: #ffffff; }
   right: 10px;
   z-index: 30;
   display: flex;
-  flex-wrap: wrap;      /* narrow docks: wrap onto a second line */
-  align-items: center;
-  gap: 8px 10px;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 400px;
 }
+.tb-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+/* Current break: name + caret, opens the list of breaks. */
+.tb-break { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 70%; }
+#break-btn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-caret { flex: none; opacity: 0.6; font-size: 0.85em; }
+.dl-menu .mi-meta { margin-left: auto; padding-left: 12px; opacity: 0.55; font-weight: 500; font-size: 12px; }
+.dl-menu .mi-new { border-top: 1px solid rgba(128, 128, 128, 0.25); border-radius: 0 0 5px 5px; margin-top: 4px; }
 /* Sort: a quiet segmented control. The chosen side is only a shade lighter. */
 .tb-group {
   display: flex;
@@ -673,7 +680,7 @@ body.compact .list { font-size: 13px; }
 body.compact .row { flex: none; height: 23px; }
 body.compact .colhead { font-size: 11px; }
 body.compact .ftr { font-size: 12px; }
-body.compact #toolbar { position: static; justify-content: space-between; padding: 8px 8px 0; }
+body.compact #toolbar { position: static; min-width: 0; padding: 8px 8px 0; }
 body.compact #panel { width: calc(100vw - 32px); }
 /* Dock: dim the list behind the open Settings card. */
 body.compact.panel-open::before {
@@ -973,3 +980,9 @@ body.view-packing #stepcard { display: none !important; }
   #packing { max-width: none; padding: 0; }
   #toast { display: none; }
 }
+
+/* Toolbar fit: one line per row at dock width. */
+.tb-btn { white-space: nowrap; }
+body.compact .tb-group .tb-btn { padding: 5px 7px; font-size: 12.5px; }
+/* Break switcher: bold marks the current break; no extra tag. */
+.dl-menu .mi.nomark::after { content: none; }

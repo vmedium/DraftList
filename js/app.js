@@ -187,6 +187,7 @@
     document.getElementById('list').addEventListener('mousedown', DL.editor.onListMouseDown);
     document.getElementById('hdr').addEventListener('mousedown', DL.editor.onHeaderMouseDown);
     document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });
+    DL.breaksUI.initToolbar();
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-sort]'), function (b) {
       b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
     });
