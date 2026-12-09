@@ -299,8 +299,7 @@
   }
 
   function buildWrap(card, st, c) {
-    cardHead(card, 'wrap', 'Print the packing list, then finish to start the next break.',
-      null, null, c.sold + ' sold · ' + c.assigned + ' teams · ' + DL.formatPrice(c.revenue));
+    cardHead(card, 'wrap', 'Print the packing list, then finish to start the next break.');
 
     // (Exports live in Settings > This break.)
     var row2 = el('div', 'sc-actions');
