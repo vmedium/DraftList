@@ -228,7 +228,8 @@
     if (st.history.length) {
       card.appendChild(el('div', 'sc-note', 'Suggested from your last break. Change it if it isn\'t right.'));
     }
-    check();
+    // No red warning on a brand new, still unnamed break.
+    if (name.value) check(); else warn.hidden = true;
 
     var presets = window.DRAFT_PRESETS || {};
     var sel = el('select');

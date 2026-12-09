@@ -32,7 +32,7 @@ python3 -m http.server 8080
 
 The canvas is drawn at 1080 x 1920 and scaled to fit your window, so it previews correctly on a laptop. At a real 1080 x 1920 viewport it renders 1:1.
 
-On first load you see a full sample break (all 32 spots sold) so you can judge the box at its full size. Use **Settings → Export & backup → Clear list** to start fresh.
+On first load you get an empty break on step **1. Setup**: name it, pick the team list, and start selling. To see a full list first, use **Settings → Testing → Load sample break** (32 spots, all sold).
 
 > Note: `localStorage` is per browser and per origin. `file://`, `http://localhost:8080` and your GitHub Pages URL each keep their own separate data.
 
@@ -146,7 +146,7 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 | Sale types | Special sale types and the default sale type, used by every break |
 | Backup | Export backup (one JSON file with every saved break and all settings), Import backup |
 
-**Testing tab**: Add one record, Auto fill, Reset list (clears the open break's list, keeps settings and log), Reset everything (like a fresh install).
+**Testing tab**: Add one record, Auto fill, Load sample break, Reset list (clears the open break's list, keeps settings and log), Reset everything (like a fresh install).
 
 The **Look** tab ends with **Reset look**, which resets that tab only (breaks and sale types are kept).
 

@@ -286,7 +286,15 @@
     };
   };
 
-  // First-load demo data so the overlay looks alive.
+  // What a new user (or "Reset everything") starts with: an empty break on
+  // step 1, no name, the NFL team list.
+  DL.blankState = function () {
+    var st = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
+    st.step = 'setup';
+    return st;
+  };
+
+  // A full sample break, loaded on request from Settings > Testing.
   DL.seedState = function () {
     var st = DL.defaultState(DL.presetTeams('nfl'), 'nfl');
     st.breakName = 'Break #465 4X Hobby';
@@ -481,8 +489,8 @@
     undoStack.length = 0; // undo entries refer to the state being replaced
     var raw = readRaw(DL.KEYS.state);
     if (raw == null) {
-      // Truly first load: show demo data.
-      DL.store.state = DL.seedState();
+      // Truly first load: an empty break on step 1.
+      DL.store.state = DL.blankState();
       DL.saveState();
       return;
     }
@@ -833,10 +841,20 @@
   };
 
   // Back to a fresh install: default settings, the sample list, empty log.
+  // Replace the open break with the sample one (keeps the index of breaks).
+  DL.loadSample = function () {
+    var old = DL.store.state, st = DL.seedState();
+    st.id = old.id;
+    st.history = old.history;
+    undoStack.length = 0;
+    DL.store.state = st;
+    DL.saveState();
+  };
+
   DL.resetEverything = function () {
     DL.store.settings = DL.defaultSettings();
     DL.store.settings.settingsV2 = true;
-    DL.store.state = DL.seedState();
+    DL.store.state = DL.blankState();
     undoStack.length = 0;
     DL.saveSettings();
     DL.saveState();

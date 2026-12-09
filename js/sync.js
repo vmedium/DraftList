@@ -213,9 +213,9 @@
       if (doc.state) {
         DL.replaceAll(doc.settings, doc.state);
       } else {
-        // Empty server: start with defaults (+ demo rows). The control view
-        // saves them; the overlay just shows them until the editor does.
-        DL.replaceAll(doc.settings, DL.seedState());
+        // Empty server: start with defaults and an empty break. The control
+        // view saves them; the overlay just shows them until the editor does.
+        DL.replaceAll(doc.settings, DL.blankState());
         schedulePush();
       }
       listen();
