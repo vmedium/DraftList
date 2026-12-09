@@ -40,7 +40,7 @@ On first load you see a full sample break (all 32 spots sold) so you can judge t
 
 ## Running a break
 
-The top bar has two rows. Row 1: the **current break** (click it to switch to another break or start a new one) and **Settings**. Row 2: the four steps, **Setup → Selling → Teams → Wrap up**, and the sort control.
+The top bar has the **current break** (click it to switch to another break or start a new one) and **Settings**. Below it, a card walks through the four steps, **1. Setup → 2. Selling → 3. Teams → 4. Wrap up**: click a step to go there; the card says what to do and has that step's buttons. In the dock, the sort control (**Price ↓ / Entry time**) sits in the list's header.
 
 | Step | What you do |
 | --- | --- |

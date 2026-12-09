@@ -124,11 +124,23 @@
   // Same top for every step: its number and name ("2. Selling"), one line on what
   // to do, and (where it applies) a progress bar.
   function cardHead(card, step, text, done, total, progressLabel) {
-    var top = el('div', 'sc-top');
-    top.appendChild(el('span', 'sc-title', (DL.STEPS.indexOf(step) + 1) + '. ' + DL.STEP_LABELS[step]));
-    if (progressLabel) top.appendChild(el('span', 'sc-count', progressLabel));
-    card.appendChild(top);
-    card.appendChild(el('div', 'sc-text', text));
+    // The steps themselves are the card's header: click one to go there.
+    var steps = el('div', 'sc-steps');
+    steps.setAttribute('role', 'group');
+    steps.setAttribute('aria-label', 'Break step');
+    DL.STEPS.forEach(function (k, i) {
+      var b = btn((i + 1) + '. ' + DL.STEP_LABELS[k], 'sc-step' + (k === step ? ' on' : ''), function () {
+        if (DL.requestStep(k) && k === 'teams') DL.startAssigning();
+      });
+      var why = i > DL.STEPS.indexOf(step) ? stepProblem(k) : '';
+      if (why) { b.classList.add('notready'); b.title = 'Not ready: ' + why; }
+      steps.appendChild(b);
+    });
+    card.appendChild(steps);
+    var line = el('div', 'sc-line');
+    line.appendChild(el('span', 'sc-text', text));
+    if (progressLabel) line.appendChild(el('span', 'sc-count', progressLabel));
+    card.appendChild(line);
     if (total) {
       var bar = el('div', 'sc-bar'), fill = el('div', 'sc-bar-fill');
       fill.style.width = Math.round(100 * Math.min(1, done / total)) + '%';

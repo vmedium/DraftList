@@ -1017,3 +1017,38 @@ html.theme-dark .sc-warn { color: #ff8a7e; }
 html:has(body.panel-open),
 body.panel-open { overflow: hidden !important; }
 #panel-body { overscroll-behavior: contain; }
+
+/* Step control as the card's header. */
+#stepcard { width: 380px; }
+.sc-steps {
+  display: flex;
+  padding: 2px;
+  gap: 2px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  border-radius: 7px;
+  background: rgba(128, 128, 128, 0.08);
+}
+#stepcard .sc-steps .btn.sc-step {
+  flex: 1 1 auto;
+  padding: 6px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-weight: 500;
+  opacity: 0.6;
+  white-space: nowrap;
+}
+#stepcard .sc-steps .btn.sc-step.on { background: rgba(128, 128, 128, 0.28); font-weight: 700; opacity: 1; }
+#stepcard .sc-steps .btn.sc-step.notready { opacity: 0.32; }
+.sc-line { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; }
+.sc-line .sc-text { margin: 0; flex: 1 1 auto; }
+.sc-line .sc-count { margin-left: 0; flex: none; }
+
+/* Sort: in the list header in the dock, in the toolbar in the full-size editor. */
+.hdr-sort { display: none; }
+body.compact:not(.view-overlay) .hdr-sort { display: flex; flex: none; }
+body.compact:not(.view-overlay) .hdr .progress { display: none; }
+body.compact .hdr-sort .tb-btn { padding: 4px 7px; font-size: 11.5px; }
+body.compact .tb-row-sort { display: none; }
+body.compact .hdr { align-items: center; }

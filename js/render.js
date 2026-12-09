@@ -526,7 +526,7 @@
 
     fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.autoSizeBox, cols);
     // Toolbar sort buttons show the current order.
-    var sb = document.querySelectorAll('#toolbar [data-sort]');
+    var sb = document.querySelectorAll('[data-sort]');
     for (var k = 0; k < sb.length; k++) {
       var on = sb[k].getAttribute('data-sort') === (s.sortBy === 'time' ? 'time' : 'price');
       sb[k].classList.toggle('on', on);
