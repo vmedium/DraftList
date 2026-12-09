@@ -1177,8 +1177,7 @@ body.compact .colhead { font-size: 10px; }
 body.compact .ftr { font-size: 11px; }
 body.compact #panel { font-size: 12.5px; }
 body.compact .tabs button { font-size: 12px; }
-/* Tabs: more air between them. In the dock they spread across the full
-   width, so whatever room there is goes between the tabs. */
+/* Tabs: a little air between them, left aligned. */
 .tabs { gap: 12px; }
-body.compact .tabs { gap: 6px; justify-content: space-between; padding: 0 14px; }
+body.compact .tabs { gap: 10px; justify-content: flex-start; padding: 0 14px; }
 body.compact .tabs button { padding: 7px 2px 8px; }
