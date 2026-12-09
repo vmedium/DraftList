@@ -421,19 +421,22 @@ body.panel-open #toolbar { visibility: hidden; } /* keep its space: no jump */
   --p-accent: #3d6fd9;
   --p-head: #dcdcdc;      /* title bar + tabs: darker still */
   --p-open: #f2f2f2;      /* an expanded section: a touch lighter */
+  /* A floating card: 16px in from the edges, rounded, over a dimmed list. */
   position: fixed;
-  top: 0;
-  right: 0;
-  bottom: 0;
+  top: 16px;
+  right: 16px;
+  bottom: 16px;
   z-index: 20;
   width: 360px;
-  max-width: 100vw;
+  max-width: calc(100vw - 32px);
   display: flex;
   flex-direction: column;
   background: var(--p-bg);
   color: var(--p-fg);
-  border-left: 1px solid var(--p-line);
-  box-shadow: -10px 0 30px rgba(0, 0, 0, 0.06);
+  border: 1px solid var(--p-btn-line, #cfcfcf);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
   /* Quick fade over the list, no sliding. */
   opacity: 0;
   visibility: hidden;
@@ -671,7 +674,15 @@ body.compact .row { flex: none; height: 23px; }
 body.compact .colhead { font-size: 11px; }
 body.compact .ftr { font-size: 12px; }
 body.compact #toolbar { position: static; justify-content: space-between; padding: 8px 8px 0; }
-body.compact #panel { width: 100vw; }
+body.compact #panel { width: calc(100vw - 32px); }
+/* Dock: dim the list behind the open Settings card. */
+body.compact.panel-open::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 19;
+  background: rgba(0, 0, 0, 0.55);
+}
 
 /* ---------- settings: groups, sub-sections, activity log ---------- */
 .sub { margin: 6px 0 2px; border-top: 1px dashed var(--p-line); }
@@ -700,7 +711,7 @@ body.compact #panel { width: 100vw; }
 
 /* ---------- reveal: "Assigning spot for <buyer>" ---------- */
 .reveal {
-  --rv-h: 1.6em;
+  --rv-h: 2.5em;
   position: absolute;
   z-index: 5;
   transform: translate(-50%, -50%);
@@ -708,9 +719,9 @@ body.compact #panel { width: 100vw; }
   font-size: var(--rv-font, 40px);
   color: var(--text);
   background: var(--box-bg-solid, rgba(22, 22, 22, 0.96));
-  border: max(2px, var(--stroke-w)) solid var(--accent);
+  border: 1px solid var(--stroke);
   border-radius: calc(var(--radius) * 0.8);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3); /* small: big blurs are slow in OBS */
   padding: 0.7em 0.8em 0.6em;
   text-align: center;
   animation: rv-in 0.35s ease-out both;
@@ -724,18 +735,20 @@ body.compact #panel { width: 100vw; }
   position: relative;
   height: var(--rv-h);
   overflow: hidden;
-  border-radius: 0.25em;
-  background: var(--accent-soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
-  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
-  mask-image: linear-gradient(to bottom, transparent, #000 22%, #000 78%, transparent);
+  /* A plain outlined window that clips the scrolling names. */
+  border-radius: 0.3em;
+  border: 2px solid var(--accent);
+  box-sizing: content-box;
+  contain: strict;
 }
+.rv-window.rv-wait { border-style: dashed; opacity: 0.45; }
 .rv-window.rv-dim { opacity: 0.35; }
 .rv-strip {
-  animation: rv-spin var(--rv-ms, 2.8s) cubic-bezier(0.12, 0.62, 0.18, 1) var(--rv-delay, 0s) both;
+  animation: rv-spin var(--rv-ms, 2.8s) cubic-bezier(0.25, 0.6, 0.2, 1) var(--rv-delay, 0s) both;
   will-change: transform;
+  backface-visibility: hidden;
 }
-@keyframes rv-spin { from { transform: translateY(0); } to { transform: translateY(var(--rv-end)); } }
+@keyframes rv-spin { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, var(--rv-end), 0); } }
 .rv-item {
   height: var(--rv-h);
   line-height: var(--rv-h);
@@ -843,13 +856,23 @@ html.theme-dark .dl-menu .mi-kind-stash { color: #8fb6ff; }
 .dl-menu .mi-empty { padding: 7px 10px; opacity: 0.55; }
 
 /* Team logos: in the team column and on the reveal reel. */
-.c-team .team-logo {
+.c-team .team-logo-box {
   flex: none;
-  width: 1.15em;
-  height: 1.15em;
+  align-self: stretch;      /* full row height, whatever that is */
+  width: 1.8em;
   margin-right: 0.35em;
+  position: relative;
+  overflow: hidden;         /* clips the oversized logo */
+}
+.c-team .team-logo {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 2.2em;
+  height: 2.2em;
+  transform: translate(-50%, -50%);
   object-fit: contain;
 }
-.rv-item { display: flex; align-items: center; justify-content: center; gap: 0.3em; }
-.rv-item .rv-logo { flex: none; width: 1em; height: 1em; object-fit: contain; }
+.rv-item { display: flex; align-items: center; justify-content: center; gap: 0.4em; }
+.rv-item .rv-logo { flex: none; width: 2em; height: 2em; object-fit: contain; }
 .rv-item .rv-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }

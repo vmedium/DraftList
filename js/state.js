@@ -645,6 +645,7 @@
         if (st.lastActivity && st.lastActivity.row === i) st.lastActivity = null;
       }
     }
+    if ((field === 'buyer' || field === 'price') && !opts.undo) soldOutCheck();
     if (field === 'team') {
       row.teamAssignedAt = to ? t : null;
       if (to) st.lastActivity = { row: i, t: t };
@@ -835,10 +836,22 @@
   }
 
   // Add one random sale to the next open spot. Returns false when sold out.
+  // The last open spot just sold while filling: move on to assigning teams.
+  function soldOutCheck() {
+    var st = DL.store.state;
+    // Every spot needs a buyer and a price (not just the name typed so far).
+    if (st.phase !== 'filling' || !st.rows.every(function (r) { return r.buyer && r.price != null; })) return;
+    logEvent({ t: DL.nowISO(), row: null, field: 'phase', from: 'filling', to: 'assigning', source: 'sold out' });
+    st.phase = 'assigning';
+    DL.autoFlipped = true; // the editor shows a note and opens the first team
+  }
+
   DL.addFakeSale = function () {
     var open = openRows();
     if (!open.length) return false;
     fakeInto(open[0]);
+    soldOutCheck();
+    DL.autoFlipped = false; // only the list editor reacts to this
     DL.store.state.lastActivity = { row: open[0], t: DL.nowISO() };
     undoStack.length = 0;
     DL.saveState();

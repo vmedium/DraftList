@@ -200,6 +200,14 @@
     });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
     document.addEventListener('keydown', onKeyDown);
+    // Dock: clicking the dimmed list behind Settings closes it, like a modal.
+    document.addEventListener('mousedown', function (e) {
+      if (!body.classList.contains('panel-open') || !body.classList.contains('compact')) return;
+      if (e.target.closest && (e.target.closest('#panel') || e.target.closest('.dl-menu'))) return;
+      e.preventDefault();
+      e.stopPropagation();
+      DL.togglePanel(false);
+    }, true);
     document.addEventListener('mousemove', wake, { passive: true });
     document.addEventListener('mousedown', wake, { passive: true });
 

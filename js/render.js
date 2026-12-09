@@ -130,7 +130,7 @@
     }
     var panelW = 0;
     if (document.body.classList.contains('panel-open')) {
-      panelW = $('panel').offsetWidth;
+      panelW = $('panel').offsetWidth + 32; // + its 16px margins
       if (window.innerWidth - panelW < 240) panelW = 0; // narrow window: just overlay
     }
     var vw = window.innerWidth - panelW, vh = window.innerHeight;
@@ -204,7 +204,7 @@
       // so far), so the column doesn't jump as teams fill in.
       var tEm = fitEm(teamNameEm(st.teams));
       // Room for the logo in front of the name (1.15em + 0.35em gap).
-      if (st.teams.some(function (t) { return DL.teamLogo(t); })) tEm += 1.5;
+      if (st.teams.some(function (t) { return DL.teamLogo(t); })) tEm += 2.15;
       cols.push({ key: 'team', w: 'calc(' + tEm.toFixed(2) + 'em + 6px)', em: tEm, label: 'Team' });
     }
     if (s.showTimes) cols.push({ key: 'time', w: '4.8em', label: 'Sold' });
@@ -291,7 +291,13 @@
           if (ctx.fxRows && ctx.fxRows[i]) cell.classList.add('shuffling');
           if (r.team) {
             var logo = DL.teamLogo(r.team);
-            if (logo) cell.appendChild(logoImg(logo, 'team-logo'));
+            if (logo) {
+              // Fixed-size box that clips an oversized logo: legible without
+              // ever changing the row height.
+              var lb = el('span', 'team-logo-box');
+              lb.appendChild(logoImg(logo, 'team-logo'));
+              cell.appendChild(lb);
+            }
             textSpan(cell, r.team);
             if (ctx.dupes[r.team.toLowerCase()] > 1) {
               cell.classList.add('dup');
@@ -559,7 +565,7 @@
     var win = el('div', 'rv-window');
     var strip = el('div', 'rv-strip');
     var teams = DL.store.state.teams, rnd = seeded(sp.id + ':' + idx + ':' + reel.team);
-    var N = 26, names = [];
+    var N = 16, names = []; // fewer, bigger steps: smoother at 30 fps
     for (var i = 0; i < N - 1; i++) names.push(teams[Math.floor(rnd() * teams.length)] || '—');
     names.push(reel.team);
     names.forEach(function (n) {
@@ -613,12 +619,17 @@
       if (sp.status === 'done' && sp.choice && r.team !== sp.choice) w.classList.add('rv-dim');
       reels.appendChild(w);
     });
+    if (sp.kind === 's2p1' && sp.reels.length === 1) {
+      // Spin 2 Pick 1 shows both rows from the start; the second waits its turn.
+      reels.appendChild(el('div', 'rv-or', 'or'));
+      reels.appendChild(el('div', 'rv-window rv-wait'));
+    }
     box.appendChild(reels);
 
     var msg = '';
     if (sp.status === 'spinning') msg = sp.kind === 's2p1' ? 'Spin ' + sp.reels.length + ' of 2' : (sp.passes.length ? 'Passed · this spin is final' : 'Spinning…');
     else if (sp.status === 'choose') msg = sp.kind === 's2p1' ? 'Pick one' : sp.kind === 'stash' ? 'Stash or pass?' : '';
-    else if (sp.status === 'done') msg = sp.choice ? sp.choice + '!' : '';
+    // Done: the reel already shows the team; no need to repeat it.
     box.appendChild(el('div', 'rv-status', msg));
 
     if (!DL.readOnly) {

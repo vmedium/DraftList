@@ -206,6 +206,7 @@
   }
 
   var spunJustNow = false;
+  var justFlipped = false; // the last commit sold the final spot
 
   function startSpinFrom(c) {
     var err = DL.startSpin(c.row);
@@ -231,6 +232,9 @@
     } else {
       DL.setField(c.row, c.field, val);
     }
+    justFlipped = !!DL.autoFlipped; // however the edit ended (Enter, Tab, click away)
+    DL.autoFlipped = false;
+    if (justFlipped) DL.toast('All spots sold: now assigning teams', 2500);
     finish();
   }
 
@@ -270,8 +274,15 @@
     var filling = DL.store.state.phase !== 'assigning' || !DL.teamColumnVisible();
     var lastEnterField = enterFields().slice(-1)[0];
     spunJustNow = false;
+    justFlipped = false;
     commit();
     if (spunJustNow) { spunJustNow = false; return; }
+    if (justFlipped) {
+      // That was the last open spot: we're now assigning teams.
+      justFlipped = false;
+      if (mode === 'enter' || mode === 'tab') startAtNextOpen();
+      return;
+    }
     // Filling + Enter on the last field of a sale (price): the row may have
     // jumped to its sorted spot, so go to the next open spot instead.
     if (mode === 'enter' && dir > 0 && filling && from.field === lastEnterField) {
