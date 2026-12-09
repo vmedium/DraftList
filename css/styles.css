@@ -1186,3 +1186,19 @@ body.compact .tabs button { padding: 7px 2px 8px; }
 .c-buyer.empty.hint .v { font-style: italic; opacity: 0.7; }
 .c[data-field="saleType"].hint .chip { opacity: 0.6; }
 .c[data-field="price"].empty.hint .v { font-style: italic; font-weight: 400; color: var(--muted); opacity: 0.7; }
+
+/* ---------- Setup: the list is locked until Start selling ---------- */
+body.locked #box { opacity: 0.4; filter: saturate(0.6); }
+body.locked #box .c.editable, body.locked #box .hdr-sort .tb-btn { cursor: not-allowed; }
+body.locked .row-x { display: none; }
+body.locked .row:hover .row-x { display: none; }
+
+/* Dock: the row text is small, so the editing underline sat on top of the
+   letters. Here the cell being typed in gets a tinted box around it. */
+body.compact .c.editing {
+  box-shadow: none;
+  background: var(--accent-soft);
+  outline: 1px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}

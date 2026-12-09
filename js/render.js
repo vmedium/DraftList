@@ -190,7 +190,7 @@
         if (label) chipEm = Math.max(chipEm, chipW(label));
       });
       // Dock, while selling: room for the Standard chip on the next open spot.
-      if (!overlay && document.body.classList.contains('compact') && st.phase !== 'assigning' &&
+      if (!overlay && document.body.classList.contains('compact') && st.phase !== 'assigning' && st.step !== 'setup' &&
           st.rows.some(function (r) { return !DL.hasSale(r); })) {
         chipEm = Math.max(chipEm, chipW(DL.STANDARD_LABEL));
       }
@@ -495,6 +495,8 @@
   }
 
   DL.render = function () {
+    // Setup: the list is there to look at, not to type in, until Start selling.
+    document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
     renderReveal();
     if (DL.editor && DL.editor.isEditing()) { pending = true; return; }
     pending = false;
@@ -533,7 +535,7 @@
     st.teams.forEach(function (t) { inList[t.toLowerCase()] = 1; });
     var ctx = { s: s, assigning: assigning, dupes: dupes, inList: inList, recent: recentInfo(s, st), fxRows: null, nextOpen: -1 };
     // Dock only, while selling: the next open spot says what to do there.
-    if (!assigning && DL.view !== 'overlay' && document.body.classList.contains('compact')) {
+    if (!assigning && st.step !== 'setup' && DL.view !== 'overlay' && document.body.classList.contains('compact')) {
       var ord0 = DL.displayOrder();
       for (var q = 0; q < ord0.length; q++) if (!DL.hasSale(st.rows[ord0[q]])) { ctx.nextOpen = ord0[q]; break; }
     }

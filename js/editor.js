@@ -43,6 +43,7 @@
   function begin(row, field, opts) {
     opts = opts || {};
     if (DL.needsName && DL.needsName()) return false; // name the break before logging sales
+    if (DL.store.state.step === 'setup') { DL.toast('Press Start selling to unlock the list', 2500); return false; }
     if (cur) commit();
     var data = DL.store.state.rows[row];
     if (!data) return false;
@@ -384,6 +385,7 @@
     if (x) {
       // Clear the spot. Done on mousedown: a re-render would eat the click.
       e.preventDefault();
+      if (DL.store.state.step === 'setup') return; // list is locked
       var xr = Number(x.closest('.row').getAttribute('data-row'));
       if (cur) commit();
       if (DL.clearRow(xr)) { DL.render(); DL.toast('Spot cleared. Undo brings it back.', 2500); }
