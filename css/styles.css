@@ -315,7 +315,7 @@ select.cell-input option { color: #262626; background: #ffffff; }
 /* Current break: name + caret, opens the list of breaks. */
 .tb-break { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 70%; }
 #break-btn-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-caret { flex: none; opacity: 0.6; font-size: 0.85em; }
+.tb-caret { flex: none; width: 12px; height: 12px; margin-left: 2px; background: var(--chev) center / 12px 12px no-repeat; }
 .dl-menu .mi-meta { margin-left: auto; padding-left: 12px; opacity: 0.55; font-weight: 500; font-size: 12px; }
 .dl-menu .mi-new { border-top: 1px solid rgba(128, 128, 128, 0.25); border-radius: 0 0 5px 5px; margin-top: 4px; }
 /* Sort: a quiet segmented control. The chosen side is only a shade lighter. */
@@ -1052,3 +1052,40 @@ body.compact:not(.view-overlay) .hdr .progress { display: none; }
 body.compact .hdr-sort .tb-btn { padding: 4px 7px; font-size: 11.5px; }
 body.compact .tb-row-sort { display: none; }
 body.compact .hdr { align-items: center; }
+
+/* ---------- one dropdown arrow everywhere ----------
+ * The same chevron, the same size and the same distance from the right edge
+ * on every dropdown: the break switcher and every <select>. */
+html {
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23444' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+html.theme-dark {
+  --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23d0d0d0' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+#panel select,
+.sc-field select {
+  -webkit-appearance: none;
+  appearance: none;
+  padding-right: 28px;
+  background-image: var(--chev);
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+  cursor: pointer;
+}
+.tb-break { padding-right: 9px; }
+/* Settings section arrows use the same chevron: sideways when closed, down when open. */
+.sec > summary::after,
+.sub > summary::after {
+  content: "";
+  float: right;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  font-size: 0;
+  background: var(--chev) center / 12px 12px no-repeat;
+  transform: rotate(-90deg);
+  transition: transform 0.15s ease;
+}
+.sec[open] > summary::after,
+.sub[open] > summary::after { transform: none; }
