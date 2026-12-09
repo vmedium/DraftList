@@ -66,6 +66,37 @@
     else go();
   }
 
+  /* ---------- step guard ----------
+   * Moving ahead by hand is checked: Teams needs every spot sold, Wrap up
+   * needs every team assigned. The host can still go on (a break that never
+   * sells out), but only after seeing what's missing. */
+
+  function stepProblem(step) {
+    var st = DL.store.state, n = st.rows.length;
+    var unsold = st.rows.filter(function (r) { return !(r.buyer && r.price != null); }).length;
+    var noTeam = st.rows.filter(function (r) { return !r.team; }).length;
+    if ((step === 'teams' || step === 'wrap') && unsold) {
+      return unsold + ' of ' + n + ' spot' + (n === 1 ? '' : 's') + (unsold === 1 ? " isn't" : " aren't") + ' sold yet (buyer and price).';
+    }
+    if (step === 'wrap' && noTeam) {
+      return noTeam + ' of ' + n + ' spot' + (n === 1 ? '' : 's') + (noTeam === 1 ? " doesn't" : " don't") + ' have a team yet.';
+    }
+    return '';
+  }
+
+  // Step change asked for by the host (buttons, P key). Returns true if it happened.
+  DL.requestStep = function (step) {
+    var st = DL.store.state;
+    if (st.step === step) return false;
+    var ahead = DL.STEPS.indexOf(step) > DL.STEPS.indexOf(st.step);
+    var problem = ahead ? stepProblem(step) : '';
+    if (problem && !window.confirm(problem + '\n\nMove to ' + DL.STEP_LABELS[step] + ' anyway?')) return false;
+    DL.setStep(step);
+    DL.render();
+    return true;
+  };
+  DL.stepProblem = stepProblem;
+
   /* ---------- step card ---------- */
 
   var cardKey = '';

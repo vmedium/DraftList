@@ -258,7 +258,7 @@
     var seg = el('div', 'seg');
     ses.steps = {};
     DL.STEPS.forEach(function (k) {
-      ses.steps[k] = button(DL.STEP_LABELS[k], null, function () { DL.setStep(k); DL.render(); });
+      ses.steps[k] = button(DL.STEP_LABELS[k], null, function () { DL.requestStep(k); });
       seg.appendChild(ses.steps[k]);
     });
     box.appendChild(el('div', 'f-label small', 'Step'));

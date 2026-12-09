@@ -993,3 +993,6 @@ body.compact .tb-group .tb-btn { padding: 5px 7px; font-size: 12.5px; }
 .sc-warn { color: #d1493d; font-size: 12px; margin: 2px 0 2px 94px; }
 html.theme-dark .sc-warn { color: #ff8a7e; }
 .sc-field input.bad { border-color: #d1493d; }
+
+/* A step that isn't ready yet (spots unsold / teams missing). */
+.tb-group .tb-btn.notready { opacity: 0.45; }

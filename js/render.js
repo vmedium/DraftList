@@ -536,6 +536,12 @@
     for (var p = 0; p < ph.length; p++) {
       var onP = ph[p].getAttribute('data-step') === st.step;
       ph[p].classList.toggle('on', onP);
+      // Dim a later step that isn't ready yet (unsold spots / missing teams).
+      var ahead = DL.STEPS.indexOf(ph[p].getAttribute('data-step')) > DL.STEPS.indexOf(st.step);
+      var why = ahead && DL.stepProblem ? DL.stepProblem(ph[p].getAttribute('data-step')) : '';
+      ph[p].classList.toggle('notready', !!why);
+      if (!ph[p].getAttribute('data-title')) ph[p].setAttribute('data-title', ph[p].title);
+      ph[p].title = why ? 'Not ready: ' + why : ph[p].getAttribute('data-title');
       ph[p].setAttribute('aria-pressed', String(onP));
     }
     var tg = document.querySelectorAll('#toolbar [data-toggle]');

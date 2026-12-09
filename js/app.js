@@ -115,8 +115,7 @@
         DL.editor.startAtNextOpen();
         break;
       case 'p': case 'P':
-        DL.setPhase(DL.store.state.phase === 'filling' ? 'assigning' : 'filling');
-        DL.render();
+        if (!DL.requestStep(DL.store.state.phase === 'filling' ? 'teams' : 'selling')) break;
         DL.toast(DL.store.state.phase === 'filling' ? 'Step: Selling' : 'Step: Teams');
         if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
@@ -192,7 +191,7 @@
       b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-step]'), function (b) {
-      b.addEventListener('click', function () { DL.setStep(b.getAttribute('data-step')); DL.render(); });
+      b.addEventListener('click', function () { DL.requestStep(b.getAttribute('data-step')); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-toggle]'), function (b) {
       b.addEventListener('click', function () {
