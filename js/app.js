@@ -90,6 +90,11 @@
       if (DL.undo()) { DL.render(); DL.toast('Undone'); } else DL.toast('Nothing to undo');
       return;
     }
+    if (mod && ((e.shiftKey && (key === 'z' || key === 'Z')) || (!e.shiftKey && (key === 'y' || key === 'Y')))) {
+      e.preventDefault();
+      if (DL.redo()) { DL.render(); DL.toast('Redone'); } else DL.toast('Nothing to redo');
+      return;
+    }
     if (mod || e.altKey) return;
 
     var onButton = e.target && /^(BUTTON|A|SUMMARY)$/.test(e.target.tagName);

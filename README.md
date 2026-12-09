@@ -114,6 +114,7 @@ These work when you're not typing in a cell or settings field (the same list is 
 | **P** | Toggle phase (Filling / Assigning) |
 | **O** | Toggle sort: price / entry time |
 | **Ctrl/Cmd + Z** | Undo last edit (in memory only; cleared on reload) |
+| **Ctrl/Cmd + Shift + Z** | Redo what Undo took away (also Ctrl + Y) |
 | **T** | Toggle the sold-time column |
 | **G** | Toggle safe-area guides |
 | **D** | Toggle light / dark |

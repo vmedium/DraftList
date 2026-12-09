@@ -486,7 +486,7 @@
   DL.loadWarning = '';
 
   DL.loadState = function () {
-    undoStack.length = 0; // undo entries refer to the state being replaced
+    undoStack.length = 0; redoStack.length = 0; // undo entries refer to the state being replaced
     var raw = readRaw(DL.KEYS.state);
     if (raw == null) {
       // Truly first load: an empty break on step 1.
@@ -510,7 +510,7 @@
 
   // Replace settings + state wholesale (used by sync.js for the server copy).
   DL.replaceAll = function (settingsObj, stateObj) {
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.store.settings = DL.sanitizeSettings(settingsObj);
     var st = stateObj ? DL.sanitizeState(stateObj) : null;
     DL.store.state = st || DL.defaultState(DL.presetTeams('nfl'), 'nfl');
@@ -606,7 +606,9 @@
   var undoStack = []; // in-memory only: batches of {row, field, from, to, meta}
   var UNDO_MAX = 100;
 
+  var redoStack = []; // batches taken back by Undo, until the next new edit
   DL.canUndo = function () { return undoStack.length > 0; };
+  DL.canRedo = function () { return redoStack.length > 0; };
 
   function logEvent(e) { DL.store.state.log.push(e); }
   DL.logEvent = logEvent;
@@ -730,16 +732,40 @@
       .map(function (k) { return name[k]; });
   };
 
+  // Redo puts back the edit that Undo just took away.
+  DL.redo = function () {
+    var e = redoStack.pop();
+    if (!e) return false;
+    e.batch.forEach(function (c) {
+      DL.setField(c.row, c.field, c.to, { undo: true, raw: true, noSave: true, source: 'redo' });
+    });
+    Object.keys(e.after).forEach(function (i) {
+      var row = DL.store.state.rows[i];
+      if (row) { row.soldAt = e.after[i].soldAt; row.teamAssignedAt = e.after[i].teamAssignedAt; }
+    });
+    undoStack.push(e.batch);
+    DL.saveState();
+    return true;
+  };
+
   function pushUndo(batch) {
     if (!batch.length) return;
     undoStack.push(batch);
     if (undoStack.length > UNDO_MAX) undoStack.shift();
+    redoStack.length = 0; // a new edit ends the redo trail
   }
 
   // Undo applies the previous values as new (logged) edits; the log stays append-only.
   DL.undo = function () {
     var batch = undoStack.pop();
     if (!batch) return false;
+    // Timestamps as they are now (after the edit), so Redo can put them back.
+    var after = {};
+    batch.forEach(function (c) {
+      var r = DL.store.state.rows[c.row];
+      if (r) after[c.row] = { soldAt: r.soldAt, teamAssignedAt: r.teamAssignedAt };
+    });
+    redoStack.push({ batch: batch, after: after });
     for (var k = batch.length - 1; k >= 0; k--) {
       var c = batch[k];
       DL.setField(c.row, c.field, c.from, { undo: true, raw: true, noSave: true, source: 'undo' });
@@ -860,7 +886,7 @@
       st.history = old.history;
       st.log.push({ t: DL.nowISO(), row: null, field: 'newBreak', from: old.breakName, to: st.breakName });
       DL.store.state = st;
-      undoStack.length = 0;
+      undoStack.length = 0; redoStack.length = 0;
       DL.saveState();
     });
   };
@@ -875,7 +901,7 @@
       st.history = DL.store.state.history;
       st.log.push({ t: DL.nowISO(), row: null, field: 'reopen', from: null, to: st.breakName });
       DL.store.state = st;
-      undoStack.length = 0;
+      undoStack.length = 0; redoStack.length = 0;
       DL.saveState();
     });
   };
@@ -886,7 +912,7 @@
     var old = DL.store.state, st = DL.seedState();
     st.id = old.id;
     st.history = old.history;
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.store.state = st;
     DL.saveState();
   };
@@ -895,7 +921,7 @@
     DL.store.settings = DL.defaultSettings();
     DL.store.settings.settingsV2 = true;
     DL.store.state = DL.blankState();
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveSettings();
     DL.saveState();
   };
@@ -909,7 +935,7 @@
     st.lastActivity = null;
     st.shuffles = [];
     st.spin = null;
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveState();
   };
 
@@ -944,7 +970,7 @@
         DL.setField(i, 'team', '', { raw: true, noSave: true, noUndo: true, source: 'teams' });
       });
     }
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveState();
   };
 
@@ -1069,7 +1095,7 @@
     soldOutCheck();
     DL.autoFlipped = false; // only the list editor reacts to this
     DL.store.state.lastActivity = { row: open[0], t: DL.nowISO() };
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveState();
     return true;
   };
@@ -1082,7 +1108,7 @@
       fakeInto(i, new Date(now - (open.length - 1 - k) * 45000).toISOString());
     });
     DL.store.state.lastActivity = null;
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveState();
     return open.length;
   };
@@ -1174,7 +1200,7 @@
       st.log.push({ t: DL.nowISO(), row: null, field: 'import', from: null, to: st.rows.length });
       DL.store.state = st;
     }
-    undoStack.length = 0;
+    undoStack.length = 0; redoStack.length = 0;
     DL.saveSettings();
     DL.saveState();
     return '';

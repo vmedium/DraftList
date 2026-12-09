@@ -565,6 +565,7 @@
       ['P', 'Toggle phase (Filling / Assigning)'],
       ['O', 'Toggle sort: price / entry time'],
       ['Ctrl/Cmd + Z', 'Undo last edit'],
+      ['Ctrl/Cmd + Shift + Z', 'Redo'],
       ['T', 'Toggle sold-time column'],
       ['G', 'Toggle safe-area guides'],
       ['D', 'Toggle light / dark']

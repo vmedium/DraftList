@@ -124,7 +124,7 @@
     var c = DL.counts();
     var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
     var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
-      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo()].join(','));
+      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo()].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
     card.textContent = '';
@@ -172,7 +172,15 @@
     });
     b.title = 'Undo the last edit (Ctrl/Cmd+Z)';
     b.disabled = !DL.canUndo();
-    return b;
+    var r = btn('Redo', 'sc-redo', function () {
+      if (DL.redo()) { DL.render(); DL.toast('Redone'); }
+    });
+    r.title = 'Put back what Undo took away (Ctrl/Cmd+Shift+Z)';
+    r.disabled = !DL.canRedo();
+    var wrap = el('span', 'sc-undo-group');
+    wrap.appendChild(b);
+    wrap.appendChild(r);
+    return wrap;
   }
 
   function buildSelling(card, st, c, soldFull) {
