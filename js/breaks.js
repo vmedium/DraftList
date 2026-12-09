@@ -121,12 +121,11 @@
     else buildWrap(card, st, c);
   }
 
-  // Same top for every step: "Step 2 of 4", the step's name, one line on what
+  // Same top for every step: its number and name ("2. Selling"), one line on what
   // to do, and (where it applies) a progress bar.
   function cardHead(card, step, text, done, total, progressLabel) {
     var top = el('div', 'sc-top');
-    top.appendChild(el('span', 'sc-stepno', 'Step ' + (DL.STEPS.indexOf(step) + 1) + ' of ' + DL.STEPS.length));
-    top.appendChild(el('span', 'sc-title', DL.STEP_LABELS[step]));
+    top.appendChild(el('span', 'sc-title', (DL.STEPS.indexOf(step) + 1) + '. ' + DL.STEP_LABELS[step]));
     if (progressLabel) top.appendChild(el('span', 'sc-count', progressLabel));
     card.appendChild(top);
     card.appendChild(el('div', 'sc-text', text));
