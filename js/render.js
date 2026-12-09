@@ -290,7 +290,12 @@
         case 'price':
           cell = editable('price');
           if (r.price != null) textSpan(cell, DL.formatPrice(r.price));
-          else cell.classList.add('empty');
+          else {
+            cell.classList.add('empty');
+            // Next open spot in the dock: a placeholder price, so the whole
+            // row reads as something to fill in.
+            if (i === ctx.nextOpen) { cell.classList.add('hint'); textSpan(cell, DL.formatPrice(0)); }
+          }
           break;
         case 'team':
           cell = editable('team');
