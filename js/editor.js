@@ -318,6 +318,17 @@
       if (mode === 'enter' || mode === 'tab') startAtNextOpen();
       return;
     }
+    // Teams + Enter: go to the next spot that still needs a team (below
+    // first, then from the top). If none is left, stop: no picker opens.
+    if (mode === 'enter' && dir > 0 && !filling && from.field === 'team') {
+      DL.orderHold = null;
+      var rowsT = DL.store.state.rows, ord = DL.visibleRows().order, at = ord.indexOf(from.row);
+      for (var k = 1; k <= ord.length; k++) {
+        var cand = ord[(at + k) % ord.length];
+        if (!rowsT[cand].team) { begin(cand, 'team'); return; }
+      }
+      return;
+    }
     // Filling + Enter on the last field of a sale (price): the row may have
     // jumped to its sorted spot, so go to the next open spot instead.
     if (mode === 'enter' && dir > 0 && filling && from.field === lastEnterField) {
