@@ -651,6 +651,9 @@
     var t = DL.nowISO();
     var changes = [];
     var wasSale = DL.hasSale(row);
+    // Auto-advance only at the moment the list becomes complete, not on a
+    // later correction to an already complete list.
+    var wasAllSold = allSold(st), wasAllTeams = st.rows.every(function (r) { return r.team; });
     // Timestamps before this edit, so undo can put them back exactly.
     var meta = { soldAt: row.soldAt, teamAssignedAt: row.teamAssignedAt };
     function apply(f, from, val) {
@@ -674,8 +677,8 @@
         if (st.lastActivity && st.lastActivity.row === i) st.lastActivity = null;
       }
     }
-    if ((field === 'buyer' || field === 'price') && !opts.undo) soldOutCheck();
-    if (field === 'team' && to && !opts.undo) teamsDoneCheck();
+    if ((field === 'buyer' || field === 'price') && !opts.undo && !wasAllSold) soldOutCheck();
+    if (field === 'team' && to && !opts.undo && !wasAllTeams) teamsDoneCheck();
     if (field === 'team') {
       row.teamAssignedAt = to ? t : null;
       if (to) st.lastActivity = { row: i, t: t };
@@ -977,6 +980,8 @@
   }
 
   // Add one random sale to the next open spot. Returns false when sold out.
+  function allSold(st) { return st.rows.every(function (r) { return r.buyer && r.price != null; }); }
+
   // The last open spot just sold while filling: move on to assigning teams.
   function soldOutCheck() {
     var st = DL.store.state;

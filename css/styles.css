@@ -1089,3 +1089,7 @@ html.theme-dark {
 }
 .sec[open] > summary::after,
 .sub[open] > summary::after { transform: none; }
+
+/* Undo sits at the end of the card's buttons, quieter than the rest. */
+#stepcard .btn.sc-undo { margin-left: auto; border-color: transparent; opacity: 0.8; }
+#stepcard .btn.sc-undo:disabled { opacity: 0.3; cursor: default; }

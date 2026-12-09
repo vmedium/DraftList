@@ -134,9 +134,9 @@ The bar at the top of the editor has **Filling | Assigning** (or **P**), the sor
 
 | Section | What's there |
 | --- | --- |
-| Session | Break name, title, phase (Filling / Assigning teams), counts and total, Edit next open spot, Undo, Randomize all teams |
+| Breaks | Every saved break: open one again, or get its packing list |
 | Auction data | Team list preset (NFL, NBA, MLB, NHL) or your own list, special sale types, default sale type |
-| Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Clear list, Reset settings |
+| Export & backup | Export CSV / JSON (file names include the break name, date and time), Import JSON, Reset settings |
 | Activity log | Every edit, spin, pick, stash/pass and settings change with its time, newest first; Export log (CSV) |
 | Testing | Add one record, Auto fill, Reset list (clears the list, keeps settings and log), Reset everything (like a fresh install: default settings, the full sample list, fresh log) |
 
@@ -145,7 +145,7 @@ The bar at the top of the editor has **Filling | Assigning** (or **P**), the sor
 | Section | What's there |
 | --- | --- |
 | Box | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
-| Header & footer | Show header / progress / column labels, footer total and spots open |
+| Header & footer | Title, show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
 

@@ -21,8 +21,8 @@
   var SECTIONS = [
     // ---- Show: what changes during a break ----
     { group: 'Show' },
-    { title: 'Session', open: true, custom: buildSession },
-    { title: 'Breaks', hint: 'Every break is saved. Start the next one, or reopen an earlier one.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
+    // (No "Session" section: the step card and top bar do that job now.)
+    { title: 'Breaks', open: true, hint: 'Every break is saved. Open one again, or get its packing list.', custom: function (box) { DL.breaksUI.buildList(box); }, onOpen: function () { DL.breaksUI.refreshList(); } },
     { title: 'Auction data', custom: buildData },
     { title: 'Export & backup', custom: buildBackup },
     { title: 'Activity log', custom: buildActivity, onOpen: refreshActivity },
@@ -55,6 +55,7 @@
     },
     {
       title: 'Header & footer', fields: [
+        { k: 'title', l: 'Title', t: 'text', max: 60 },
         { k: 'showHeader', l: 'Show header', t: 'check' },
         { k: 'showProgress', l: 'Show phase / progress', t: 'check' },
         { k: 'showColumnLabels', l: 'Show column labels', t: 'check' },
@@ -250,50 +251,6 @@
 
   /* ---------- Session ---------- */
 
-  function buildSession(box) {
-    // The two things that change every break come first.
-    box.appendChild(buildField({ k: 'breakName', l: 'Break name', t: 'text', max: 80, state: true, placeholder: 'Break #465 4X Hobby' }));
-    box.appendChild(buildField({ k: 'title', l: 'Title', t: 'text', max: 60 }));
-
-    var seg = el('div', 'seg');
-    ses.steps = {};
-    DL.STEPS.forEach(function (k) {
-      ses.steps[k] = button(DL.STEP_LABELS[k], null, function () { DL.requestStep(k); });
-      seg.appendChild(ses.steps[k]);
-    });
-    box.appendChild(el('div', 'f-label small', 'Step'));
-    box.appendChild(seg);
-
-    ses.stats = el('div', 'stats');
-    box.appendChild(ses.stats);
-
-    var row = el('div', 'btn-row');
-    row.appendChild(button('Edit next open spot', null, function () { DL.togglePanel(false); DL.editor.startAtNextOpen(); }));
-    ses.undo = button('Undo last edit', null, function () { if (DL.undo()) { DL.render(); DL.toast('Undone'); } });
-    row.appendChild(ses.undo);
-    box.appendChild(row);
-
-    var row2 = el('div', 'btn-row');
-    ses.rand = button('Randomize all teams', null, onRandomizeAll);
-    row2.appendChild(ses.rand);
-    box.appendChild(row2);
-    box.appendChild(el('div', 'hint', 'You can also click the title or break name on the list. Spins: pick “↻ Spin…” in a team dropdown.'));
-  }
-
-  // Fill every spot that has no team with a random remaining team, after a
-  // short on-stream reshuffle. Undo puts them back.
-  function onRandomizeAll() {
-    var plan = DL.shufflePlan();
-    var n = Math.min(plan.pool.length, plan.targets.length);
-    if (!n) { window.alert('Every spot already has a team.'); return; }
-    var msg = 'Randomly assign teams to the ' + n + ' spot' + (n === 1 ? '' : 's') + ' without one?';
-    if (plan.openTargets) msg += '\n\n' + plan.openTargets + ' of them are still unsold and will get teams too.';
-    msg += '\n\nUndo (Ctrl/Cmd+Z) puts them back.';
-    if (!window.confirm(msg)) return;
-    DL.shuffleTeams();
-    DL.render();
-  }
-
   /* ---------- Activity log ---------- */
 
   var act = {};
@@ -325,19 +282,12 @@
     else if (n > shown) act.list.appendChild(el('div', 'empty', (n - shown) + ' older entries are in the export.'));
   }
 
+  // Called after every render: keep the live parts of Settings current.
   function refreshSession() {
-    if (!ses.stats) return;
-    var st = DL.store.state, s = S(), c = DL.counts();
-    DL.STEPS.forEach(function (k) { ses.steps[k].classList.toggle('on', st.step === k); });
+    var st = DL.store.state;
     if (DL.breaksUI) DL.breaksUI.refreshList();
-    ses.stats.textContent = c.sold + '/' + c.total + ' sold · ' + c.assigned + '/' + c.total +
-      ' teams · ' + DL.formatPrice(c.revenue) + ' total';
-    ses.undo.disabled = !DL.canUndo();
-    var plan = DL.shufflePlan();
-    ses.rand.disabled = !Math.min(plan.pool.length, plan.targets.length);
     if (dat.logInfo) dat.logInfo.textContent = 'Activity log: ' + st.log.length + ' entries (in the JSON export, or export it on its own).';
     refreshActivity();
-    if (DL.storageError && ses.stats) ses.stats.textContent += ' · NOT SAVED (storage unavailable)';
   }
 
   /* ---------- Data ---------- */
@@ -503,12 +453,6 @@
     box.appendChild(dat.logInfo);
 
     var r2 = el('div', 'btn-row');
-    r2.appendChild(button('Clear list', 'danger', function () {
-      if (!window.confirm('Clear all buyers, prices, sale types and teams?\n\nThe event log is kept. Export first if you need a record.')) return;
-      DL.clearList();
-      DL.render();
-      DL.toast('List cleared');
-    }));
     r2.appendChild(button('Reset settings', 'danger', function () {
       if (!window.confirm('Reset all settings to defaults? Your list data is not touched.')) return;
       DL.store.settings = DL.defaultSettings();

@@ -110,7 +110,7 @@
     var c = DL.counts();
     var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
     var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? st.teams.length + st.presetKey + st.history.length
-      : [c.sold, soldFull, c.assigned, c.revenue, c.total].join(','));
+      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo()].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
     card.textContent = '';
@@ -150,6 +150,16 @@
     }
   }
 
+  // Undo the last edit (also Ctrl/Cmd+Z); greyed out when there's nothing to undo.
+  function undoBtn() {
+    var b = btn('Undo', 'sc-undo', function () {
+      if (DL.undo()) { DL.render(); DL.toast('Undone'); }
+    });
+    b.title = 'Undo the last edit (Ctrl/Cmd+Z)';
+    b.disabled = !DL.canUndo();
+    return b;
+  }
+
   function buildSelling(card, st, c, soldFull) {
     var left = c.total - soldFull;
     cardHead(card, 'selling',
@@ -161,6 +171,7 @@
     row.appendChild(btn('Go to Teams', left ? null : 'primary', function () {
       if (DL.requestStep('teams')) DL.startAssigning();
     }));
+    row.appendChild(undoBtn());
     card.appendChild(row);
   }
 
@@ -180,6 +191,7 @@
       }));
     }
     row.appendChild(btn('Go to Wrap up', left ? null : 'primary', function () { DL.requestStep('wrap'); }));
+    row.appendChild(undoBtn());
     card.appendChild(row);
   }
 
@@ -276,9 +288,6 @@
   var listEl = null;
 
   function buildList(box) {
-    var row = el('div', 'btn-row');
-    row.appendChild(btn('Finish & start new break', null, finishAndNew));
-    box.appendChild(row);
     listEl = el('div', 'breaks');
     box.appendChild(listEl);
   }
