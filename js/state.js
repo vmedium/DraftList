@@ -226,8 +226,16 @@
     return out;
   };
 
-  // Logo image URL for a team name, from any preset that lists one.
+  // Logo to show for a team: the verified local copy (see js/logos.js), or
+  // '' while it hasn't been fetched yet.
   DL.teamLogo = function (team) {
+    var src = DL.teamLogoSrc(team);
+    return src && DL.logos ? DL.logos.ready(src) : '';
+  };
+
+  // Where a team's logo is hosted, from any preset that lists one. Use this
+  // to know whether a team HAS a logo (e.g. to reserve room for it).
+  DL.teamLogoSrc = function (team) {
     if (!team || !DL.store.settings.showLogos) return '';
     var key = String(team).toLowerCase(), presets = window.DRAFT_PRESETS || {};
     for (var p in presets) {

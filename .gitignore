@@ -9,3 +9,4 @@ obs-plugin/release/
 __pycache__/
 certificates/
 tools/.devbreaks/
+tools/.devlogos/

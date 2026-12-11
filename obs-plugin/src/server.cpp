@@ -42,6 +42,8 @@ long long g_rev = 0;
 std::string g_body;
 std::string g_state_file;
 std::string g_breaks_dir;
+std::string g_logos_dir;
+const size_t MAX_LOGO = 1024 * 1024;
 std::function<void(const std::string &)> g_open_handler;
 
 // True if `body` (a JSON object) has at least one member.
@@ -63,6 +65,30 @@ std::string doc_json_locked()
 		out += ",\"clientId\":null,\"settings\":null,\"state\":null}";
 	}
 	return out;
+}
+
+// "image/png" etc. if the bytes start like a PNG, JPEG or WebP; else null.
+const char *image_type(const std::string &b)
+{
+	if (b.size() > 12 && b.compare(0, 8, "\x89PNG\r\n\x1a\n", 8) == 0)
+		return "image/png";
+	if (b.size() > 12 && b.compare(0, 3, "\xff\xd8\xff", 3) == 0)
+		return "image/jpeg";
+	if (b.size() > 12 && b.compare(0, 4, "RIFF", 4) == 0 && b.compare(8, 4, "WEBP", 4) == 0)
+		return "image/webp";
+	return nullptr;
+}
+
+// Logo cache file names: lowercase letters, digits and dashes only.
+bool logo_key_ok(const char *name)
+{
+	size_t n = strlen(name);
+	if (n < 1 || n > 80)
+		return false;
+	for (size_t i = 0; i < n; i++)
+		if (!(islower((unsigned char)name[i]) || isdigit((unsigned char)name[i]) || name[i] == '-'))
+			return false;
+	return true;
 }
 
 bool valid_object(const std::string &json)
@@ -235,7 +261,9 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 	g_state_file = state_file;
 	{
 		size_t slash = state_file.find_last_of("/\\");
-		g_breaks_dir = (slash == std::string::npos ? std::string(".") : state_file.substr(0, slash)) + "/breaks";
+		std::string base = slash == std::string::npos ? std::string(".") : state_file.substr(0, slash);
+		g_breaks_dir = base + "/breaks";
+		g_logos_dir = base + "/logos";
 	}
 	{
 		std::lock_guard<std::mutex> lk(g_mu);
@@ -307,6 +335,55 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.set_header("Cache-Control", "no-store");
 		res.set_content(text, "application/json");
 		bfree(text);
+	});
+
+	// Team logo cache: <config>/logos/<key>. The page downloads each logo
+	// from where it is hosted, checks it is the real file, and stores it here
+	// once; after that every view loads it from this computer.
+	svr.Get("/api/logos", [](const httplib::Request &, httplib::Response &res) {
+		std::string out = "{\"keys\":[";
+		bool first = true;
+		if (os_dir_t *dir = os_opendir(g_logos_dir.c_str())) {
+			while (struct os_dirent *ent = os_readdir(dir)) {
+				if (ent->directory || !logo_key_ok(ent->d_name))
+					continue;
+				out += (first ? "\"" : ",\"") + std::string(ent->d_name) + "\"";
+				first = false;
+			}
+			os_closedir(dir);
+		}
+		res.set_header("Cache-Control", "no-store");
+		res.set_content(out + "]}", "application/json");
+	});
+	svr.Put(R"(/api/logos/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
+		if (req.body.size() > MAX_LOGO || !image_type(req.body)) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		os_mkdirs(g_logos_dir.c_str());
+		std::string path = g_logos_dir + "/" + req.matches[1].str();
+		bool ok = os_quick_write_utf8_file_safe(path.c_str(), req.body.data(), req.body.size(), false, "tmp",
+							nullptr);
+		res.status = ok ? 200 : 500;
+		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
+	});
+	svr.Get(R"(/logos/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_logos_dir + "/" + req.matches[1].str();
+		int64_t size = os_get_file_size(path.c_str());
+		char *data = size > 0 && (size_t)size <= MAX_LOGO ? os_quick_read_utf8_file(path.c_str()) : nullptr;
+		std::string body = data ? std::string(data, (size_t)size) : std::string();
+		if (data)
+			bfree(data);
+		const char *type = image_type(body);
+		if (!type) {
+			res.status = 404;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		res.set_header("Cache-Control", "public, max-age=31536000, immutable");
+		res.set_header("X-Content-Type-Options", "nosniff");
+		res.set_content(body, type);
 	});
 
 	// Open one of our own pages in the system browser (the dock can't print).

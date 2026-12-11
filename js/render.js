@@ -220,7 +220,7 @@
       // so far), so the column doesn't jump as teams fill in.
       var tEm = fitEm(teamNameEm(st.teams));
       // Room for the logo in front of the name (1.15em + 0.35em gap).
-      if (st.teams.some(function (t) { return DL.teamLogo(t); })) tEm += 2.15;
+      if (st.teams.some(function (t) { return DL.teamLogoSrc(t); })) tEm += 2.15;
       // In the narrow dock a fixed team column would squeeze the buyer down
       // to a letter, so there the two share the space (long names shorten).
       var dock = DL.view !== 'overlay' && document.body.classList.contains('compact');

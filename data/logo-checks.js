@@ -1,0 +1,37 @@
+/* Expected size and SHA-256 of each linked team logo (see js/logos.js).
+ * A download is only kept if it matches, so a host's placeholder image is
+ * never cached or shown. Regenerate when a logo link in presets.js changes. */
+window.DRAFT_LOGO_CHECKS = {
+  'https://i.ibb.co/8LD5W1vF/Arizona-Cardinals.png': [12832, 'b0c3afd7f14fb408efad98977f5e1a9c5064e9a63b9bd58dce58c4ba57e242cc'],
+  'https://i.ibb.co/3y4zhN6R/Atlanta-Falcons.png': [20419, 'a963d89dac7051d4a93616a78c0d1f029dd78879b9951d6cf73cde0b3d01fb8d'],
+  'https://i.ibb.co/xqtjbN82/Baltimore-Ravens.png': [19140, 'ffe2a9d604edd51237aebc46d62d9e28a88502045f4ecd9c26e4b9b2574c66e1'],
+  'https://i.ibb.co/d4TSZsfr/Buffalo-Bills.png': [16666, '8221c8240ce0f246746ff727386b73d1b5db0a112d06633219ac19f1f4b91f27'],
+  'https://i.ibb.co/JWK5TCqM/Carolina-Panthers.png': [13931, 'b071ec1340f81c3d5020382fbb33014464485e965be956a083f3f4c9228281c3'],
+  'https://i.ibb.co/SXg15Zw4/Chicago-Bears.png': [15409, '405743c4f2216224f1238beec39bcd8afe592d8c98cd6e7de1c8f27a1a9da7be'],
+  'https://i.ibb.co/5gYd0mrV/Cincinatti-Bengals.png': [8883, '6a420711d36bf788dc51238221581411438c59033afa120d079f9bc643d0c7f2'],
+  'https://i.ibb.co/twXCtX4S/Cleveland-Browns.png': [25474, 'e25f4f44842346a3b6b646dfe84d3ab2eaab9eda7196b8e62d7c2fcb3825bdff'],
+  'https://i.ibb.co/r2DFfJRy/Dallas-Cowboys.png': [11635, '72ae119528baa4c6c58724c87409e963fdd4b4c68de41fa4234911da45c8a3bc'],
+  'https://i.ibb.co/QVps5hF/Denver-Broncos.png': [16985, 'a6160dba37952a591504bfa86943e0ecbfc298e5875c036b13c824369ae4988f'],
+  'https://i.ibb.co/mCXJsTPQ/Detroit-Lions.png': [17617, 'b11373b9dbf23e40bbdea7ae8454568f6930228f196e6783d2d13dc60bfae173'],
+  'https://i.ibb.co/yFtrwHSZ/Green-Bay-Packers.png': [12723, '82be49f318047d146cb9a4fbff90bfb9896799d044ab0ccd2b5853051719389f'],
+  'https://i.ibb.co/vvPRqbRg/Houston-Texans.png': [13167, 'f69922d746e45a40d381a930f702de23259c0fe36fd53ea3298bee82cca93f49'],
+  'https://i.ibb.co/0RTYGRRp/Indianapolis-Colts.png': [15908, 'da909ce29126e5bea208d49153c3593a7b0d3b3d14d65d9237aa42e715c90af8'],
+  'https://i.ibb.co/zWdnnwmh/Jacksonville-Jaguars.png': [22634, '71c1f1a5053b47f1934392584dc436a828bd397f49aec8f867a738b122723d0c'],
+  'https://i.ibb.co/QvkVTFvP/Kansas-City-Chiefs.png': [11660, 'f8f361cb97026889cc53a5aece083c07854fd5c4a9ce082162334b3d4ddbb2f6'],
+  'https://i.ibb.co/k6hpKmY6/Las-Vegas-Raiders.png': [17281, '5db267d3017666f25b457d1a2adbea11d80e277479b22798a04c74df4e95614f'],
+  'https://i.ibb.co/6RMwJfTP/Los-Angeles-Chargers.png': [12384, '7aae08fadd72a0373f403d679a5a20db0d19bca81e5004b4fa8f7f9596cdf2bf'],
+  'https://i.ibb.co/Gvb2wmGS/Los-Angeles-Rams.png': [17290, 'd76cecafafc1cde8422875171d4abdba5d4007d95aac520ad4818a0334b85ecd'],
+  'https://i.ibb.co/k245ZXS8/Miami-Dolphins.png': [26465, 'c3d81f0f50cd1ab3031ef05df604aacef4d0b1168d7b4f94eaeecad4bc367c2e'],
+  'https://i.ibb.co/fYDMqgdg/Minnesota-Vikings.png': [24395, 'fd3df87661ca74c7c336c47fc3fff473ba03aba0489629be51bd02461b50360d'],
+  'https://i.ibb.co/VyYtCp5/New-England-Patriots.png': [9292, 'bc88b5b39b190f89cb987aa91bc3de8dac2a842a6af686707c829e9a1bb5fe25'],
+  'https://i.ibb.co/GQkmrGcP/New-Orleans-Saints.png': [14931, 'df00eded52f1ae1eb89f2453d1623a347619ca89ba4e66f33b76d508e3aa25a8'],
+  'https://i.ibb.co/27crgRt9/New-York-Giants.png': [6113, '7f6cf6f7e2507f39bb785e48f0fbca54e99e2e7728a631be1f3ebdfcef4b8c0e'],
+  'https://i.ibb.co/3ym8z8JK/New-York-Jets.png': [13390, '6a14b6614596e60a9a62b913f945aaffca6732e5871ce3db397c7cc057f36e89'],
+  'https://i.ibb.co/DyTsP06/Philadelphia-Eagles.png': [26902, 'd07770b81001c2fe4579a4a74b795be1ba2bf7a7a1116f478a94e6532b16587b'],
+  'https://i.ibb.co/cMkx7Tv/Pittsburgh-Steelers.png': [16334, '63fcf9c6a9d25ead4ba87f6d5519e3157e1a243a15ee3f416eb8a21a62d99f4e'],
+  'https://i.ibb.co/ytVThmP/San-Francisco-49ers.png': [21009, '217f77c9b90cf85dfbbd32bbf41264627365c2d672465b2a3e7737631c5e5575'],
+  'https://i.ibb.co/CpYRkVR4/Seattle-Seahawks.png': [12025, 'eadd36fae5325f51d78d3bee4f2e4459b59f8f284a0d9446b9eaa047f66a9bff'],
+  'https://i.ibb.co/mVG7qb98/Tampa-Bay-Buccaneers.png': [27892, '64d8049e7aca5d64f08b666f708dac1e5085ec8f1e2edfe7f596d0eacf28e7a7'],
+  'https://i.ibb.co/mFM85nJc/Tennessee-Titans.png': [25082, '0cdba620345904d3dba22c6e5b1d382328e91b49019d35e5bff23c3670751efb'],
+  'https://i.ibb.co/tM0hb3zD/Washington-Commanders.png': [13336, 'be980b405ac8239dbe1915818face7e7408e2a1ff6a5e9d8d3e5b69b83c0ea08']
+};

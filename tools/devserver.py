@@ -16,6 +16,7 @@ API (keep in sync with obs-plugin/src/server.cpp):
     PUT  /api/state   <- {"clientId":..,"settings":{..},"state":{..}}  -> {"ok":true,"rev":N}
     GET  /api/events  -> text/event-stream; each change sends the full document as one "data:" line
     GET/PUT /api/breaks/<id>  one archived break per file
+    GET /api/logos, PUT /api/logos/<key>, GET /logos/<key>  verified team logo cache
     POST /api/open?view=...   open that page in the system browser
 Everything else is a static file from the repository root.
 """
@@ -30,6 +31,9 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_FILE = os.path.join(ROOT, "tools", ".devstate.json")
 BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
+LOGOS_DIR = os.path.join(ROOT, "tools", ".devlogos")
+MAX_LOGO = 1024 * 1024
+LOGO_KEY = r"[a-z0-9-]{1,80}"
 MAX_BODY = 8 * 1024 * 1024
 
 lock = threading.Condition()
@@ -81,6 +85,22 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, doc)
         if path == "/api/events":
             return self._events()
+        if path == "/api/logos":
+            keys = [n for n in (os.listdir(LOGOS_DIR) if os.path.isdir(LOGOS_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
+            return self._json(200, {"keys": keys})
+        m = re.fullmatch(r"/logos/(%s)" % LOGO_KEY, path)
+        if m:
+            f = os.path.join(LOGOS_DIR, m.group(1))
+            if not os.path.exists(f):
+                return self._json(404, {"ok": False})
+            with open(f, "rb") as fh:
+                body = fh.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path.startswith("/api/breaks/"):
             f = self._break_file(path)
             if not f or not os.path.exists(f):
@@ -116,6 +136,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?")[0]
+        m = re.fullmatch(r"/api/logos/(%s)" % LOGO_KEY, path)
+        if m:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if 0 < n <= MAX_LOGO else b""
+            if body[:4] not in (b"\x89PNG", b"RIFF") and body[:3] != b"\xff\xd8\xff":
+                return self._json(400, {"ok": False})
+            os.makedirs(LOGOS_DIR, exist_ok=True)
+            with open(os.path.join(LOGOS_DIR, m.group(1)), "wb") as fh:
+                fh.write(body)
+            return self._json(200, {"ok": True})
         if path.startswith("/api/breaks/"):
             f = self._break_file(path)
             n = int(self.headers.get("Content-Length") or 0)

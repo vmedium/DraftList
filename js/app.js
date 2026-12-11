@@ -173,6 +173,7 @@
     if (DL.view === 'packing') { DL.packing.start(); return; } // print page only
     DL.settingsUI.build();
     DL.booted = true;
+    DL.logos.start(); // fetch, verify and cache team logos (retries until done)
     DL.preloadLogos();
     DL.applyStyles();
     DL.render();
