@@ -72,7 +72,8 @@
       showTeamsPanel: true,            // on-stream bar of every team (taken ones dimmed)
       teamsPanelY: 120,                // its distance from the top of the frame
       teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
-      teamsPanelH: 210,                // its height; the logos scale to fit
+      teamsPanelH: 220,                // its height; the boxes scale to fit
+      teamsPanelV3: true,
       randomize: false,  // off: no Spin in the team dropdown, no "Randomize the rest" (Testing is unaffected)
       openShown: 3,
       radius: 28,
@@ -396,6 +397,10 @@
       if (obj.teamsPanelY === undefined || obj.teamsPanelY === 1560) d.teamsPanelY = 120;
     }
     d.teamsPanelV2 = true;
+    // Migration: the default height went from 210 to 220. Move a saved old
+    // default over once; a height the host chose is kept.
+    if (!obj.teamsPanelV3 && (obj.teamsPanelH === undefined || obj.teamsPanelH === 210)) d.teamsPanelH = 220;
+    d.teamsPanelV3 = true;
     // Migration: before boxX existed the box was derived from the safe area
     // (fill / alignment). Convert so the box stays exactly where it was.
     if (typeof obj.boxX !== 'number') {

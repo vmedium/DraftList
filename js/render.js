@@ -499,7 +499,7 @@
     }
   }
 
-  // "Teams available": a full-width bar with every team, 16 per row, in
+  // Teams bar: a full-width grid with a box for every team, 16 per row, in
   // team-list order. Available teams are in full color; taken ones are
   // dimmed. Uses the same cached logo files as the list (a team without a
   // logo shows its name).
@@ -511,7 +511,6 @@
     node.hidden = !s.showTeamsPanel || !st.teams.length;
     if (node.hidden) { node.textContent = ''; return; }
     st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
-    var left = st.teams.filter(function (t) { return !taken[t.toLowerCase()]; }).length;
 
     var box = $('box');
     node.style.top = Math.max(0, s.teamsPanelY) + 'px';
@@ -521,11 +520,8 @@
     node.classList.toggle('blur', box.classList.contains('blur'));
     node.classList.toggle('shadow', box.classList.contains('shadow'));
 
+    // No title or count: just the grid, one box per team.
     node.textContent = '';
-    var head = el('div', 'tl-head');
-    head.appendChild(el('span', 'tl-title', 'Teams available'));
-    head.appendChild(el('span', 'tl-count', left + ' of ' + st.teams.length));
-    node.appendChild(head);
     var grid = el('div', 'tl-grid');
     st.teams.forEach(function (t) {
       var item = el('div', 'tl-item' + (taken[t.toLowerCase()] ? ' taken' : ''));
