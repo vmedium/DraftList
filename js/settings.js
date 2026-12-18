@@ -61,6 +61,14 @@
       ]
     },
     {
+      title: 'Teams panel', hint: 'A second box on stream showing the teams nobody has yet, in two rows. Centered left to right; you set how far down it sits.',
+      fields: [
+        { k: 'showTeamsPanel', l: 'Show teams panel', t: 'check' },
+        { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
+        { k: 'teamsPanelTitle', l: 'Title', t: 'text', max: 40, showIf: function (s) { return s.showTeamsPanel; } }
+      ]
+    },
+    {
       title: 'Header & footer', fields: [
         { k: 'title', l: 'Title', t: 'text', max: 60 },
         { k: 'showHeader', l: 'Show header', t: 'check' },

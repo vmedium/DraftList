@@ -1205,3 +1205,33 @@ body.compact .c.editing {
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+/* ---------- Teams available panel (on stream) ---------- */
+.teamsleft {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+  padding: var(--pad);
+  background: var(--box-bg);
+  border: var(--stroke-w) solid var(--stroke);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 24px;
+}
+.teamsleft.blur { -webkit-backdrop-filter: blur(var(--blur)); backdrop-filter: blur(var(--blur)); }
+.teamsleft.shadow { box-shadow: 0 14px 44px rgba(0, 0, 0, 0.14); }
+.tl-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; margin: 0 2px 0.5em; white-space: nowrap; }
+.tl-title { font-weight: 700; }
+.tl-count { font-size: 0.72em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tl-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--tl-cols), var(--tl-cell));
+  gap: var(--tl-gap);
+  justify-content: center;
+}
+.tl-item { width: var(--tl-cell); height: var(--tl-cell); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.tl-logo { width: 100%; height: 100%; object-fit: contain; }
+.tl-name { font-size: calc(var(--tl-cell) * 0.24); font-weight: 600; color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The dock is a controller, not a preview: no panel there. */
+body.compact .teamsleft { display: none; }

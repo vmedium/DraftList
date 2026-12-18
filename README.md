@@ -157,6 +157,7 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 | Section | What's there |
 | --- | --- |
 | Box | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
+| Teams panel | Optional second box on stream: the teams nobody has yet, as two rows of logos. Show/hide, Y position, title |
 | Header & footer | Title, show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |

@@ -499,10 +499,52 @@
     }
   }
 
+  // "Teams available": every team no spot has yet, as two rows of logos (the
+  // same cached logo files the list uses; a team without one shows its name).
+  function renderTeamsPanel() {
+    var node = $('teamsleft');
+    if (!node) return;
+    var s = DL.store.settings, st = DL.store.state, taken = {};
+    st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
+    var left = st.teams.filter(function (t) { return !taken[t.toLowerCase()]; });
+    node.hidden = !s.showTeamsPanel || !left.length;
+    if (node.hidden) { node.textContent = ''; return; }
+
+    var g = DL.geometry(), box = $('box');
+    var perRow = Math.ceil(left.length / 2);
+    var maxW = g.W - 80; // 40px clear of each edge
+    var pad = Math.max(0, s.padding), gap = 8;
+    var cell = Math.floor((maxW - 2 * pad - (perRow - 1) * gap) / perRow);
+    cell = Math.max(30, Math.min(76, cell));
+    node.style.top = Math.max(0, s.teamsPanelY) + 'px';
+    node.style.setProperty('--tl-cell', cell + 'px');
+    node.style.setProperty('--tl-gap', gap + 'px');
+    node.style.setProperty('--tl-cols', String(perRow));
+    node.classList.toggle('blur', box.classList.contains('blur'));
+    node.classList.toggle('shadow', box.classList.contains('shadow'));
+
+    node.textContent = '';
+    var head = el('div', 'tl-head');
+    head.appendChild(el('span', 'tl-title', s.teamsPanelTitle || 'Teams available'));
+    head.appendChild(el('span', 'tl-count', left.length + ' of ' + st.teams.length));
+    node.appendChild(head);
+    var grid = el('div', 'tl-grid');
+    left.forEach(function (t) {
+      var item = el('div', 'tl-item');
+      item.title = t;
+      var logo = DL.teamLogo(t);
+      if (logo) item.appendChild(logoImg(logo, 'tl-logo'));
+      else item.appendChild(el('span', 'tl-name', t.length <= 8 ? t : t.split(' ').pop())); // "Team 12", "Bears"
+      grid.appendChild(item);
+    });
+    node.appendChild(grid);
+  }
+
   DL.render = function () {
     // Setup: the list is there to look at, not to type in, until Start selling.
     document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
     renderReveal();
+    renderTeamsPanel();
     if (DL.editor && DL.editor.isEditing()) { pending = true; return; }
     pending = false;
     var s = DL.store.settings, st = DL.store.state, c = DL.counts();
