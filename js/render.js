@@ -47,6 +47,35 @@
     return Math.min(h, s.canvasH);
   };
 
+  // The least width the buyer list can have and still fit a row at the
+  // smallest font size. It assumes the widest things that can turn up, so
+  // the limit doesn't creep while a break is running: a buyer name at the
+  // longest length the text is sized for, the widest sale type on the list,
+  // a four-figure price. (Same columns and spacing as columnSpec() below.)
+  DL.minBoxW = function () {
+    var s = DL.store.settings, st = DL.store.state;
+    var em = 0, px = 0, cols = 0;
+    if (s.showNum) { em += String(st.rows.length).length * 0.62 + 0.15; cols++; }
+    em += fitEm(BUYER_FIT_EM) + 0.4; cols++;
+    if (DL.showSaleType()) {
+      var chip = 0;
+      [DL.STANDARD_LABEL].concat(s.saleTypes || []).forEach(function (t) {
+        chip = Math.max(chip, 0.72 * (textEm(t, 600) * 1.06 + 1.5));
+      });
+      em += Math.min(12, chip); px += 6; cols++;
+    }
+    if (DL.showPrice()) { em += fitEm(textEm(DL.formatPrice(8888), 600)) + 0.1; px += 3; cols++; }
+    // The team column counts only when the box is NOT allowed to grow for it.
+    if (DL.teamColumnVisible() && !s.widenForTeam) {
+      em += fitEm(teamNameEm(st.teams)) + (st.teams.some(function (t) { return DL.teamLogoSrc(t); }) ? 2.15 : 0);
+      px += 6; cols++;
+    }
+    if (s.showTimes) { em += 4.8; cols++; }
+    em += 1.1 + Math.max(0, cols - 1) * DL.clamp(s.colGap, 0, 3); // row padding + gaps between columns
+    var w = em * Math.max(6, s.minFont) + px + 2 + 2 * Math.max(0, s.padding) + 2 * Math.max(0, s.strokeWidth);
+    return Math.min(Math.ceil(w / 2) * 2, s.canvasW);
+  };
+
   DL.geometry = function () {
     var s = DL.store.settings;
     var W = s.canvasW, H = s.canvasH;
@@ -58,7 +87,7 @@
     };
     // Box: explicit rect, kept on the canvas. The safe area doesn't move it.
     // DL.boxExtraW widens it to the right while the team column shows.
-    var bw = DL.clamp(s.boxW, 0, W), bh = DL.clamp(Math.max(s.boxH, DL.minBoxH()), 0, H);
+    var bw = DL.clamp(Math.max(s.boxW, DL.minBoxW()), 0, W), bh = DL.clamp(Math.max(s.boxH, DL.minBoxH()), 0, H);
     var bx = DL.clamp(s.boxX, 0, Math.max(0, W - bw)), by = DL.clamp(s.boxY, 0, Math.max(0, H - bh));
     bw = Math.min(bw + (DL.boxExtraW || 0), W - bx);
     return { W: W, H: H, safe: safe, box: { x: bx, y: by, w: bw, h: bh } };
