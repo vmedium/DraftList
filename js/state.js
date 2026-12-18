@@ -71,7 +71,7 @@
       widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
       showTeamsPanel: false,           // on-stream panel of the teams still available
       teamsPanelY: 1560,               // its distance from the top of the frame
-      teamsPanelTitle: 'Teams available',
+      teamsPanelH: 210,                // its height; the logos scale to fit
       randomize: false,  // off: no Spin in the team dropdown, no "Randomize the rest" (Testing is unaffected)
       openShown: 3,
       radius: 28,

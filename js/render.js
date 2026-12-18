@@ -499,38 +499,36 @@
     }
   }
 
-  // "Teams available": every team no spot has yet, as two rows of logos (the
-  // same cached logo files the list uses; a team without one shows its name).
+  // "Teams available": a full-width bar with every team, 16 per row, in
+  // team-list order. Available teams are in full color; taken ones are
+  // dimmed. Uses the same cached logo files as the list (a team without a
+  // logo shows its name).
+  var TEAMS_PER_ROW = 16;
   function renderTeamsPanel() {
     var node = $('teamsleft');
     if (!node) return;
     var s = DL.store.settings, st = DL.store.state, taken = {};
-    st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
-    var left = st.teams.filter(function (t) { return !taken[t.toLowerCase()]; });
-    node.hidden = !s.showTeamsPanel || !left.length;
+    node.hidden = !s.showTeamsPanel || !st.teams.length;
     if (node.hidden) { node.textContent = ''; return; }
+    st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
+    var left = st.teams.filter(function (t) { return !taken[t.toLowerCase()]; }).length;
 
-    var g = DL.geometry(), box = $('box');
-    var perRow = Math.ceil(left.length / 2);
-    var maxW = g.W - 80; // 40px clear of each edge
-    var pad = Math.max(0, s.padding), gap = 8;
-    var cell = Math.floor((maxW - 2 * pad - (perRow - 1) * gap) / perRow);
-    cell = Math.max(30, Math.min(76, cell));
+    var box = $('box');
     node.style.top = Math.max(0, s.teamsPanelY) + 'px';
-    node.style.setProperty('--tl-cell', cell + 'px');
-    node.style.setProperty('--tl-gap', gap + 'px');
-    node.style.setProperty('--tl-cols', String(perRow));
+    node.style.height = Math.max(60, s.teamsPanelH) + 'px';
+    node.style.setProperty('--tl-cols', String(TEAMS_PER_ROW));
+    node.style.setProperty('--tl-rows', String(Math.ceil(st.teams.length / TEAMS_PER_ROW)));
     node.classList.toggle('blur', box.classList.contains('blur'));
     node.classList.toggle('shadow', box.classList.contains('shadow'));
 
     node.textContent = '';
     var head = el('div', 'tl-head');
-    head.appendChild(el('span', 'tl-title', s.teamsPanelTitle || 'Teams available'));
-    head.appendChild(el('span', 'tl-count', left.length + ' of ' + st.teams.length));
+    head.appendChild(el('span', 'tl-title', 'Teams available'));
+    head.appendChild(el('span', 'tl-count', left + ' of ' + st.teams.length));
     node.appendChild(head);
     var grid = el('div', 'tl-grid');
-    left.forEach(function (t) {
-      var item = el('div', 'tl-item');
+    st.teams.forEach(function (t) {
+      var item = el('div', 'tl-item' + (taken[t.toLowerCase()] ? ' taken' : ''));
       item.title = t;
       var logo = DL.teamLogo(t);
       if (logo) item.appendChild(logoImg(logo, 'tl-logo'));

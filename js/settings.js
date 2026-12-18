@@ -61,11 +61,11 @@
       ]
     },
     {
-      title: 'Teams panel', hint: 'A second box on stream showing the teams nobody has yet, in two rows. Centered left to right; you set how far down it sits.',
+      title: 'Teams panel', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed.',
       fields: [
         { k: 'showTeamsPanel', l: 'Show teams panel', t: 'check' },
         { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
-        { k: 'teamsPanelTitle', l: 'Title', t: 'text', max: 40, showIf: function (s) { return s.showTeamsPanel; } }
+        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } }
       ]
     },
     {
