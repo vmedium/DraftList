@@ -37,7 +37,10 @@
   function enterFields() {
     var s = DL.store.settings;
     if (DL.store.state.phase === 'assigning' && DL.teamColumnVisible()) return ['team'];
-    return s.showPrice ? ['buyer', 'price'] : ['buyer'];
+    var f = s.showPrice ? ['buyer', 'price'] : ['buyer'];
+    // Random Team: the team is picked right after the price.
+    if (DL.isRandom() && DL.teamColumnVisible()) f.push('team');
+    return f;
   }
 
   function begin(row, field, opts) {
@@ -217,7 +220,7 @@
   function pickItem(it) {
     if (!cur || !it) return;
     cur.pickValue = it.value;
-    var assigning = cur.field === 'team' && DL.store.state.phase === 'assigning';
+    var assigning = cur.field === 'team' && (DL.store.state.phase === 'assigning' || DL.isRandom());
     move(1, assigning ? 'enter' : 'tab');
   }
 

@@ -127,6 +127,17 @@ The safe-area guide and canvas outline stay hidden on page load and appears only
 
 ---
 
+## Break types
+
+Pick the type in **1. Setup**, right under the break name.
+
+| Type | Steps | How it runs |
+| --- | --- | --- |
+| **Draft Order** | Setup → Selling → Teams → Wrap up | Sell every spot first, then give out teams in draft order |
+| **Random Team** | Setup → Selling → Wrap up | Each buyer gets their team right after buying: buyer, price, then the team picker opens |
+
+The next break starts as the same type as the one before it.
+
 ## Settings overview
 
 **Settings** (or **S**) has five tabs: **This break**, **All breaks**, **Look**, **Shortcuts**, **Testing**.

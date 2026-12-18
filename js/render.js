@@ -332,7 +332,7 @@
             }
           } else {
             cell.classList.add('empty');
-            if (ctx.assigning) textSpan(cell, '—');
+            if (ctx.assigning || (DL.isRandom() && DL.hasSale(r))) textSpan(cell, '—');
           }
           break;
         case 'time':
@@ -549,11 +549,12 @@
     var assigning = st.phase === 'assigning';
     var teamVis = DL.teamColumnVisible();
     var box = $('box');
-    box.classList.toggle('team-dim', teamVis && !assigning && s.teamInFilling === 'dim');
+    box.classList.toggle('team-dim', teamVis && !assigning && s.teamInFilling === 'dim' && !DL.isRandom());
 
     // Header
     $('hdr').hidden = !s.showHeader;
-    $('title').textContent = s.title;
+    // A Random Team break shows its own title unless the host set a custom one.
+    $('title').textContent = DL.isRandom() && s.title === DL.BREAK_TYPES.draft ? DL.BREAK_TYPES.random : s.title;
     var bn = st.breakName || '';
     $('break-name').textContent = bn;
     $('break-name').classList.toggle('empty', !bn);

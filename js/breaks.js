@@ -102,7 +102,7 @@
     var st = DL.store.state;
     if (st.step === step) return false;
     if (DL.needsName()) return false;
-    var ahead = DL.STEPS.indexOf(step) > DL.STEPS.indexOf(st.step);
+    var ahead = DL.steps().indexOf(step) > DL.steps().indexOf(st.step);
     var problem = ahead ? stepProblem(step) : '';
     if (problem && !window.confirm(problem + '\n\nMove to ' + DL.STEP_LABELS[step] + ' anyway?')) return false;
     DL.setStep(step);
@@ -123,7 +123,7 @@
     card.hidden = false;
     var c = DL.counts();
     var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
-    var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
+    var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? st.breakType + (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
       : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo(), DL.store.settings.randomize].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
@@ -142,11 +142,12 @@
     var steps = el('div', 'sc-steps');
     steps.setAttribute('role', 'group');
     steps.setAttribute('aria-label', 'Break step');
-    DL.STEPS.forEach(function (k, i) {
+    var all = DL.steps(); // 4 for Draft Order, 3 for Random Team
+    all.forEach(function (k, i) {
       var b = btn((i + 1) + '. ' + DL.STEP_LABELS[k], 'sc-step' + (k === step ? ' on' : ''), function () {
         if (DL.requestStep(k) && k === 'teams') DL.startAssigning();
       });
-      var why = i > DL.STEPS.indexOf(step) ? stepProblem(k) : '';
+      var why = i > all.indexOf(step) ? stepProblem(k) : '';
       if (k !== step && DL.needsName(true)) why = 'name the break first.';
       if (why) { b.classList.add('notready'); b.title = 'Not ready: ' + why; }
       steps.appendChild(b);
@@ -183,7 +184,23 @@
     return wrap;
   }
 
+  // Random Team: one step covers the sale and its team.
+  function buildSellingRandom(card, st, c, soldFull) {
+    var left = c.total - soldFull, noTeam = c.total - c.assigned;
+    cardHead(card, 'selling',
+      left ? 'Add each buyer, Tab to type and price, then pick their team.'
+           : noTeam ? 'Every spot is sold. ' + noTeam + ' still need' + (noTeam === 1 ? 's' : '') + ' a team.'
+                    : 'Every spot is sold and has a team. Next: wrap up.',
+      soldFull, c.total, soldFull + ' of ' + c.total + ' sold · ' + DL.formatPrice(c.revenue));
+    var row = el('div', 'sc-actions');
+    if (left) row.appendChild(btn('Next spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
+    row.appendChild(btn('Go to Wrap up', left || noTeam ? null : 'primary', function () { DL.requestStep('wrap'); }));
+    row.appendChild(undoBtn());
+    card.appendChild(row);
+  }
+
   function buildSelling(card, st, c, soldFull) {
+    if (DL.isRandom()) return buildSellingRandom(card, st, c, soldFull);
     var left = c.total - soldFull;
     cardHead(card, 'selling',
       left ? 'Add each buyer, then press Tab to move to type and price.'
@@ -263,6 +280,20 @@
         if (!a || a === document.body) name.focus();
       }, 0);
     }
+
+    // Break type, right after the name.
+    var type = el('select');
+    Object.keys(DL.BREAK_TYPES).forEach(function (k) {
+      var o = el('option', null, DL.BREAK_TYPES[k]);
+      o.value = k;
+      type.appendChild(o);
+    });
+    type.value = st.breakType;
+    type.addEventListener('change', function () { DL.setBreakType(type.value); DL.render(); });
+    card.appendChild(field('Break type', type));
+    card.appendChild(el('div', 'sc-note', st.breakType === 'random'
+      ? 'Each buyer gets their team right after buying. Steps: Setup, Selling, Wrap up.'
+      : 'Sell every spot first, then give out teams in draft order.'));
 
     var presets = window.DRAFT_PRESETS || {};
     var sel = el('select');

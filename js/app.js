@@ -120,8 +120,8 @@
         DL.editor.startAtNextOpen();
         break;
       case 'p': case 'P':
-        if (!DL.requestStep(DL.store.state.phase === 'filling' ? 'teams' : 'selling')) break;
-        DL.toast(DL.store.state.phase === 'filling' ? 'Step: Selling' : 'Step: Teams');
+        if (!DL.requestStep(DL.store.state.step !== 'selling' ? 'selling' : DL.isRandom() ? 'wrap' : 'teams')) break;
+        DL.toast('Step: ' + DL.STEP_LABELS[DL.store.state.step]);
         if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
       case 'o': case 'O':

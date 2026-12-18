@@ -278,6 +278,23 @@
   DL.STEPS = ['setup', 'selling', 'teams', 'wrap'];
   DL.STEP_LABELS = { setup: 'Setup', selling: 'Selling', teams: 'Teams', wrap: 'Wrap up' };
 
+  // Break types.
+  //  draft:  sell every spot, then give out teams in draft order (4 steps).
+  //  random: each buyer gets their team right after buying, so there is no
+  //          separate Teams step (Setup, Selling, Wrap up).
+  DL.BREAK_TYPES = { draft: 'Draft Order', random: 'Random Team' };
+  DL.isRandom = function () { return DL.store.state.breakType === 'random'; };
+  DL.steps = function () { return DL.isRandom() ? ['setup', 'selling', 'wrap'] : DL.STEPS; };
+
+  DL.setBreakType = function (type) {
+    var st = DL.store.state;
+    if (!DL.BREAK_TYPES[type] || st.breakType === type) return;
+    logEvent({ t: DL.nowISO(), row: null, field: 'breakType', from: st.breakType, to: type });
+    st.breakType = type;
+    if (type === 'random' && st.step === 'teams') { st.step = 'selling'; st.phase = 'filling'; }
+    DL.saveState();
+  };
+
   DL.defaultState = function (teams, presetKey) {
     return {
       version: 1,
@@ -286,6 +303,7 @@
       // it (filling for setup/selling, assigning for teams/wrap).
       step: 'selling',
       phase: 'filling',
+      breakType: 'draft', // 'draft' | 'random' (see DL.BREAK_TYPES)
       history: [],       // [{ id, name, updatedAt, spots, sold, assigned, total }] all breaks
       breakName: '', // e.g. "Break #465 4X Hobby", shown after the title
       presetKey: presetKey || 'nfl',
@@ -434,8 +452,10 @@
     var st = DL.defaultState(teams, typeof o.presetKey === 'string' ? o.presetKey : 'custom');
     var rows = Array.isArray(o.rows) ? o.rows : [];
     st.rows = teams.map(function (_, i) { return sanitizeRow(rows[i]); });
+    st.breakType = o.breakType === 'random' ? 'random' : 'draft';
     st.phase = o.phase === 'assigning' ? 'assigning' : 'filling';
     st.step = DL.STEPS.indexOf(o.step) >= 0 ? o.step : (st.phase === 'assigning' ? 'teams' : 'selling');
+    if (st.breakType === 'random' && st.step === 'teams') st.step = 'selling';
     st.phase = st.step === 'teams' || st.step === 'wrap' ? 'assigning' : 'filling';
     if (typeof o.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(o.id)) st.id = o.id;
     st.history = Array.isArray(o.history) ? o.history.filter(function (h) {
@@ -536,6 +556,8 @@
 
   DL.teamColumnVisible = function () {
     var s = DL.store.settings;
+    // Random Team: the team is given at the sale, so the column is always there.
+    if (DL.isRandom()) return !!s.showTeam;
     return !!s.showTeam && (DL.store.state.phase === 'assigning' || s.teamInFilling !== 'hide');
   };
 
@@ -801,7 +823,7 @@
 
   DL.setStep = function (step) {
     var st = DL.store.state;
-    if (DL.STEPS.indexOf(step) < 0 || st.step === step) return;
+    if (DL.steps().indexOf(step) < 0 || st.step === step) return;
     logEvent({ t: DL.nowISO(), row: null, field: 'step', from: st.step, to: step });
     st.step = step;
     st.phase = step === 'teams' || step === 'wrap' ? 'assigning' : 'filling';
@@ -896,6 +918,7 @@
       var old = DL.store.state;
       var st = DL.defaultState(old.teams, old.presetKey);
       st.step = 'setup';
+      st.breakType = old.breakType; // the next break is usually the same kind
       st.breakName = DL.nextBreakName(old.breakName || '');
       st.history = old.history;
       st.log.push({ t: DL.nowISO(), row: null, field: 'newBreak', from: old.breakName, to: st.breakName });
@@ -1087,6 +1110,7 @@
     var st = DL.store.state;
     // Every spot needs a buyer and a price (not just the name typed so far).
     if (st.phase !== 'filling' || !st.rows.every(function (r) { return r.buyer && r.price != null; })) return;
+    if (st.breakType === 'random') return; // no Teams step to move to
     logEvent({ t: DL.nowISO(), row: null, field: 'step', from: st.step, to: 'teams', source: 'sold out' });
     st.phase = 'assigning';
     st.step = 'teams';
