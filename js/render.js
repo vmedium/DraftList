@@ -47,12 +47,13 @@
     return Math.min(h, s.canvasH);
   };
 
-  // The least width the buyer list can have and still fit a row at the
-  // smallest font size. It assumes the widest things that can turn up, so
-  // the limit doesn't creep while a break is running: a buyer name at the
-  // longest length the text is sized for, the widest sale type on the list,
-  // a four-figure price. (Same columns and spacing as columnSpec() below.)
-  DL.minBoxW = function () {
+  // How wide a full row is, in em of the row text plus a few fixed pixels,
+  // counting every column this break will ever show (the team column too,
+  // even before it appears) and the widest things that can turn up in them:
+  // a buyer name at the longest length the text is sized for, the widest
+  // sale type on the list, a four-figure price. Using the worst case up
+  // front is what lets the list have ONE final text size for the whole break.
+  function fullRowEm() {
     var s = DL.store.settings, st = DL.store.state;
     var em = 0, px = 0, cols = 0;
     if (s.showNum) { em += String(st.rows.length).length * 0.62 + 0.15; cols++; }
@@ -65,16 +66,37 @@
       em += Math.min(12, chip); px += 6; cols++;
     }
     if (DL.showPrice()) { em += fitEm(textEm(DL.formatPrice(8888), 600)) + 0.1; px += 3; cols++; }
-    // The team column counts only when the box is NOT allowed to grow for it.
-    if (DL.teamColumnVisible() && !s.widenForTeam) {
+    if (s.showTeam) {
       em += fitEm(teamNameEm(st.teams)) + (st.teams.some(function (t) { return DL.teamLogoSrc(t); }) ? 2.15 : 0);
       px += 6; cols++;
     }
     if (s.showTimes) { em += 4.8; cols++; }
     em += 1.1 + Math.max(0, cols - 1) * DL.clamp(s.colGap, 0, 3); // row padding + gaps between columns
-    var w = em * Math.max(6, s.minFont) + px + 2 + 2 * Math.max(0, s.padding) + 2 * Math.max(0, s.strokeWidth);
-    return Math.min(Math.ceil(w / 2) * 2, s.canvasW);
+    // + the box's own padding and outline, and a hair for rounding.
+    px += 2 + 2 * Math.max(0, s.padding) + 2 * Math.max(0, s.strokeWidth);
+    return { em: em, px: px };
+  }
+
+  // The least width the list can have: a full row at the smallest font size.
+  DL.minBoxW = function () {
+    var s = DL.store.settings, r = fullRowEm();
+    return Math.min(Math.ceil((r.em * Math.max(6, s.minFont) + r.px) / 2) * 2, s.canvasW);
   };
+
+  // The list's FINAL text size: what fits the full list (every spot, every
+  // column) inside Max width and Max height, within the Min / Max font
+  // sizes. Auto size only ever adds a little to this early on (see fit()).
+  DL.baseFont = function () {
+    var s = DL.store.settings, g = DL.geometry().box, r = fullRowEm();
+    var minF = Math.max(6, s.minFont), maxF = Math.max(minF, s.maxFont);
+    var n = Math.max(1, DL.store.state.rows.length);
+    var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
+    var byHeight = ((g.h - 2 * Math.max(0, s.padding)) / (n + extra)) * 0.55;
+    var byWidth = (g.w - r.px) / r.em;
+    return DL.clamp(Math.min(byHeight, byWidth), minF, maxF);
+  };
+  // How much bigger than that the text starts when the list is empty.
+  DL.EARLY_BOOST = 0.25;
 
   DL.geometry = function () {
     var s = DL.store.settings;
@@ -86,10 +108,10 @@
       h: Math.max(0, H - s.safeTop - s.safeBottom)
     };
     // Box: explicit rect, kept on the canvas. The safe area doesn't move it.
-    // DL.boxExtraW widens it to the right while the team column shows.
+    // Width and height are the MOST the list may use; it is drawn to fit
+    // its content inside them (see fit()).
     var bw = DL.clamp(Math.max(s.boxW, DL.minBoxW()), 0, W), bh = DL.clamp(Math.max(s.boxH, DL.minBoxH()), 0, H);
     var bx = DL.clamp(s.boxX, 0, Math.max(0, W - bw)), by = DL.clamp(s.boxY, 0, Math.max(0, H - bh));
-    bw = Math.min(bw + (DL.boxExtraW || 0), W - bx);
     return { W: W, H: H, safe: safe, box: { x: bx, y: by, w: bw, h: bh } };
   };
 
@@ -224,7 +246,7 @@
     // + the space kept after the name when the box hugs its content
     // (#box.hug .c-buyer has padding-right: 0.35em). Without it the font is
     // sized a touch too big and the longest names get cut off.
-    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + (DL.autoSize() ? 0.4 : 0), label: 'Buyer' });
+    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + 0.4, label: 'Buyer' });
     if (DL.showSaleType()) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
@@ -448,76 +470,50 @@
 
   // Assigning adds a team column. Instead of squeezing the text, widen the
   // box by one team name at the size the text has without that column.
-  DL.boxExtraW = 0;
-  function updateTeamWidening(s, st, cols, teamVis) {
-    var extra = 0;
-    var compactEditor = document.body.classList.contains('compact');
-    if (s.widenForTeam && teamVis && !compactEditor && DL.view !== 'control-compact') {
-      var saved = DL.boxExtraW;
-      DL.boxExtraW = 0; // measure against the normal width
-      var minF = Math.max(6, s.minFont);
-      var f = Math.min(s.maxFont, widthCapFont(cols.filter(function (c) { return c.key !== 'team'; }), s));
-      var vis = DL.visibleRows(), n = vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0);
-      var inner = DL.geometry().box.h - 2 * Math.max(0, s.padding);
-      var extraRows = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
-      f = Math.max(minF, Math.min(f, (inner / (Math.max(1, n) + extraRows)) * 0.55));
-      var teamCol = cols.filter(function (c) { return c.key === 'team'; })[0];
-      extra = Math.round(((teamCol ? teamCol.em : NAME_EM.team) + s.colGap) * f);
-      DL.boxExtraW = saved;
-    }
-    if (extra !== DL.boxExtraW) {
-      DL.boxExtraW = extra;
-      if (!compactEditor) place($('box'), DL.geometry().box);
-    }
-  }
-
+  // Size the list's text and let the box fit its content.
+  //
+  //  - The text's final size is DL.baseFont(): what fits the full list.
+  //  - With Auto size on, the list starts short (sold spots + a few open) and
+  //    its text starts up to 25% bigger, easing down evenly to the final
+  //    size as the list fills. With it off, every spot shows at the final
+  //    size from the start.
+  //  - Either way the box is as wide and as tall as its content, never more
+  //    than Max width x Max height.
   function fit(s, n, hasFooter, collapsed, cols) {
     var box = $('box');
     n = Math.max(1, n);
     var minF = Math.max(6, s.minFont), maxF = Math.max(minF, s.maxFont);
-    var compactEditorW = document.body.classList.contains('compact');
-    // Text never grows past the size where names stop fitting across.
-    if (!compactEditorW && cols) maxF = Math.max(minF, Math.min(maxF, widthCapFont(cols, s)));
-    var boxH = DL.geometry().box.h;
-    var inner = boxH - 2 * Math.max(0, s.padding);
-    var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + (hasFooter ? 1.3 : 0);
-    var est = inner / (n + extra);
     var compactEditor = document.body.classList.contains('compact');
-    box.classList.toggle('collapsed', collapsed && !compactEditor);
-    if (collapsed && !compactEditor) {
-      // Rows get a fixed height from the font (up to Max font size) and the
-      // box shrinks to its content, never taller than its Height setting.
-      var f = DL.clamp(est * 0.55, minF, maxF);
-      box.style.setProperty('--rfont', f.toFixed(2) + 'px');
-      box.style.setProperty('--row-h', (f / 0.55).toFixed(2) + 'px');
-      // Header: the size it would have with every row showing, a little
-      // bigger while collapsed, but never so big the title gets cut off.
-      var hFull = (inner / (DL.store.state.rows.length + extra)) * 0.72;
-      box.style.setProperty('--hfont', DL.clamp(Math.max(hFull, f * 0.8), minF, maxF * 1.2).toFixed(2) + 'px');
-      box.style.height = 'auto';
-      box.style.maxHeight = boxH + 'px';
-      hugWidth(box, s);
-      fitHeader(box, minF);
+    box.classList.toggle('collapsed', !compactEditor);
+    if (compactEditor) {
+      // The dock has its own fixed text sizes (styles.css); nothing to fit.
+      box.style.setProperty('--rfont', '12px');
+      box.style.setProperty('--hfont', '13.5px');
       return;
     }
-    if (!compactEditor) {
-      box.style.height = boxH + 'px';
-      box.style.maxHeight = '';
-    }
-    box.style.setProperty('--hfont', DL.clamp(est * 0.72, minF, maxF * 1.2).toFixed(2) + 'px');
-    box.style.setProperty('--rfont', DL.clamp(est * 0.55, minF, maxF).toFixed(2) + 'px');
-    // Measure the real list height (header/footer now sized) and refine.
-    var listH = $('list').clientHeight;
-    if (listH > 0) box.style.setProperty('--rfont', DL.clamp((listH / n) * 0.55, minF, maxF).toFixed(2) + 'px');
-    if (!compactEditor) { hugWidth(box, s); fitHeader(box, minF); }
+    var total = Math.max(1, DL.store.state.rows.length);
+    var base = DL.baseFont();
+    var early = collapsed ? DL.EARLY_BOOST * (1 - Math.min(1, n / total)) : 0;
+    // Bigger early on, but never past Max font size or the width the
+    // columns showing right now can take.
+    var f = Math.min(base * (1 + early), maxF, Math.max(base, widthCapFont(cols, s)));
+    f = Math.max(minF, f);
+    box.style.setProperty('--rfont', f.toFixed(2) + 'px');
+    box.style.setProperty('--row-h', (f / 0.55).toFixed(2) + 'px');
+    box.style.setProperty('--hfont', DL.clamp(f * 1.31, minF, maxF * 1.2).toFixed(2) + 'px');
+    box.style.height = 'auto';
+    box.style.maxHeight = DL.geometry().box.h + 'px';
+    hugWidth(box, s);
+    fitHeader(box, minF);
   }
 
   // Auto size: the box is only as wide as its contents need (longest name,
   // chips, prices, header), up to its Width setting, so there's no dead gap.
   function hugWidth(box, s) {
     var w = DL.geometry().box.w;
-    box.classList.toggle('hug', DL.autoSize());
-    if (DL.autoSize()) {
+    // Always: as wide as the content needs, never wider than Max width.
+    box.classList.add('hug');
+    if (true) {
       box.style.width = 'max-content';
       box.style.maxWidth = w + 'px';
       box.style.minWidth = '';
@@ -744,7 +740,6 @@
     // Columns
     var cols = columnSpec(s, st, teamVis);
     box.style.setProperty('--cols', cols.map(function (x) { return x.w; }).join(' '));
-    updateTeamWidening(s, st, cols, teamVis);
     var ch = $('colhead');
     ch.textContent = '';
     ch.hidden = !s.showColumnLabels;

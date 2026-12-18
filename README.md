@@ -173,15 +173,20 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 
 | Section | What's there |
 | --- | --- |
-| Buyer list | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
+| Buyer list | Extra options for the list box (background, outline, corners). Position and size are in **Move & size** (the arrows in the View row) |
 | Marquee | Marquee text and speed |
 | Header & footer | Title, show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
 
-**Auto size box** (Look → Box, on by default): on stream, show only sold spots plus the next few open ones (*Open spots shown*, default 3) and a "+ N open spots" line. The box shrinks to fit (height and width: it is only as wide as the names, chips and prices need, up to Width) and the text grows, up to **Max font size** (Typography), then shrinks again as the list fills up. The dock always lists every spot.
+**How the buyer list is sized** (Move & size → Buyer list):
 
-**Sizing rule:** with Auto size box off, the list always shows every row (one per team) and never scrolls or paginates. Rows divide the box height evenly and font size is derived from row height, clamped between your min and max.
+- **Max width** and **Max height** are the most the list may use. It is always drawn to fit its content inside them, so there is never empty space after the names.
+- The text has **one final size**: whatever fits the full list (every spot, every column the break will show, the team column included) inside those limits and between the Min and Max font sizes. Neither limit can be set lower than the full list needs at the smallest font size.
+- **Start small and grow as spots sell** (on by default): the list shows sold spots plus the next few open ones (*Open spots shown*, default 3) with a "+ N open spots" line, and its text starts up to 25% larger, easing down to the final size as the list fills. Off: every spot shows at the final size from the start.
+- The dock always lists every spot. Dragging Max width or Max height previews the full-size list on stream.
+
+
 
 ---
 

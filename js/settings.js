@@ -37,9 +37,8 @@
     // ---- Look: set once ----
     { group: 'Look' },
     {
-      title: 'Buyer list', open: true, hint: 'Its position, size and the Auto size options are under the arrows in the View row at the top (Move & size).',
+      title: 'Buyer list', open: true, hint: 'Its position and size are under the arrows in the View row at the top (Move & size). The list is always drawn to fit its content, inside the Max width and Max height set there.',
       fields: [
-        { k: 'openShown', l: 'Open spots shown (with Auto size)', t: 'number', min: 0, max: 50, showIf: function (s) { return s.autoSizeBox; } },
         {
           t: 'more', l: 'More buyer list options', fields: [
             { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
@@ -144,14 +143,13 @@
       fields: [
         { k: 'boxX', l: 'X position', t: 'range', min: 0, max: 900, step: 2, unit: 'px' },
         { k: 'boxY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
-        // With Auto size on these are ceilings ("Max"); off, they are the size.
-        // Neither can go below what the list needs at the smallest font size.
-        { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); },
-          dynLabel: function (s) { return s.autoSizeBox ? 'Max width' : 'Width'; }, sizePreview: true },
-        { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); },
-          dynLabel: function (s) { return s.autoSizeBox ? 'Max height' : 'Height'; }, sizePreview: true },
-        { k: 'autoSizeBox', l: 'Auto size (hug the content, bigger text early on)', t: 'check' },
-        { k: 'widenForTeam', l: 'Auto widen for the team column', t: 'check' }
+        // The most the list may use. It is drawn to fit its content inside
+        // these, and neither can go below what the full list needs at the
+        // smallest font size.
+        { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true },
+        { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); }, sizePreview: true },
+        { k: 'autoSizeBox', l: 'Start small and grow as spots sell', t: 'check' },
+        { k: 'openShown', l: 'Open spots shown', t: 'range', min: 0, max: 10, step: 1, unit: '', showIf: function (s) { return s.autoSizeBox; } }
       ]
     },
     {
@@ -667,7 +665,7 @@
   var tabs = {};
 
   // Move & size: put the team board and marquee back where they started.
-  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'autoSizeBox', 'widenForTeam', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
+  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'autoSizeBox', 'openShown', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
   function buildLayoutReset(box) {
     box.className = 'tab-banner layout-reset';
     box.appendChild(button('Reset', null, function () {

@@ -63,13 +63,13 @@
       // visual guide in the editor (it doesn't move the box).
       boxX: 40,
       boxY: 400,
-      boxW: 600,
+      boxW: 770,   // the most the list may use, team column included
       boxH: 1100,
       // Auto size box: show sold spots + the next few open ones, box shrinks
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
       boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
-      widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
+      sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)
       marqueeAttach: true,             // sits directly under the team board
@@ -429,6 +429,14 @@
     // Migration: default logo size went from 100% to 200%.
     if (!obj.teamsPanelV5 && (obj.teamsLogoScale === undefined || obj.teamsLogoScale === 100)) d.teamsLogoScale = 200;
     d.teamsPanelV5 = true;
+    // Migration: Max width used to exclude the team column (the box grew past
+    // it in Teams when "widen" was on). It now includes it, so a width saved
+    // under the old meaning is raised by about one team column to keep the
+    // same footprint and text size.
+    if (!obj.sizingV2 && typeof obj.boxW === 'number' && obj.widenForTeam !== false) {
+      d.boxW = Math.min(Math.max(100, d.canvasW - Math.max(0, d.boxX)), d.boxW + 170);
+    }
+    d.sizingV2 = true;
     // Migration: before boxX existed the box was derived from the safe area
     // (fill / alignment). Convert so the box stays exactly where it was.
     if (typeof obj.boxX !== 'number') {
