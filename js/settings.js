@@ -101,8 +101,10 @@
     {
       title: 'Columns', fields: [
         { k: 'showNum', l: 'Spot #', t: 'check' },
-        { k: 'showSaleType', l: 'Sale type', t: 'check' },
-        { k: 'showPrice', l: 'Price', t: 'check' },
+        { k: 'showSaleType', l: 'Sale type (Draft Order breaks)', t: 'check' },
+        { k: 'showPrice', l: 'Price (Draft Order breaks)', t: 'check' },
+        { k: 'showSaleTypeRandom', l: 'Sale type (Random Team breaks)', t: 'check' },
+        { k: 'showPriceRandom', l: 'Price (Random Team breaks)', t: 'check' },
         { k: 'showTeam', l: 'Team', t: 'check' },
         { k: 'showLogos', l: 'Team logos (list, reveal and dropdown)', t: 'check' },
         { k: 'teamInFilling', l: 'Team column while filling', t: 'select', o: [['hide', 'Hidden'], ['dim', 'Dimmed'], ['show', 'Shown']] },

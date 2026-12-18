@@ -110,6 +110,9 @@
       showNum: true,
       showSaleType: true,
       showPrice: true,
+      // Random Team breaks are just buyer + team by default.
+      showSaleTypeRandom: false,
+      showPriceRandom: false,
       showTeam: true,
       teamInFilling: 'hide', // hide | dim | show
       colGap: 0.5, // space between columns, in em of the row text
@@ -291,6 +294,12 @@
   DL.BREAK_TYPES = { draft: 'Draft Order', random: 'Random Team' };
   DL.isRandom = function () { return DL.store.state.breakType === 'random'; };
   DL.steps = function () { return DL.isRandom() ? ['setup', 'selling', 'wrap'] : DL.STEPS; };
+
+  // Which columns the open break shows: each break type has its own switches.
+  DL.showPrice = function () { var s = DL.store.settings; return !!(DL.isRandom() ? s.showPriceRandom : s.showPrice); };
+  DL.showSaleType = function () { var s = DL.store.settings; return !!(DL.isRandom() ? s.showSaleTypeRandom : s.showSaleType); };
+  // A finished sale: a buyer, plus a price when this break tracks prices.
+  DL.isSold = function (r) { return !!r.buyer && (r.price != null || !DL.showPrice()); };
 
   DL.setBreakType = function (type) {
     var st = DL.store.state;
@@ -1130,13 +1139,13 @@
   }
 
   // Add one random sale to the next open spot. Returns false when sold out.
-  function allSold(st) { return st.rows.every(function (r) { return r.buyer && r.price != null; }); }
+  function allSold(st) { return st.rows.every(DL.isSold); }
 
   // The last open spot just sold while filling: move on to assigning teams.
   function soldOutCheck() {
     var st = DL.store.state;
     // Every spot needs a buyer and a price (not just the name typed so far).
-    if (st.phase !== 'filling' || !st.rows.every(function (r) { return r.buyer && r.price != null; })) return;
+    if (st.phase !== 'filling' || !st.rows.every(DL.isSold)) return;
     if (st.breakType === 'random') return; // no Teams step to move to
     logEvent({ t: DL.nowISO(), row: null, field: 'step', from: st.step, to: 'teams', source: 'sold out' });
     st.phase = 'assigning';

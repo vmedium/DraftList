@@ -73,10 +73,10 @@
 
   function stepProblem(step) {
     var st = DL.store.state, n = st.rows.length;
-    var unsold = st.rows.filter(function (r) { return !(r.buyer && r.price != null); }).length;
+    var unsold = st.rows.filter(function (r) { return !DL.isSold(r); }).length;
     var noTeam = st.rows.filter(function (r) { return !r.team; }).length;
     if ((step === 'teams' || step === 'wrap') && unsold) {
-      return unsold + ' of ' + n + ' spot' + (n === 1 ? '' : 's') + (unsold === 1 ? " isn't" : " aren't") + ' sold yet (buyer and price).';
+      return unsold + ' of ' + n + ' spot' + (n === 1 ? '' : 's') + (unsold === 1 ? " isn't" : " aren't") + ' sold yet (' + (DL.showPrice() ? 'buyer and price' : 'no buyer') + ').';
     }
     if (step === 'wrap' && noTeam) {
       return noTeam + ' of ' + n + ' spot' + (n === 1 ? '' : 's') + (noTeam === 1 ? " doesn't" : " don't") + ' have a team yet.';
@@ -122,9 +122,9 @@
     if (DL.readOnly) { card.hidden = true; cardKey = ''; return; }
     card.hidden = false;
     var c = DL.counts();
-    var soldFull = st.rows.filter(function (r) { return r.buyer && r.price != null; }).length;
+    var soldFull = st.rows.filter(DL.isSold).length;
     var key = st.step + '|' + st.id + '|' + (st.step === 'setup' ? st.breakType + (st.breakName ? 'n' : 'u') + st.teams.length + st.presetKey + st.history.length
-      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo(), DL.store.settings.randomize].join(','));
+      : [c.sold, soldFull, c.assigned, c.revenue, c.total, DL.canUndo(), DL.canRedo(), DL.store.settings.randomize, DL.showPrice(), DL.showSaleType()].join(','));
     if (key === cardKey) return; // don't rebuild under the host's cursor
     cardKey = key;
     card.textContent = '';
@@ -188,10 +188,12 @@
   function buildSellingRandom(card, st, c, soldFull) {
     var left = c.total - soldFull, noTeam = c.total - c.assigned;
     cardHead(card, 'selling',
-      left ? 'Add each buyer, Tab to type and price, then pick their team.'
+      left ? (DL.showPrice() || DL.showSaleType() ? 'Add each buyer, Tab to ' +
+                [DL.showSaleType() ? 'type' : '', DL.showPrice() ? 'price' : ''].filter(Boolean).join(' and ') + ', then pick their team.'
+              : 'Add each buyer, then pick their team.')
            : noTeam ? 'Every spot is sold. ' + noTeam + ' still need' + (noTeam === 1 ? 's' : '') + ' a team.'
                     : 'Every spot is sold and has a team. Next: wrap up.',
-      soldFull, c.total, soldFull + ' of ' + c.total + ' sold · ' + DL.formatPrice(c.revenue));
+      soldFull, c.total, soldFull + ' of ' + c.total + ' sold' + (DL.showPrice() ? ' · ' + DL.formatPrice(c.revenue) : ''));
     var row = el('div', 'sc-actions');
     if (left) row.appendChild(btn('Next spot', 'primary', function () { DL.editor.startAtNextOpen(); }));
     row.appendChild(btn('Go to Wrap up', left || noTeam ? null : 'primary', function () { DL.requestStep('wrap'); }));

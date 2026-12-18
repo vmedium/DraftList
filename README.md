@@ -138,6 +138,8 @@ Pick the type in **1. Setup**, right under the break name.
 
 The next break starts as the same type as the one before it.
 
+A Random Team break shows just **buyer and team** by default. Its price and sale type columns have their own switches under Settings → Look → Columns.
+
 ## Settings overview
 
 **Settings** (or **S**) has five tabs: **This break**, **All breaks**, **Look**, **Shortcuts**, **Testing**.

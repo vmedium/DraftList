@@ -181,7 +181,7 @@
     // (#box.hug .c-buyer has padding-right: 0.35em). Without it the font is
     // sized a touch too big and the longest names get cut off.
     cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + (s.autoSizeBox ? 0.4 : 0), label: 'Buyer' });
-    if (s.showSaleType) {
+    if (DL.showSaleType()) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
       // Chip = text at 0.72em (weight 600) + 0.6em padding each side, in
@@ -205,7 +205,7 @@
       // + a few px: small text renders a touch wider than it measures.
       cols.push({ key: 'saleType', w: chipEm ? 'calc(' + tw.toFixed(2) + 'em + 6px)' : tw.toFixed(2) + 'em', em: tw, label: chipEm ? 'Type' : '' });
     }
-    if (s.showPrice) {
+    if (DL.showPrice()) {
       // Prices are weight 600 with tabular figures: measure the widest one.
       var priceEm = textEm('$000', 600);
       st.rows.forEach(function (r) {

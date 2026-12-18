@@ -28,8 +28,8 @@
 
   function navFields() {
     var s = DL.store.settings, f = ['buyer'];
-    if (s.showSaleType) f.push('saleType');
-    if (s.showPrice) f.push('price');
+    if (DL.showSaleType()) f.push('saleType');
+    if (DL.showPrice()) f.push('price');
     if (DL.teamColumnVisible()) f.push('team');
     return f;
   }
@@ -37,7 +37,7 @@
   function enterFields() {
     var s = DL.store.settings;
     if (DL.store.state.phase === 'assigning' && DL.teamColumnVisible()) return ['team'];
-    var f = s.showPrice ? ['buyer', 'price'] : ['buyer'];
+    var f = DL.showPrice() ? ['buyer', 'price'] : ['buyer'];
     // Random Team: the team is picked right after the price.
     if (DL.isRandom() && DL.teamColumnVisible()) f.push('team');
     return f;
