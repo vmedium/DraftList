@@ -246,7 +246,22 @@
   }
 
   function buildSetup(card, st) {
-    cardHead(card, 'setup', 'Name this break and choose the team list. Then start selling.');
+    cardHead(card, 'setup', 'Choose the break type, name it and pick the team list. Then start selling.');
+
+    // Break type first: it decides how the rest of the break runs.
+    var type = el('select');
+    Object.keys(DL.BREAK_TYPES).forEach(function (k) {
+      var o = el('option', null, DL.BREAK_TYPES[k]);
+      o.value = k;
+      type.appendChild(o);
+    });
+    type.value = st.breakType;
+    type.addEventListener('change', function () { DL.setBreakType(type.value); DL.render(); });
+    card.appendChild(field('Break type', type));
+    card.appendChild(el('div', 'sc-note', st.breakType === 'random'
+      ? 'Each buyer gets their team right after buying. Steps: Setup, Selling, Wrap up.'
+      : 'Sell every spot first, then give out teams in draft order.'));
+
 
     var name = el('input');
     name.type = 'text';
@@ -282,20 +297,6 @@
         if (!a || a === document.body) name.focus();
       }, 0);
     }
-
-    // Break type, right after the name.
-    var type = el('select');
-    Object.keys(DL.BREAK_TYPES).forEach(function (k) {
-      var o = el('option', null, DL.BREAK_TYPES[k]);
-      o.value = k;
-      type.appendChild(o);
-    });
-    type.value = st.breakType;
-    type.addEventListener('change', function () { DL.setBreakType(type.value); DL.render(); });
-    card.appendChild(field('Break type', type));
-    card.appendChild(el('div', 'sc-note', st.breakType === 'random'
-      ? 'Each buyer gets their team right after buying. Steps: Setup, Selling, Wrap up.'
-      : 'Sell every spot first, then give out teams in draft order.'));
 
     var presets = window.DRAFT_PRESETS || {};
     var sel = el('select');
