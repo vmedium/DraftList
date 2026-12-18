@@ -610,7 +610,7 @@
     // Toolbar sort buttons show the current order.
     var sb = document.querySelectorAll('[data-sort]');
     for (var k = 0; k < sb.length; k++) {
-      var on = sb[k].getAttribute('data-sort') === (s.sortBy === 'time' ? 'time' : 'price');
+      var on = sb[k].getAttribute('data-sort') === DL.sortBy();
       sb[k].classList.toggle('on', on);
       sb[k].setAttribute('aria-pressed', String(on));
     }

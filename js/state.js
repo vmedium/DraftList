@@ -118,7 +118,8 @@
       emptyLabel: '—',
       showTimes: false,
       // Rows
-      sortBy: 'price', // price (highest first) | time (first sold first)
+      sortBy: 'price', // Draft Order breaks: price (highest first) | time (first sold first)
+      sortByRandom: 'time', // Random Team breaks: entry time by default (there is no draft order)
       zebra: true,
       separators: false,
       highlightRecent: true,
@@ -391,6 +392,7 @@
     d.saleTypes = d.saleTypes.map(renamedType).filter(function (t, i, a) { return a.indexOf(t) === i; });
     d.defaultSaleType = renamedType(d.defaultSaleType);
     if (d.sortBy !== 'time') d.sortBy = 'price';
+    if (d.sortByRandom !== 'price') d.sortByRandom = 'time';
     d.settingsV2 = true;
     // Migration: the teams panel first shipped off, at Y 1560. It is now on
     // by default at Y 120; move settings saved with the old defaults over once.
@@ -596,8 +598,13 @@
    *  - time:  soldAt ascending (entry order).
    * The # column shows the position in this order.
    */
+  // Each break type remembers its own sort: Draft Order starts on price,
+  // Random Team on entry time.
+  DL.sortKey = function () { return DL.isRandom() ? 'sortByRandom' : 'sortBy'; };
+  DL.sortBy = function () { return DL.store.settings[DL.sortKey()] === 'time' ? 'time' : 'price'; };
+
   DL.displayOrder = function (sortBy) {
-    var rows = DL.store.state.rows, by = sortBy || DL.store.settings.sortBy;
+    var rows = DL.store.state.rows, by = sortBy || DL.sortBy();
     // While a row is being typed into, the editor holds the order steady.
     if (!sortBy && DL.orderHold && DL.orderHold.length === rows.length) return DL.orderHold.slice();
     var sold = [], open = [];
@@ -637,7 +644,8 @@
   // by entry time moves rows but each keeps its pick number.
   DL.pickNumbers = function () {
     var picks = [];
-    DL.displayOrder('price').forEach(function (i, pos) { picks[i] = pos + 1; });
+    // Random Team has no draft order: the numbers simply count down the list.
+    DL.displayOrder(DL.isRandom() ? DL.sortBy() : 'price').forEach(function (i, pos) { picks[i] = pos + 1; });
     return picks;
   };
 

@@ -479,7 +479,7 @@
     r.appendChild(button('Reset look', 'danger', function () {
       if (!window.confirm('Reset the look to defaults? Breaks, list data and sale types are not touched.')) return;
       var old = S(), fresh = DL.defaultSettings();
-      ['saleTypes', 'defaultSaleType', 'sortBy', 'randomize'].forEach(function (k) { fresh[k] = old[k]; });
+      ['saleTypes', 'defaultSaleType', 'sortBy', 'sortByRandom', 'randomize'].forEach(function (k) { fresh[k] = old[k]; });
       DL.store.settings = fresh;
       DL.saveSettings();
       refreshAll();

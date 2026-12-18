@@ -125,8 +125,8 @@
         if (DL.store.state.phase === 'assigning') DL.startAssigning();
         break;
       case 'o': case 'O':
-        DL.settingsUI.set('sortBy', DL.store.settings.sortBy === 'time' ? 'price' : 'time');
-        DL.toast(DL.store.settings.sortBy === 'time' ? 'Sorted by entry time' : 'Sorted by price');
+        DL.settingsUI.set(DL.sortKey(), DL.sortBy() === 'time' ? 'price' : 'time');
+        DL.toast(DL.sortBy() === 'time' ? 'Sorted by entry time' : 'Sorted by price');
         break;
       case 't': case 'T':
         toggleSetting('showTimes', 'Sold-time column on', 'Sold-time column off');
@@ -194,7 +194,7 @@
     document.getElementById('gear').addEventListener('click', function () { DL.togglePanel(); });
     DL.breaksUI.initToolbar();
     Array.prototype.forEach.call(document.querySelectorAll('[data-sort]'), function (b) {
-      b.addEventListener('click', function () { DL.settingsUI.set('sortBy', b.getAttribute('data-sort')); });
+      b.addEventListener('click', function () { DL.settingsUI.set(DL.sortKey(), b.getAttribute('data-sort')); });
     });
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-step]'), function (b) {
       b.addEventListener('click', function () { DL.requestStep(b.getAttribute('data-step')); });
