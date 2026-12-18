@@ -147,7 +147,8 @@
         { k: 'boxX', l: 'X position', t: 'range', min: 0, max: 900, step: 2, unit: 'px' },
         { k: 'boxY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
         { k: 'boxW', l: 'Width (most it uses)', t: 'range', min: 240, max: 1080, step: 2, unit: 'px' },
-        { k: 'boxH', l: 'Height (most it uses)', t: 'range', min: 200, max: 1800, step: 2, unit: 'px' }
+        // Can't go below the height every spot needs at the smallest font size.
+        { k: 'boxH', l: 'Height (most it uses)', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); } }
       ]
     },
     {
@@ -276,6 +277,13 @@
     var s = S(), colors = DL.effectiveColors();
     controls.forEach(function (c) {
       var d = c.def, v = d.state ? DL.store.state[d.k] || '' : s[d.k];
+      if (d.dynMin) {
+        // A lower limit that depends on other settings: the slider stops
+        // there, and a saved value under it is shown (and used) as the limit.
+        var lo = Math.min(d.dynMin(), d.max);
+        c.ctl.min = lo;
+        if (v < lo) v = lo;
+      }
       if (d.showIf) c.wrap.hidden = !d.showIf(s);
       if (d.disabledIf) { var dis = d.disabledIf(s); c.ctl.disabled = dis; c.wrap.classList.toggle('disabled', dis); }
       // A slider's number must follow it while you drag (it has focus then).

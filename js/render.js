@@ -34,6 +34,19 @@
   };
 
   // Canvas, safe area and box rectangles in canvas pixels.
+  // The least height the buyer list can have and still show every spot at
+  // the smallest font size (Look > Typography > Min font size): one row per
+  // spot plus the header, column labels and footer when they are on, plus the
+  // padding. Below this the rows could not fit, so the Height setting is
+  // never allowed under it. (Same arithmetic as fit() below.)
+  DL.minBoxH = function () {
+    var s = DL.store.settings, n = Math.max(1, DL.store.state.rows.length);
+    var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
+    var inner = (n + extra) * Math.max(6, s.minFont) / 0.55;
+    var h = Math.ceil((inner + 2 * Math.max(0, s.padding)) / 2) * 2; // even, like the slider's steps
+    return Math.min(h, s.canvasH);
+  };
+
   DL.geometry = function () {
     var s = DL.store.settings;
     var W = s.canvasW, H = s.canvasH;
@@ -45,7 +58,7 @@
     };
     // Box: explicit rect, kept on the canvas. The safe area doesn't move it.
     // DL.boxExtraW widens it to the right while the team column shows.
-    var bw = DL.clamp(s.boxW, 0, W), bh = DL.clamp(s.boxH, 0, H);
+    var bw = DL.clamp(s.boxW, 0, W), bh = DL.clamp(Math.max(s.boxH, DL.minBoxH()), 0, H);
     var bx = DL.clamp(s.boxX, 0, Math.max(0, W - bw)), by = DL.clamp(s.boxY, 0, Math.max(0, H - bh));
     bw = Math.min(bw + (DL.boxExtraW || 0), W - bx);
     return { W: W, H: H, safe: safe, box: { x: bx, y: by, w: bw, h: bh } };
