@@ -1251,7 +1251,8 @@ body.compact .c.editing {
   border-radius: 6px;
   background: var(--zebra);
 }
-.tl-logo { width: 100%; height: 100%; object-fit: contain; }
+/* Logo size setting: scales from the middle of its box; past 100% the box clips it. */
+.tl-logo { width: 100%; height: 100%; object-fit: contain; transform: scale(var(--tl-scale, 1)); transform-origin: 50% 50%; }
 .tl-name { font-size: 13px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Taken: the box stays, its logo goes dark and dim. */
 .tl-item.taken { background: transparent; }

@@ -65,7 +65,8 @@
       fields: [
         { k: 'showTeamsPanel', l: 'Show teams panel', t: 'check' },
         { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
-        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } }
+        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
+        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400, showIf: function (s) { return s.showTeamsPanel; } }
       ]
     },
     {
