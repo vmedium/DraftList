@@ -179,7 +179,7 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
 
-**How the buyer list is sized** (Move & size → Buyer list):
+**How the buyer list is sized** (limits in Move & size → Buyer list; the growth options in Settings → Look → Buyer list):
 
 - **Max width** and **Max height** are the most the list may use. It is always drawn to fit its content inside them, so there is never empty space after the names.
 - The text has **one final size**: whatever fits the full list (every spot, every column the break will show, the team column included) inside those limits and between the Min and Max font sizes. Neither limit can be set lower than the full list needs at the smallest font size.
