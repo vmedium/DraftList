@@ -69,6 +69,7 @@
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
       boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
+      earlyBoost: 50,     // percent: how much larger the list's text is when it is empty (eases to 0 as it fills)
       sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)

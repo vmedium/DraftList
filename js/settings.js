@@ -148,7 +148,8 @@
         // smallest font size.
         { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true },
         { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); }, sizePreview: true },
-        { k: 'autoSizeBox', l: 'Start larger and shrink as spots sell', t: 'check' },
+        { k: 'autoSizeBox', l: 'Larger text while the list is short', t: 'check' },
+        { k: 'earlyBoost', l: 'How much larger at the start', t: 'range', min: 0, max: 100, step: 5, unit: '%', showIf: function (s) { return s.autoSizeBox; } },
         { k: 'openShown', l: 'Open spots shown', t: 'range', min: 0, max: 10, step: 1, unit: '', showIf: function (s) { return s.autoSizeBox; } }
       ]
     },
@@ -665,7 +666,7 @@
   var tabs = {};
 
   // Move & size: put the team board and marquee back where they started.
-  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'autoSizeBox', 'openShown', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
+  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'autoSizeBox', 'earlyBoost', 'openShown', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
   function buildLayoutReset(box) {
     box.className = 'tab-banner layout-reset';
     box.appendChild(button('Reset', null, function () {

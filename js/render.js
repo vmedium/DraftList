@@ -95,8 +95,9 @@
     var byWidth = (g.w - r.px) / r.em;
     return DL.clamp(Math.min(byHeight, byWidth), minF, maxF);
   };
-  // How much bigger than that the text starts when the list is empty.
-  DL.EARLY_BOOST = 0.25;
+  // How much bigger than that the text is when the list is empty: the
+  // "How much larger" setting, as a fraction (0.5 = 50% larger).
+  DL.earlyBoost = function () { return DL.clamp(Number(DL.store.settings.earlyBoost) || 0, 0, 150) / 100; };
 
   DL.geometry = function () {
     var s = DL.store.settings;
@@ -473,7 +474,8 @@
   // Size the list's text and let the box fit its content.
   //
   //  - The text's final size is DL.baseFont(): what fits the full list.
-  //  - With "Start larger and shrink" on, the text starts up to 25% larger
+  //  - With "Larger text while the list is short" on, the text starts larger
+  //    (by the "How much larger at the start" setting)
   //    and eases down evenly to the final size as the list fills. (Only sold
   //    spots plus a few open ones are listed meanwhile, so the box is short.) With it off, every spot shows at the final
   //    size from the start.
@@ -493,7 +495,7 @@
     }
     var total = Math.max(1, DL.store.state.rows.length);
     var base = DL.baseFont();
-    var early = collapsed ? DL.EARLY_BOOST * (1 - Math.min(1, n / total)) : 0;
+    var early = collapsed ? DL.earlyBoost() * (1 - Math.min(1, n / total)) : 0;
     // Bigger early on, but never past Max font size or the width the
     // columns showing right now can take.
     var f = Math.min(base * (1 + early), maxF, Math.max(base, widthCapFont(cols, s)));
@@ -523,7 +525,9 @@
       if (hdr && !hdr.hidden && title) {
         var rf = parseFloat(box.style.getPropertyValue('--rfont')) || 20;
         var hf = parseFloat(box.style.getPropertyValue('--hfont')) || rf;
-        var floor = Math.min(hf, rf * 0.9);
+        // (It used to be allowed down to 90% of the row text, which left a
+        // short list with a title smaller than its rows.)
+        var floor = Math.min(hf, rf * 1.15);
         box.style.setProperty('--hfont', floor.toFixed(2) + 'px');
         var cs = getComputedStyle(hdr);
         var need = title.scrollWidth + (prog && !prog.hidden ? prog.offsetWidth : 0) +

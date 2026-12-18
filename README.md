@@ -183,7 +183,7 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 
 - **Max width** and **Max height** are the most the list may use. It is always drawn to fit its content inside them, so there is never empty space after the names.
 - The text has **one final size**: whatever fits the full list (every spot, every column the break will show, the team column included) inside those limits and between the Min and Max font sizes. Neither limit can be set lower than the full list needs at the smallest font size.
-- **Start larger and shrink as spots sell** (on by default): the list shows sold spots plus the next few open ones (*Open spots shown*, default 3) with a "+ N open spots" line, and its text starts up to 25% larger, easing down to the final size as the list fills. Off: every spot shows at the final size from the start.
+- **Larger text while the list is short** (on by default): with few spots sold the text is larger, by up to **How much larger at the start** (default 50%), and it eases down to the final size as the list fills. Meanwhile the list shows sold spots plus the next few open ones (*Open spots shown*, default 3) with a "+ N open spots" line. Off: every spot shows at the final size from the start.
 - The dock always lists every spot. Dragging Max width or Max height previews the full-size list on stream.
 
 
