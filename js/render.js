@@ -546,22 +546,42 @@
   //
   // The row is only rebuilt when the text or width changes, so the scroll
   // never restarts because something else on the page was redrawn.
-  var marqueeKey = '', mq = null; // mq: { track, half, x, last, avg }
+  var marqueeKey = '', mq = null; // mq: { track, half, x, last, dts, fps, vote, voteN, skip }
+  var MQ_RATES = [24, 25, 30, 48, 50, 60, 72, 75, 90, 100, 120, 144];
+  // Exactly one frame loop, ever. (Starting another each time the text was
+  // rebuilt stacked them up: the text then moved several steps per frame.)
+  var mqLoop = false;
   function marqueeFrame(now) {
-    if (!mq) return;
+    if (!mq || !mq.track.isConnected) { mq = null; mqLoop = false; return; }
     var m = mq;
-    if (!m.track.isConnected) { mq = null; return; }
     var dt = m.last ? now - m.last : 0;
     m.last = now;
-    if (dt > 0 && dt < 250) {
-      m.avg = m.avg ? m.avg * 0.9 + dt * 0.1 : dt;            // smoothed frame time
-      var fps = [24, 25, 30, 50, 60, 120].reduce(function (best, f) {
-        return Math.abs(1000 / m.avg - f) < Math.abs(1000 / m.avg - best) ? f : best;
-      }, 30);
-      var speed = DL.clamp(Number(DL.store.settings.marqueeSpeed) || 60, 5, 600);
-      var step = Math.max(1, Math.round(speed / fps));         // whole px per frame
-      var frames = Math.max(1, Math.round(dt / m.avg));        // make up dropped frames
-      m.x = (m.x + step * frames) % m.half;
+    // Work out the frame rate from the middle value of recent frame times
+    // (one slow frame can't sway it), and only change our mind after the new
+    // rate has held for 90 frames. A flickering estimate would change the
+    // step size and read as a jump.
+    if (dt > 2 && dt < 250) {
+      m.dts.push(dt);
+      if (m.dts.length > 61) m.dts.shift();
+      if (m.dts.length >= 15) {
+        var mid = m.dts.slice().sort(function (a, b) { return a - b; })[m.dts.length >> 1];
+        var est = MQ_RATES.reduce(function (best, f) { return Math.abs(1000 / mid - f) < Math.abs(1000 / mid - best) ? f : best; }, 30);
+        if (!m.fps) m.fps = est;
+        else if (est === m.fps) m.voteN = 0;
+        else if (est === m.vote) { if (++m.voteN >= 90) { m.fps = est; m.voteN = 0; } }
+        else { m.vote = est; m.voteN = 1; }
+      }
+    }
+    // Exactly the same move on every frame: never a catch-up after a slow
+    // frame (that is a visible jump). Fast enough for a pixel or more per
+    // frame: that many whole pixels. Slower: one pixel every few frames.
+    var fps = m.fps || 30;
+    var speed = DL.clamp(Number(DL.store.settings.marqueeSpeed) || 60, 5, 600);
+    var perFrame = speed / fps, step = 0;
+    if (perFrame >= 0.75) step = Math.max(1, Math.round(perFrame));
+    else if (++m.skip >= Math.round(1 / perFrame)) { step = 1; m.skip = 0; }
+    if (step) {
+      m.x = (m.x + step) % m.half;
       m.track.style.transform = 'translate3d(' + (-m.x) + 'px,0,0)';
     }
     window.requestAnimationFrame(marqueeFrame);
@@ -581,8 +601,8 @@
     var key = text + '|' + g.W + '|' + DL.fontStack();
     if (key === marqueeKey && node.firstChild) return;
 
+    var prev = mq;
     node.textContent = '';
-    mq = null;
     var track = el('div', 'mq-track');
     var unit = el('span', 'mq-unit', text + '  \u2022  ');
     track.appendChild(unit);
@@ -596,9 +616,9 @@
     var reps = Math.ceil(g.W / unitW) + 1;
     for (var i = 1; i < reps * 2; i++) track.appendChild(unit.cloneNode(true));
     marqueeKey = key;
-    var running = !!mq;
-    mq = { track: track, half: unitW * reps, x: 0, last: 0, avg: 0 };
-    if (!running) window.requestAnimationFrame(marqueeFrame);
+    // Keep what we already know about the frame rate across a rebuild.
+    mq = { track: track, half: unitW * reps, x: 0, last: 0, dts: prev ? prev.dts : [], fps: prev ? prev.fps : 0, vote: 0, voteN: 0, skip: 0 };
+    if (!mqLoop) { mqLoop = true; window.requestAnimationFrame(marqueeFrame); }
   }
 
   DL.render = function () {

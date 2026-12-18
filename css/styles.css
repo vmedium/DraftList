@@ -1295,7 +1295,9 @@ body.compact .hdr-sort + .hdr-sort { margin-left: -2px; }
   white-space: pre;
   will-change: transform; /* moved by script, a whole pixel count per frame */
 }
-.mq-unit { display: inline-block; white-space: pre; }
+/* Every copy is the same fixed whole-pixel width (set by script), so the
+   picture repeats exactly and the loop has no seam. */
+.mq-unit { display: inline-block; white-space: pre; vertical-align: top; box-sizing: border-box; overflow: visible; }
 /* White on the dark theme; the theme's text color on the light one. */
 .theme-dark .marquee { color: #ffffff; }
 body.compact .marquee { display: none; }
