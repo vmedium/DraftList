@@ -37,7 +37,7 @@
     // ---- Look: set once ----
     { group: 'Look' },
     {
-      title: 'Buyer list', open: true, hint: 'Its position and size are under the arrows in the View row at the top (Move & size). The list is always drawn to fit its content, inside the Max width and Max height set there.',
+      title: 'Buyer list', open: true, hint: 'Its position and Size are under the arrows in the View row at the top (Move & size). Size is how wide the list may get; its text and height follow from that.',
       fields: [
         { k: 'autoSizeBox', l: 'Larger text while the list is short', t: 'check' },
         { k: 'earlyBoost', l: 'How much larger at the start', t: 'range', min: 0, max: 100, step: 5, unit: '%', showIf: function (s) { return s.autoSizeBox; } },
@@ -146,19 +146,11 @@
       fields: [
         { k: 'boxX', l: 'X position', t: 'range', min: 0, max: 900, step: 2, unit: 'px' },
         { k: 'boxY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
-        // The most the list may use. It is drawn to fit its content inside
-        // these, and neither can go below what the full list needs at the
-        // smallest font size.
-        // Widening past the point where the height is what holds the text
-        // back takes Max height up with it, so the slider keeps doing something.
-        { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true,
-          after: function () {
-            // ...but never so tall that the list would run off the bottom of
-            // the frame from where it sits (that would push it upward).
-            var need = Math.min(DL.heightForWidth(), 1800, Math.max(0, S().canvasH - Math.max(0, S().boxY)));
-            if (need > S().boxH) set('boxH', need);
-          } },
-        { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); }, sizePreview: true }
+        // One control for how big the list is. It is the most width the
+        // list may use; the text is sized to fit a full row across it, and
+        // the height follows (every spot has to fit). It can't go below what
+        // a full row needs at the smallest font size.
+        { k: 'boxW', l: 'Size', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true }
       ]
     },
     {
@@ -677,7 +669,7 @@
   var tabs = {};
 
   // Move & size: put the team board and marquee back where they started.
-  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
+  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
   function buildLayoutReset(box) {
     box.className = 'tab-banner layout-reset';
     box.appendChild(button('Reset', null, function () {

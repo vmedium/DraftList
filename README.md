@@ -142,7 +142,7 @@ A Random Team break shows just **buyer and team** by default. Its price and sale
 
 ## What's on stream
 
-The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the buyer list's X, Y, width and height, the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
+The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the buyer list's X, Y and Size, the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
 
 ## Settings overview
 
@@ -179,12 +179,13 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |
 | Canvas | Frame size (1080 × 1920), editor preview background, and the safe area guide (shades where Whatnot draws its buttons and chat; editor only, doesn't move the box) |
 
-**How the buyer list is sized** (limits in Move & size → Buyer list; the growth options in Settings → Look → Buyer list):
+**How the buyer list is sized**
 
-- **Max width** and **Max height** are the most the list may use. It is always drawn to fit its content inside them, so there is never empty space after the names.
-- The text has **one final size**: whatever fits the full list (every spot, every column the break will show, the team column included) inside those limits and between the Min and Max font sizes. Neither limit can be set lower than the full list needs at the smallest font size.
+- **Size** (Move & size → Buyer list) is the one control: the most width the list may use. The text is sized to fit a full row across it (every column the break will show, the team column included), between the Min and Max font sizes.
+- There is no height setting. Every spot has to fit eventually, so the height follows from the text size. The text is only held back if the full list would run off the bottom of the frame from where it sits.
+- The list is always drawn to fit its content, so there is never empty space after the names.
 - **Larger text while the list is short** (on by default): with few spots sold the text is larger, by up to **How much larger at the start** (default 50%), and it eases down to the final size as the list fills. Meanwhile the list shows sold spots plus the next few open ones (*Open spots shown*, default 3) with a "+ N open spots" line. Off: every spot shows at the final size from the start.
-- The dock always lists every spot. Dragging Max width or Max height previews the full-size list on stream.
+- The dock always lists every spot. Dragging Size previews the full-size list on stream.
 
 
 
