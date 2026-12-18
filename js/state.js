@@ -69,6 +69,11 @@
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
       widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
+      showList: true,                  // the list box itself on stream (the dock always shows it)
+      showMarquee: true,               // the scrolling row (also needs some Marquee text)
+      marqueeAttach: true,             // sits directly under the team board
+      marqueeY: 300,                   // its own Y when not attached
+      marqueeH: 44,                    // row height; the text scales with it
       showTeamsPanel: true,            // on-stream bar of every team (taken ones dimmed)
       teamsPanelY: 120,                // its distance from the top of the frame
       teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
@@ -617,6 +622,17 @@
   // Random Team on entry time.
   DL.sortKey = function () { return DL.isRandom() ? 'sortByRandom' : 'sortBy'; };
   DL.sortBy = function () { return DL.store.settings[DL.sortKey()] === 'time' ? 'time' : 'price'; };
+
+  // Where the marquee row goes and whether it shows at all.
+  DL.marqueeGeom = function () {
+    var s = DL.store.settings;
+    var text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
+    var h = DL.clamp(Number(s.marqueeH) || 44, 16, 400);
+    var top = s.marqueeAttach
+      ? Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0)
+      : Math.max(0, Number(s.marqueeY) || 0);
+    return { on: !!s.showMarquee && !!text, text: text, h: h, top: top };
+  };
 
   DL.displayOrder = function (sortBy) {
     var rows = DL.store.state.rows, by = sortBy || DL.sortBy();

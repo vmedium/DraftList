@@ -61,12 +61,8 @@
       ]
     },
     {
-      title: 'Team board', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed. The Team board button next to the sort switches turns it on and off. Marquee text scrolls in a thin row under the board; leave it empty for no row. Its speed moves in steps (30, 60, 90... on a 30 fps stream) because it scrolls a whole number of pixels per frame to stay smooth.',
+      title: 'Marquee', hint: 'A line of text that scrolls in a thin row on stream. Turn it, the team board and the list on or off with the Show buttons at the top; the arrows next to them open the move and size options. The speed moves in steps (30, 60, 90... on a 30 fps stream) because it scrolls a whole number of pixels per frame to stay smooth.',
       fields: [
-        { k: 'showTeamsPanel', l: 'Show team board', t: 'check' },
-        { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
-        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
-        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400, showIf: function (s) { return s.showTeamsPanel; } },
         { k: 'marqueeText', l: 'Marquee text', t: 'text', max: 400 },
         { k: 'marqueeSpeed', l: 'Marquee speed (px per second)', t: 'number', min: 5, max: 600, showIf: function (s) { return !!String(s.marqueeText || '').trim(); } }
       ]
@@ -145,6 +141,25 @@
     { title: 'Reset look', hint: 'Puts everything on this tab back to how it was installed. Breaks and sale types are not touched.', custom: buildResetLook },
     { group: 'Shortcuts' },
     { title: 'Keyboard shortcuts', open: true, custom: buildShortcuts },
+    // ---- Move & size: opened by the arrows button in the Show row; not a
+    //      tab of its own (sub: true keeps it out of the tab bar) ----
+    { group: 'Move & size', sub: true },
+    {
+      title: 'Team board', open: true, hint: 'Always the full width of the frame.',
+      fields: [
+        { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
+        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000 },
+        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400 }
+      ]
+    },
+    {
+      title: 'Marquee', open: true, hint: 'Always the full width of the frame. The text scales with the height.',
+      fields: [
+        { k: 'marqueeAttach', l: 'Sit directly under the team board', t: 'check' },
+        { k: 'marqueeY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return !s.marqueeAttach; } },
+        { k: 'marqueeH', l: 'Height', t: 'number', min: 16, max: 400 }
+      ]
+    },
     // ---- Testing: fake data, never for a live break ----
     { group: 'Testing' },
     { title: 'Test data', open: true, hint: 'Fake data for trying the overlay. Not for a live break. These act on the break that is open.', custom: buildTesting },
@@ -601,12 +616,32 @@
   // Tabs: each section belongs to the group named before it.
   var tabs = {};
 
+  var mainTab = 'This break'; // the last ordinary tab, to come back to
+
   function showTab(name) {
     Object.keys(tabs).forEach(function (k) {
       tabs[k].btn.classList.toggle('on', k === name);
       tabs[k].secs.forEach(function (d) { d.hidden = k !== name; });
     });
+    if (tabs[name] && tabs[name].sub) return; // a sub-view is not remembered
+    mainTab = name;
     try { window.localStorage.setItem('draftlist.settingsTab', name); } catch (e) { /* private mode */ }
+  }
+
+  // The panel showing only one sub-view (e.g. "Move & size"): its name as
+  // the title, no tab bar. leaveSub() puts ordinary Settings back.
+  function openSub(name) {
+    if (!tabs[name]) return;
+    document.body.classList.add('panel-sub');
+    document.getElementById('panel-title').textContent = name;
+    showTab(name);
+    DL.togglePanel(true);
+  }
+  function leaveSub() {
+    if (!document.body.classList.contains('panel-sub')) return;
+    document.body.classList.remove('panel-sub');
+    document.getElementById('panel-title').textContent = 'Settings';
+    showTab(mainTab);
   }
 
   function build() {
@@ -622,8 +657,8 @@
         b.type = 'button';
         b.setAttribute('role', 'tab');
         b.addEventListener('click', function () { showTab(sec.group); });
-        bar.appendChild(b);
-        tabs[group] = { btn: b, secs: [] };
+        if (!sec.sub) bar.appendChild(b);
+        tabs[group] = { btn: b, secs: [], sub: !!sec.sub };
         return;
       }
       if (sec.banner) {
@@ -649,9 +684,9 @@
     });
     var saved = null;
     try { saved = window.localStorage.getItem('draftlist.settingsTab'); } catch (e) { /* private mode */ }
-    showTab(tabs[saved] ? saved : 'This break');
+    showTab(tabs[saved] && !tabs[saved].sub ? saved : 'This break');
   }
 
   DL.refreshAll = refreshAll;
-  DL.settingsUI = { build: build, sync: sync, refreshSession: refreshSession, set: set, button: button, syncData: function () { dat.dirty = false; syncData(true); } };
+  DL.settingsUI = { openSub: openSub, leaveSub: leaveSub, build: build, sync: sync, refreshSession: refreshSession, set: set, button: button, syncData: function () { dat.dirty = false; syncData(true); } };
 })();

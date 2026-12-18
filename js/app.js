@@ -32,6 +32,7 @@
 
   DL.togglePanel = function (force) {
     var open = typeof force === 'boolean' ? force : !body.classList.contains('panel-open');
+    if (!open && DL.settingsUI.leaveSub) DL.settingsUI.leaveSub(); // next open is ordinary Settings
     body.classList.toggle('panel-open', open);
     document.getElementById('panel').setAttribute('aria-hidden', String(!open));
     // Don't leave focus on the gear: a focused gear would match :focus-visible
@@ -211,6 +212,11 @@
       });
     });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
+    // Arrows in the Show row: just the move and size options.
+    document.getElementById('layout-btn').addEventListener('click', function () {
+      if (body.classList.contains('panel-sub')) DL.togglePanel(false);
+      else { DL.togglePanel(false); DL.settingsUI.openSub('Move & size'); }
+    });
     document.addEventListener('keydown', onKeyDown);
     // Dock: clicking the dimmed list behind Settings closes it, like a modal.
     document.addEventListener('mousedown', function (e) {

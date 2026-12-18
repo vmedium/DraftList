@@ -598,21 +598,23 @@
   function renderMarqueeStrip() {
     var node = $('mqstrip');
     if (!node) return;
-    var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
-    node.hidden = !text;
+    var s = DL.store.settings, mg = DL.marqueeGeom(), text = mg.text;
+    node.hidden = !mg.on;
+    node.style.setProperty('--mq-h', mg.h + 'px');
     var info = { on: 0, w: 0, h: 0, top: 0, speed: 0 };
-    if (text) {
-      if (node.getAttribute('data-text') !== text + '|' + DL.fontStack()) {
+    if (mg.on) {
+      var tkey = text + '|' + DL.fontStack() + '|' + mg.h;
+      if (node.getAttribute('data-text') !== tkey) {
         node.textContent = '';
         node.style.width = '';
         var unit = el('span', 'mq-unit', text + '  \u2022  ');
         node.appendChild(unit);
         node.style.width = Math.ceil(unit.getBoundingClientRect().width) + 'px';
-        node.setAttribute('data-text', text + '|' + DL.fontStack());
+        node.setAttribute('data-text', tkey);
       }
       info = {
         on: 1, w: parseInt(node.style.width, 10) || 0, h: node.offsetHeight,
-        top: Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0),
+        top: mg.top,
         speed: DL.clamp(Number(s.marqueeSpeed) || 60, 5, 600)
       };
       if (!info.w || !info.h) info.on = 0;
@@ -628,15 +630,14 @@
     var node = $('marquee');
     if (!node) return;
     if (DL.nativeMarquee) { node.hidden = true; return; } // the plugin draws it
-    var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
+    var mg = DL.marqueeGeom(), text = mg.text;
     var g = DL.geometry();
-    node.hidden = !text;
-    if (!text) { node.textContent = ''; marqueeKey = ''; mq = null; return; }
-    // Directly under the board; where the board would start if it's off.
-    var top = Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0);
-    node.style.top = top + 'px';
+    node.hidden = !mg.on;
+    if (!mg.on) { node.textContent = ''; marqueeKey = ''; mq = null; return; }
+    node.style.top = mg.top + 'px';
+    node.style.setProperty('--mq-h', mg.h + 'px');
     node.classList.toggle('blur', $('box').classList.contains('blur'));
-    var key = text + '|' + g.W + '|' + DL.fontStack();
+    var key = text + '|' + g.W + '|' + DL.fontStack() + '|' + mg.h;
     if (key === marqueeKey && node.firstChild) return;
 
     var prev = mq;
@@ -663,6 +664,8 @@
     if (DL.view === 'marquee') { renderMarqueeStrip(); return; }
     // Setup: the list is there to look at, not to type in, until Start selling.
     document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
+    // "Team List" off: the list leaves the stream (the dock keeps it, to work in).
+    document.body.classList.toggle('list-off', !DL.store.settings.showList);
     renderReveal();
     renderTeamsPanel();
     renderMarquee();

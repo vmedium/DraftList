@@ -14,12 +14,20 @@
       <button id="break-btn" type="button" class="tb-btn tb-break" title="Current break. Click to switch or start a new one" aria-haspopup="listbox"><span id="break-btn-name"></span><span class="tb-caret" aria-hidden="true"></span></button>
       <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
     </div>
-    <!-- Row 2 (full-size editor only): sort. In the dock it lives in the list header. -->
+    <!-- Row 2: what is on stream. Each button shows or hides one thing; the
+         arrows open just the move and size options. -->
+    <div class="tb-row tb-row-show">
+      <span class="tb-label">Show</span>
+      <div class="tb-group" role="group" aria-label="Show on stream">
+        <button type="button" class="tb-btn" data-toggle="showList" title="Show or hide the list on stream">Team List</button>
+        <button type="button" class="tb-btn" data-toggle="showTeamsPanel" title="Show or hide the team board on stream">Team Board</button>
+        <button type="button" class="tb-btn" data-toggle="showMarquee" title="Show or hide the marquee on stream">Marquee</button>
+      </div>
+      <button id="layout-btn" type="button" class="tb-btn tb-icon" title="Move and size the team board and marquee" aria-label="Move and size"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5v13M1.5 8h13M8 1.5 5.9 3.6M8 1.5l2.1 2.1M8 14.5l-2.1-2.1M8 14.5l2.1-2.1M1.5 8l2.1-2.1M1.5 8l2.1 2.1M14.5 8l-2.1-2.1M14.5 8l-2.1 2.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+    <!-- Row 3 (full-size editor only): sort. In the dock it lives in the list header. -->
     <div class="tb-row tb-row-sort">
       <span></span>
-      <div class="tb-group" role="group" aria-label="Team board">
-        <button type="button" class="tb-btn" data-toggle="showTeamsPanel" title="Show or hide the team board on stream">Team board</button>
-      </div>
       <div class="tb-group" role="group" aria-label="Sort list by">
         <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
         <button type="button" class="tb-btn" data-sort="time" title="Sort by entry time, first sale first (O)">Entry time</button>
@@ -43,10 +51,6 @@
         <div class="tb-group hdr-sort" role="group" aria-label="Sort list by">
           <button type="button" class="tb-btn" data-sort="price" title="Sort by price, highest first (O)">Price ↓</button>
           <button type="button" class="tb-btn" data-sort="time" title="Sort by entry time, first sale first (O)">Entry time</button>
-        </div>
-        <!-- Dock only: shows or hides the team board on stream. -->
-        <div class="tb-group hdr-sort hdr-board" role="group" aria-label="Team board">
-          <button type="button" class="tb-btn" data-toggle="showTeamsPanel" title="Show or hide the team board on stream">Team board</button>
         </div>
       </div>
       <div id="colhead" class="colhead" aria-hidden="true"></div>
@@ -77,7 +81,7 @@
 
   <aside id="panel" aria-label="Settings" aria-hidden="true">
     <div class="panel-head">
-      <span class="panel-title">Settings</span>
+      <span class="panel-title" id="panel-title">Settings</span>
       <button id="panel-close" type="button" class="btn btn-mini" title="Close (Esc)">Close</button>
     </div>
     <div id="panel-body"></div>
