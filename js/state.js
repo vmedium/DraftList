@@ -74,7 +74,8 @@
       teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
       teamsPanelH: 180,                // its height; the boxes scale to fit
       marqueeText: 'Super Sick Break • Super Turbo Marquee • Real Super Dope • Extra Stuff Here and There', // scrolling row under the team board; empty = no row
-      teamsLogoScale: 100,             // logo size in its box, percent (over 100 grows from the center, clipped by the box)
+      teamsLogoScale: 200,
+      teamsPanelV5: true,             // logo size in its box, percent (over 100 grows from the center, clipped by the box)
       teamsPanelV4: true,
       teamsPanelV3: true,
       randomize: false,  // off: no Spin in the team dropdown, no "Randomize the rest" (Testing is unaffected)
@@ -418,6 +419,9 @@
     // Migration: default height is now 180 (was 210, then 220).
     if (!obj.teamsPanelV4 && (obj.teamsPanelH === undefined || obj.teamsPanelH === 210 || obj.teamsPanelH === 220)) d.teamsPanelH = 180;
     d.teamsPanelV4 = true;
+    // Migration: default logo size went from 100% to 200%.
+    if (!obj.teamsPanelV5 && (obj.teamsLogoScale === undefined || obj.teamsLogoScale === 100)) d.teamsLogoScale = 200;
+    d.teamsPanelV5 = true;
     // Migration: before boxX existed the box was derived from the safe area
     // (fill / alignment). Convert so the box stays exactly where it was.
     if (typeof obj.boxX !== 'number') {
