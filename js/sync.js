@@ -65,10 +65,14 @@
 
   /* ---------- saving (server mode) ---------- */
 
+  // Send changes at a steady pace WHILE they are happening (a slider being
+  // dragged, text being typed), not only once they stop: the first change
+  // goes out after 60 ms and anything that happens meanwhile rides along.
+  // (Restarting the timer on every change, as this used to, held everything
+  // back until the dragging paused.)
   function schedulePush() {
-    if (DL.readOnly) return;
-    clearTimeout(pushTimer);
-    pushTimer = setTimeout(push, 120);
+    if (DL.readOnly || pushTimer) return;
+    pushTimer = setTimeout(function () { pushTimer = null; push(); }, 60);
   }
 
   function push() {

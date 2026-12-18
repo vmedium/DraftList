@@ -161,6 +161,7 @@
         { k: 'marqueeH', l: 'Height', t: 'range', min: 24, max: 120, step: 2, unit: 'px' }
       ]
     },
+    { banner: buildLayoutReset },
     // ---- Testing: fake data, never for a live break ----
     { group: 'Testing' },
     { title: 'Test data', open: true, hint: 'Fake data for trying the overlay. Not for a live break. These act on the break that is open.', custom: buildTesting },
@@ -616,6 +617,19 @@
 
   // Tabs: each section belongs to the group named before it.
   var tabs = {};
+
+  // Move & size: put the team board and marquee back where they started.
+  var LAYOUT_KEYS = ['teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
+  function buildLayoutReset(box) {
+    box.className = 'tab-banner layout-reset';
+    box.appendChild(button('Reset', null, function () {
+      var d = DL.defaultSettings(), s = S();
+      LAYOUT_KEYS.forEach(function (k) { s[k] = d[k]; });
+      DL.saveSettings();
+      refreshAll();
+      DL.toast('Team board and marquee back to their default position and size');
+    }));
+  }
 
   var mainTab = 'This break'; // the last ordinary tab, to come back to
 

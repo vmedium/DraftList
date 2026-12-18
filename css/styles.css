@@ -1386,3 +1386,6 @@ body.panel-sub #panel .f-range input[type="range"] { grid-row: 2; grid-column: 1
   .tb-row-show .tb-label { display: none; }
   .tb-row-show { padding-left: 3px; }
 }
+
+/* Move & size: Reset at the bottom of the dialog. */
+.layout-reset { border-bottom: 0; padding: 8px 16px 12px; display: flex; justify-content: flex-end; }
