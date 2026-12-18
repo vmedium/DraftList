@@ -142,7 +142,7 @@ A Random Team break shows just **buyer and team** by default. Its price and sale
 
 ## What's on stream
 
-The **Show** row at the top of the dock turns each on-stream piece on or off: **Team List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open just the **move and size** options: the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
+The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
 
 ## Settings overview
 

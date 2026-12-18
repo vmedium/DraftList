@@ -1352,3 +1352,22 @@ html.theme-dark .tb-row-show { border-color: rgba(255, 255, 255, 0.1); backgroun
 .tb-row-show .tb-icon { border-color: transparent; background: transparent; padding: 5px 8px; }
 html.theme-dark .tb-row-show .tb-icon { color: #cfcfcf; }
 .tb-row-show .tb-icon:hover { background: rgba(128, 128, 128, 0.18); }
+
+/* ---------- Move & size: a small dialog, not the full Settings card ---------- */
+body.panel-sub #panel,
+body.compact.panel-sub #panel {
+  width: 264px;
+  max-width: calc(100vw - 12px);
+  bottom: auto;
+  max-height: calc(100vh - 80px);
+}
+body.compact.panel-sub::before { display: none; }            /* no dimming: the dock stays in view */
+body.panel-sub #toolbar { visibility: visible; }               /* keep the View row on screen */
+html:has(body.panel-sub), body.panel-sub { overflow: auto !important; }
+body.panel-sub #panel .panel-head { padding-top: 8px; padding-bottom: 8px; }
+body.panel-sub #panel .sec > summary { padding-top: 8px; padding-bottom: 6px; }
+/* Sliders: name and value on one line, the slider full width under them. */
+body.panel-sub #panel .f-range { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 2px; margin: 4px 0 8px; }
+body.panel-sub #panel .f-range .f-ctl { display: contents; }
+body.panel-sub #panel .f-range .f-out { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; opacity: 0.75; }
+body.panel-sub #panel .f-range input[type="range"] { grid-row: 2; grid-column: 1 / -1; width: 100%; margin: 0; }

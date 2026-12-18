@@ -61,7 +61,7 @@
       ]
     },
     {
-      title: 'Marquee', hint: 'A line of text that scrolls in a thin row on stream. Turn it, the team board and the list on or off with the Show buttons at the top; the arrows next to them open the move and size options. The speed moves in steps (30, 60, 90... on a 30 fps stream) because it scrolls a whole number of pixels per frame to stay smooth.',
+      title: 'Marquee', hint: 'A line of text that scrolls in a thin row on stream. Turn it, the team board and the buyer list on or off with the View buttons at the top; the arrows next to them open the move and size options. The speed moves in steps (30, 60, 90... on a 30 fps stream) because it scrolls a whole number of pixels per frame to stay smooth.',
       fields: [
         { k: 'marqueeText', l: 'Marquee text', t: 'text', max: 400 },
         { k: 'marqueeSpeed', l: 'Marquee speed (px per second)', t: 'number', min: 5, max: 600, showIf: function (s) { return !!String(s.marqueeText || '').trim(); } }
@@ -145,19 +145,20 @@
     //      tab of its own (sub: true keeps it out of the tab bar) ----
     { group: 'Move & size', sub: true },
     {
-      title: 'Team board', open: true, hint: 'Always the full width of the frame.',
+      // Sliders with ranges that make sense on a 1080 x 1920 frame.
+      title: 'Team board', open: true,
       fields: [
-        { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
-        { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000 },
-        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400 }
+        { k: 'teamsPanelY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
+        { k: 'teamsPanelH', l: 'Height', t: 'range', min: 80, max: 400, step: 2, unit: 'px' },
+        { k: 'teamsLogoScale', l: 'Logo size', t: 'range', min: 50, max: 300, step: 5, unit: '%' }
       ]
     },
     {
-      title: 'Marquee', open: true, hint: 'Always the full width of the frame. The text scales with the height.',
+      title: 'Marquee', open: true,
       fields: [
-        { k: 'marqueeAttach', l: 'Sit directly under the team board', t: 'check' },
-        { k: 'marqueeY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return !s.marqueeAttach; } },
-        { k: 'marqueeH', l: 'Height', t: 'number', min: 16, max: 400 }
+        { k: 'marqueeAttach', l: 'Under the team board', t: 'check' },
+        { k: 'marqueeY', l: 'Y position', t: 'range', min: 0, max: 1860, step: 2, unit: 'px', showIf: function (s) { return !s.marqueeAttach; } },
+        { k: 'marqueeH', l: 'Height', t: 'range', min: 24, max: 120, step: 2, unit: 'px' }
       ]
     },
     // ---- Testing: fake data, never for a live break ----
@@ -635,11 +636,21 @@
     document.body.classList.add('panel-sub');
     document.getElementById('panel-title').textContent = name;
     showTab(name);
+    // A small dialog hanging under the button that opened it, not the full
+    // Settings card: the rest of the dock stays in view.
+    var panel = document.getElementById('panel'), btn = document.getElementById('layout-btn');
+    if (btn) {
+      var r = btn.getBoundingClientRect();
+      panel.style.top = Math.round(r.bottom + 6) + 'px';
+      panel.style.right = Math.max(6, Math.round(window.innerWidth - r.right)) + 'px';
+    }
     DL.togglePanel(true);
   }
   function leaveSub() {
     if (!document.body.classList.contains('panel-sub')) return;
     document.body.classList.remove('panel-sub');
+    var panel = document.getElementById('panel');
+    panel.style.top = panel.style.right = '';
     document.getElementById('panel-title').textContent = 'Settings';
     showTab(mainTab);
   }
