@@ -535,18 +535,45 @@
     node.appendChild(grid);
   }
 
-  // Marquee: one line of text that scrolls slowly, right to left, in a thin
-  // row under the team board, looping with no visible seam. Empty text = no
-  // row. Only rebuilt when the text or width changes, so the scroll never
-  // restarts because something else on the page was redrawn.
-  var MARQUEE_PX_PER_S = 45, marqueeKey = '';
+  // Marquee: one line of text that scrolls right to left in a thin row
+  // under the team board, looping with no visible seam. Empty text = no row.
+  //
+  // It moves a WHOLE number of pixels every frame. A speed that works out to
+  // a fraction of a pixel per frame (45 px/s at 30 fps = 1.5) lands the text
+  // between pixels on every other frame, which shows as a shimmer / jitter.
+  // So the speed setting is rounded to whole pixels per frame at the frame
+  // rate the page is actually drawn at (OBS at 30 fps: 30, 60, 90... px/s).
+  //
+  // The row is only rebuilt when the text or width changes, so the scroll
+  // never restarts because something else on the page was redrawn.
+  var marqueeKey = '', mq = null; // mq: { track, half, x, last, avg }
+  function marqueeFrame(now) {
+    if (!mq) return;
+    var m = mq;
+    if (!m.track.isConnected) { mq = null; return; }
+    var dt = m.last ? now - m.last : 0;
+    m.last = now;
+    if (dt > 0 && dt < 250) {
+      m.avg = m.avg ? m.avg * 0.9 + dt * 0.1 : dt;            // smoothed frame time
+      var fps = [24, 25, 30, 50, 60, 120].reduce(function (best, f) {
+        return Math.abs(1000 / m.avg - f) < Math.abs(1000 / m.avg - best) ? f : best;
+      }, 30);
+      var speed = DL.clamp(Number(DL.store.settings.marqueeSpeed) || 60, 5, 600);
+      var step = Math.max(1, Math.round(speed / fps));         // whole px per frame
+      var frames = Math.max(1, Math.round(dt / m.avg));        // make up dropped frames
+      m.x = (m.x + step * frames) % m.half;
+      m.track.style.transform = 'translate3d(' + (-m.x) + 'px,0,0)';
+    }
+    window.requestAnimationFrame(marqueeFrame);
+  }
+
   function renderMarquee() {
     var node = $('marquee');
     if (!node) return;
     var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
     var g = DL.geometry();
     node.hidden = !text;
-    if (!text) { node.textContent = ''; marqueeKey = ''; return; }
+    if (!text) { node.textContent = ''; marqueeKey = ''; mq = null; return; }
     // Directly under the board; where the board would start if it's off.
     var top = Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0);
     node.style.top = top + 'px';
@@ -555,22 +582,23 @@
     if (key === marqueeKey && node.firstChild) return;
 
     node.textContent = '';
+    mq = null;
     var track = el('div', 'mq-track');
     var unit = el('span', 'mq-unit', text + '  \u2022  ');
     track.appendChild(unit);
     node.appendChild(track);
-    var unitW = unit.offsetWidth;
-    if (!unitW) { node.textContent = ''; marqueeKey = ''; return; } // not laid out (hidden view): try next render
+    var unitW = Math.ceil(unit.getBoundingClientRect().width / (node.getBoundingClientRect().width / g.W || 1));
+    if (!unitW || !isFinite(unitW)) { node.textContent = ''; marqueeKey = ''; return; } // not laid out (hidden view): try next render
+    // Every copy gets the same whole-pixel width, so the loop point is exact.
+    unit.style.width = unitW + 'px';
     // One "half" is the text repeated until it is wider than the frame; the
     // track is two halves, and sliding by exactly one half loops seamlessly.
     var reps = Math.ceil(g.W / unitW) + 1;
     for (var i = 1; i < reps * 2; i++) track.appendChild(unit.cloneNode(true));
-    // Measure the finished track: per-copy widths are rounded, and with many
-    // short copies that rounding would add up to a visible jump at the loop.
-    var half = track.offsetWidth / 2;
-    track.style.setProperty('--mq-shift', -half + 'px');
-    track.style.animationDuration = (half / MARQUEE_PX_PER_S).toFixed(2) + 's';
     marqueeKey = key;
+    var running = !!mq;
+    mq = { track: track, half: unitW * reps, x: 0, last: 0, avg: 0 };
+    if (!running) window.requestAnimationFrame(marqueeFrame);
   }
 
   DL.render = function () {

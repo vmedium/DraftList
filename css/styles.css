@@ -1293,14 +1293,9 @@ body.compact .hdr-sort + .hdr-sort { margin-left: -2px; }
 .mq-track {
   display: inline-block;
   white-space: pre;
-  will-change: transform;
-  animation: mq-scroll 30s linear infinite;
+  will-change: transform; /* moved by script, a whole pixel count per frame */
 }
 .mq-unit { display: inline-block; white-space: pre; }
-@keyframes mq-scroll {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(var(--mq-shift, -50%), 0, 0); }
-}
 /* White on the dark theme; the theme's text color on the light one. */
 .theme-dark .marquee { color: #ffffff; }
 body.compact .marquee { display: none; }

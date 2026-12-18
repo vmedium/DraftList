@@ -73,6 +73,7 @@
       teamsPanelY: 120,                // its distance from the top of the frame
       teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
       teamsPanelH: 180,                // its height; the boxes scale to fit
+      marqueeSpeed: 60,                // px per second; drawn as whole pixels per frame (see render.js)
       marqueeText: 'Super Sick Break • Super Turbo Marquee • Real Super Dope • Extra Stuff Here and There', // scrolling row under the team board; empty = no row
       teamsLogoScale: 200,
       teamsPanelV5: true,             // logo size in its box, percent (over 100 grows from the center, clipped by the box)
