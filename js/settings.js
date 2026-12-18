@@ -149,7 +149,15 @@
         // The most the list may use. It is drawn to fit its content inside
         // these, and neither can go below what the full list needs at the
         // smallest font size.
-        { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true },
+        // Widening past the point where the height is what holds the text
+        // back takes Max height up with it, so the slider keeps doing something.
+        { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true,
+          after: function () {
+            // ...but never so tall that the list would run off the bottom of
+            // the frame from where it sits (that would push it upward).
+            var need = Math.min(DL.heightForWidth(), 1800, Math.max(0, S().canvasH - Math.max(0, S().boxY)));
+            if (need > S().boxH) set('boxH', need);
+          } },
         { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); }, sizePreview: true }
       ]
     },
@@ -266,7 +274,10 @@
         ctl.type = 'range';
         ctl.min = def.min; ctl.max = def.max; ctl.step = def.step || 1;
         out = el('span', 'f-out');
-        ctl.addEventListener('input', function () { set(def.k, parseFloat(ctl.value)); });
+        ctl.addEventListener('input', function () {
+          set(def.k, parseFloat(ctl.value));
+          if (def.after) def.after();
+        });
         if (def.sizePreview) wireSizePreview(ctl);
       } else if (def.t === 'text') {
         ctl = el('input');

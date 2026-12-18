@@ -95,6 +95,21 @@
     var byWidth = (g.w - r.px) / r.em;
     return DL.clamp(Math.min(byHeight, byWidth), minF, maxF);
   };
+  // The Max height at which the current Max width is fully used. Text size
+  // is the smaller of "what fits the width" and "what fits the height", so
+  // past a certain width only more height lets the list keep growing. This
+  // is that height (never more than the frame allows, and it respects Max
+  // font size, beyond which neither dimension helps).
+  DL.heightForWidth = function () {
+    var s = DL.store.settings, g = DL.geometry().box, r = fullRowEm();
+    var minF = Math.max(6, s.minFont), maxF = Math.max(minF, s.maxFont);
+    var n = Math.max(1, DL.store.state.rows.length);
+    var extra = (s.showHeader ? 1.9 : 0) + (s.showColumnLabels ? 0.8 : 0) + ((s.footerTotal || s.footerOpen) ? 1.3 : 0);
+    var byWidth = DL.clamp((g.w - r.px) / r.em, minF, maxF);
+    var h = (byWidth / 0.55) * (n + extra) + 2 * Math.max(0, s.padding);
+    return Math.min(Math.floor(h / 2) * 2, s.canvasH);
+  };
+
   // How much bigger than that the text is when the list is empty: the
   // "How much larger" setting, as a fraction (0.5 = 50% larger).
   DL.earlyBoost = function () { return DL.clamp(Number(DL.store.settings.earlyBoost) || 0, 0, 150) / 100; };
