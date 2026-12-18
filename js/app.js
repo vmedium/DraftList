@@ -30,9 +30,15 @@
 
   /* ---------- panel ---------- */
 
+  var subTimer = null;
   DL.togglePanel = function (force) {
     var open = typeof force === 'boolean' ? force : !body.classList.contains('panel-open');
-    if (!open && DL.settingsUI.leaveSub) DL.settingsUI.leaveSub(); // next open is ordinary Settings
+    // The small Move & size dialog turns back into ordinary Settings only
+    // AFTER it has faded out. (Doing it at the moment of closing made the
+    // dialog jump to the full Settings card for the length of the fade.)
+    clearTimeout(subTimer);
+    if (open) { if (!DL.openingSub && DL.settingsUI.leaveSub) DL.settingsUI.leaveSub(); }
+    else if (body.classList.contains('panel-sub')) subTimer = setTimeout(function () { DL.settingsUI.leaveSub(); }, 220);
     body.classList.toggle('panel-open', open);
     document.getElementById('panel').setAttribute('aria-hidden', String(!open));
     // Don't leave focus on the gear: a focused gear would match :focus-visible
@@ -214,7 +220,7 @@
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
     // Arrows in the Show row: just the move and size options.
     document.getElementById('layout-btn').addEventListener('click', function () {
-      if (body.classList.contains('panel-sub')) DL.togglePanel(false);
+      if (body.classList.contains('panel-open') && body.classList.contains('panel-sub')) DL.togglePanel(false);
       else { DL.togglePanel(false); DL.settingsUI.openSub('Move & size'); }
     });
     document.addEventListener('keydown', onKeyDown);

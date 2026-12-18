@@ -675,7 +675,9 @@
       panel.style.top = Math.round(r.bottom + 6) + 'px';
       panel.style.right = Math.max(6, Math.round(window.innerWidth - r.right)) + 'px';
     }
+    DL.openingSub = true; // tells togglePanel this open is the dialog, not Settings
     DL.togglePanel(true);
+    DL.openingSub = false;
   }
   function leaveSub() {
     if (!document.body.classList.contains('panel-sub')) return;
