@@ -68,6 +68,7 @@
       // Auto size box: show sold spots + the next few open ones, box shrinks
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
+      boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
       widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)
@@ -623,6 +624,19 @@
   DL.sortKey = function () { return DL.isRandom() ? 'sortByRandom' : 'sortBy'; };
   DL.sortBy = function () { return DL.store.settings[DL.sortKey()] === 'time' ? 'time' : 'price'; };
 
+  // While the Max width / Max height slider is being dragged, every view
+  // draws the list at its FULL size (all spots, the whole box) so the host
+  // sees the real limits they are setting, not the smaller auto sized list.
+  // The dock stamps the time on each move; the stamp goes stale by itself a
+  // few seconds later, so a missed "let go" can never leave it stuck.
+  DL.SIZE_PREVIEW_MS = 2500;
+  DL.sizePreview = function () {
+    var at = Number(DL.store.settings.boxPreviewAt) || 0;
+    return at > 0 && Math.abs(Date.now() - at) < DL.SIZE_PREVIEW_MS;
+  };
+  // Auto size as it should be drawn right now.
+  DL.autoSize = function () { return !!DL.store.settings.autoSizeBox && !DL.sizePreview(); };
+
   // Where the marquee row goes and whether it shows at all.
   DL.marqueeGeom = function () {
     var s = DL.store.settings;
@@ -660,7 +674,7 @@
     // The dock (compact editor) always lists every spot; only the on-stream
     // view (and the full-size preview of it) is shortened.
     var dock = typeof document !== 'undefined' && document.body && document.body.classList.contains('compact');
-    if (!s.autoSizeBox || dock) return { order: order, hiddenOpen: 0 };
+    if (!DL.autoSize() || dock) return { order: order, hiddenOpen: 0 };
     var keep = Math.max(0, Math.round(s.openShown)), shown = 0, out = [], hidden = 0;
     order.forEach(function (i) {
       if (DL.hasSale(rows[i])) out.push(i);

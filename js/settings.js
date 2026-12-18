@@ -147,9 +147,9 @@
         // With Auto size on these are ceilings ("Max"); off, they are the size.
         // Neither can go below what the list needs at the smallest font size.
         { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); },
-          dynLabel: function (s) { return s.autoSizeBox ? 'Max width' : 'Width'; } },
+          dynLabel: function (s) { return s.autoSizeBox ? 'Max width' : 'Width'; }, sizePreview: true },
         { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); },
-          dynLabel: function (s) { return s.autoSizeBox ? 'Max height' : 'Height'; } },
+          dynLabel: function (s) { return s.autoSizeBox ? 'Max height' : 'Height'; }, sizePreview: true },
         { k: 'autoSizeBox', l: 'Auto size (hug the content, bigger text early on)', t: 'check' },
         { k: 'widenForTeam', l: 'Auto widen for the team column', t: 'check' }
       ]
@@ -199,6 +199,36 @@
     return b;
   }
 
+  // Max width / Max height: while the slider is held or moved, stamp the
+  // time so every view shows the list at full size (DL.sizePreview). The
+  // stamp is refreshed while the pointer is down and cleared on release.
+  function wireSizePreview(ctl) {
+    var hold = null;
+    function stamp() {
+      if (!S().autoSizeBox) return; // nothing to preview: it is already drawn at this size
+      S().boxPreviewAt = Date.now();
+      DL.saveSettings();
+      refreshAll();
+    }
+    function release() {
+      clearInterval(hold);
+      hold = null;
+      if (!S().boxPreviewAt) return;
+      S().boxPreviewAt = 0;
+      DL.saveSettings();
+      refreshAll();
+    }
+    ctl.addEventListener('pointerdown', function () {
+      stamp();
+      clearInterval(hold);
+      hold = setInterval(stamp, 1000);
+    });
+    ctl.addEventListener('input', function () { if (S().autoSizeBox) S().boxPreviewAt = Date.now(); }, true);
+    ['pointerup', 'pointercancel', 'change', 'blur'].forEach(function (ev) { ctl.addEventListener(ev, release); });
+    ctl.addEventListener('keydown', stamp);   // arrow keys on the slider
+    ctl.addEventListener('keyup', function () { setTimeout(function () { if (!hold) release(); }, 1200); });
+  }
+
   function buildField(def) {
     if (def.t === 'more') {
       // Collapsible group of less-used options inside a section.
@@ -238,6 +268,7 @@
         ctl.min = def.min; ctl.max = def.max; ctl.step = def.step || 1;
         out = el('span', 'f-out');
         ctl.addEventListener('input', function () { set(def.k, parseFloat(ctl.value)); });
+        if (def.sizePreview) wireSizePreview(ctl);
       } else if (def.t === 'text') {
         ctl = el('input');
         ctl.type = 'text';

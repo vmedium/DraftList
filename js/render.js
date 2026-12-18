@@ -224,7 +224,7 @@
     // + the space kept after the name when the box hugs its content
     // (#box.hug .c-buyer has padding-right: 0.35em). Without it the font is
     // sized a touch too big and the longest names get cut off.
-    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + (s.autoSizeBox ? 0.4 : 0), label: 'Buyer' });
+    cols.push({ key: 'buyer', w: 'minmax(0, 1fr)', need: fitEm(Math.min(buyerEm, BUYER_FIT_EM)) + (DL.autoSize() ? 0.4 : 0), label: 'Buyer' });
     if (DL.showSaleType()) {
       // Size the chip column from the longest type actually used (chip text
       // is 0.72em). With no specials sold yet it stays a narrow click target.
@@ -516,8 +516,8 @@
   // chips, prices, header), up to its Width setting, so there's no dead gap.
   function hugWidth(box, s) {
     var w = DL.geometry().box.w;
-    box.classList.toggle('hug', !!s.autoSizeBox);
-    if (s.autoSizeBox) {
+    box.classList.toggle('hug', DL.autoSize());
+    if (DL.autoSize()) {
       box.style.width = 'max-content';
       box.style.maxWidth = w + 'px';
       box.style.minWidth = '';
@@ -702,10 +702,18 @@
     if (!mqLoop) { mqLoop = true; window.requestAnimationFrame(marqueeFrame); }
   }
 
+  var previewTimer = null;
   DL.render = function () {
     if (DL.view === 'marquee') { renderMarqueeStrip(); return; }
     // Setup: the list is there to look at, not to type in, until Start selling.
     document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
+    // Full-size preview while a size slider is dragged: redraw when it ends.
+    clearTimeout(previewTimer);
+    if (DL.sizePreview()) {
+      previewTimer = setTimeout(function () { if (DL.booted) DL.render(); },
+        DL.SIZE_PREVIEW_MS - Math.abs(Date.now() - DL.store.settings.boxPreviewAt) + 60);
+    }
+    document.body.classList.toggle('size-preview', DL.sizePreview());
     // "Team List" off: the list leaves the stream (the dock keeps it, to work in).
     document.body.classList.toggle('list-off', !DL.store.settings.showList);
     renderReveal();
@@ -777,7 +785,7 @@
     $('ftr-open').textContent = !s.footerOpen ? '' :
       c.open === 0 ? 'Sold out' : c.open + ' spot' + (c.open === 1 ? '' : 's') + ' open';
 
-    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, !!s.autoSizeBox, cols);
+    fit(s, vis.order.length + (vis.hiddenOpen > 0 ? 1 : 0), showF, DL.autoSize(), cols);
     // Toolbar sort buttons show the current order.
     var sb = document.querySelectorAll('[data-sort]');
     for (var k = 0; k < sb.length; k++) {
