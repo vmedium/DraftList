@@ -150,7 +150,7 @@
       fields: [
         { k: 'teamsPanelY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
         { k: 'teamsPanelH', l: 'Height', t: 'range', min: 80, max: 400, step: 2, unit: 'px' },
-        { k: 'teamsLogoScale', l: 'Logo size', t: 'range', min: 50, max: 300, step: 5, unit: '%' }
+        { k: 'teamsLogoScale', l: 'Logo size', t: 'range', min: 100, max: 500, step: 5, unit: '%' }
       ]
     },
     {

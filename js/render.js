@@ -518,7 +518,7 @@
     node.style.top = Math.max(0, s.teamsPanelY) + 'px';
     node.style.height = Math.max(60, s.teamsPanelH) + 'px';
     node.style.setProperty('--tl-cols', String(TEAMS_PER_ROW));
-    node.style.setProperty('--tl-scale', String(DL.clamp(s.teamsLogoScale, 10, 400) / 100));
+    node.style.setProperty('--tl-scale', String(DL.clamp(s.teamsLogoScale, 10, 500) / 100));
     node.style.setProperty('--tl-rows', String(Math.ceil(st.teams.length / TEAMS_PER_ROW)));
     node.classList.toggle('blur', box.classList.contains('blur'));
     node.classList.toggle('shadow', box.classList.contains('shadow'));
