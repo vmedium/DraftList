@@ -8,6 +8,7 @@
 #include "vendor/browser-panel.hpp"
 
 #include <QApplication>
+#include <QClipboard>
 #include <QDesktopServices>
 #include <QDockWidget>
 #include <QEvent>
@@ -17,6 +18,10 @@
 #include <QUrl>
 #include <QVBoxLayout>
 #include <QWidget>
+
+#include <chrono>
+#include <future>
+#include <memory>
 
 namespace draftlist {
 
@@ -129,6 +134,26 @@ void create_dock()
 		QString q = QString::fromStdString(url);
 		QMetaObject::invokeMethod(qApp, [q] { QDesktopServices::openUrl(QUrl(q)); }, Qt::QueuedConnection);
 	});
+	// Clipboard for the dock page (see server.hpp). Qt's clipboard belongs to
+	// the UI thread; wait briefly for it so a busy or closing UI can't hang
+	// the request.
+	server_set_clipboard_handlers(
+		[](std::string &out) {
+			auto p = std::make_shared<std::promise<std::string>>();
+			auto f = p->get_future();
+			QMetaObject::invokeMethod(
+				qApp, [p] { p->set_value(QGuiApplication::clipboard()->text().toStdString()); },
+				Qt::QueuedConnection);
+			if (f.wait_for(std::chrono::milliseconds(1500)) != std::future_status::ready)
+				return false;
+			out = f.get();
+			return true;
+		},
+		[](const std::string &text) {
+			QString q = QString::fromUtf8(text.data(), (int)text.size());
+			QMetaObject::invokeMethod(qApp, [q] { QGuiApplication::clipboard()->setText(q); },
+						  Qt::QueuedConnection);
+		});
 	obs_frontend_add_event_callback(on_frontend_event, nullptr);
 	obs_frontend_add_tools_menu_item(obs_module_text("DraftList.ToolsOpen"), open_in_browser, nullptr);
 }

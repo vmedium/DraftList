@@ -45,6 +45,9 @@ std::string g_breaks_dir;
 std::string g_logos_dir;
 const size_t MAX_LOGO = 1024 * 1024;
 std::function<void(const std::string &)> g_open_handler;
+std::function<bool(std::string &)> g_clip_get;
+std::function<void(const std::string &)> g_clip_set;
+const size_t MAX_CLIP = 64 * 1024;
 
 // True if `body` (a JSON object) has at least one member.
 bool has_members(const std::string &body)
@@ -65,6 +68,40 @@ std::string doc_json_locked()
 		out += ",\"clientId\":null,\"settings\":null,\"state\":null}";
 	}
 	return out;
+}
+
+// A JSON string literal (with quotes) for UTF-8 text.
+std::string json_string(const std::string &s)
+{
+	std::string out = "\"";
+	for (unsigned char c : s) {
+		switch (c) {
+		case '"':
+			out += "\\\"";
+			break;
+		case '\\':
+			out += "\\\\";
+			break;
+		case '\n':
+			out += "\\n";
+			break;
+		case '\r':
+			out += "\\r";
+			break;
+		case '\t':
+			out += "\\t";
+			break;
+		default:
+			if (c < 0x20) {
+				char buf[8];
+				snprintf(buf, sizeof(buf), "\\u%04x", c);
+				out += buf;
+			} else {
+				out += (char)c;
+			}
+		}
+	}
+	return out + "\"";
 }
 
 // "image/png" etc. if the bytes start like a PNG, JPEG or WebP; else null.
@@ -386,6 +423,30 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.set_content(body, type);
 	});
 
+	// Clipboard for the dock. POST plus a custom header: a page on another
+	// site can't send that without a CORS preflight, which we never answer.
+	svr.Post("/api/clipboard/read", [](const httplib::Request &req, httplib::Response &res) {
+		std::string text;
+		if (req.get_header_value("X-DraftList") != "1" || !g_clip_get || !g_clip_get(text)) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		if (text.size() > MAX_CLIP)
+			text.resize(MAX_CLIP);
+		res.set_header("Cache-Control", "no-store");
+		res.set_content("{\"ok\":true,\"text\":" + json_string(text) + "}", "application/json");
+	});
+	svr.Post("/api/clipboard/write", [](const httplib::Request &req, httplib::Response &res) {
+		if (req.get_header_value("X-DraftList") != "1" || !g_clip_set || req.body.size() > MAX_CLIP) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		g_clip_set(req.body);
+		res.set_content("{\"ok\":true}", "application/json");
+	});
+
 	// Open one of our own pages in the system browser (the dock can't print).
 	svr.Post("/api/open", [](const httplib::Request &req, httplib::Response &res) {
 		std::string view = req.get_param_value("view"), id = req.get_param_value("break");
@@ -446,6 +507,13 @@ void server_stop()
 void server_set_open_handler(std::function<void(const std::string &)> handler)
 {
 	g_open_handler = std::move(handler);
+}
+
+void server_set_clipboard_handlers(std::function<bool(std::string &)> get,
+				   std::function<void(const std::string &)> set)
+{
+	g_clip_get = std::move(get);
+	g_clip_set = std::move(set);
 }
 
 int server_port()

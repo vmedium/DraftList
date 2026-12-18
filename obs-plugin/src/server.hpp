@@ -24,6 +24,12 @@ void server_stop();
 // Called (on a server thread) with a URL of ours to open in the system browser.
 void server_set_open_handler(std::function<void(const std::string &)> handler);
 
+// The system clipboard, for the dock: Cmd/Ctrl+C/V don't reach a browser dock
+// in OBS, so the page asks the plugin instead. Both are called on a server
+// thread; `get` returns false if the clipboard could not be read.
+void server_set_clipboard_handlers(std::function<bool(std::string &)> get,
+				   std::function<void(const std::string &)> set);
+
 // Port actually bound (0 if not running).
 int server_port();
 

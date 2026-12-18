@@ -18,6 +18,7 @@ API (keep in sync with obs-plugin/src/server.cpp):
     GET/PUT /api/breaks/<id>  one archived break per file
     GET /api/logos, PUT /api/logos/<key>, GET /logos/<key>  verified team logo cache
     POST /api/open?view=...   open that page in the system browser
+    POST /api/clipboard/read|write  clipboard for the dock (needs header X-DraftList: 1)
 Everything else is a static file from the repository root.
 """
 import json
@@ -33,6 +34,7 @@ STATE_FILE = os.path.join(ROOT, "tools", ".devstate.json")
 BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
 LOGOS_DIR = os.path.join(ROOT, "tools", ".devlogos")
 MAX_LOGO = 1024 * 1024
+DEV_CLIP = ["dev clipboard \U0001F525"]
 LOGO_KEY = r"[a-z0-9-]{1,80}"
 MAX_BODY = 8 * 1024 * 1024
 
@@ -117,6 +119,16 @@ class Handler(SimpleHTTPRequestHandler):
         return os.path.join(BREAKS_DIR, bid + ".json")
 
     def do_POST(self):
+        # Clipboard for the dock. The dev server never touches the real
+        # clipboard: it keeps its own text so tests can't read or change yours.
+        if self.path in ("/api/clipboard/read", "/api/clipboard/write"):
+            if self.headers.get("X-DraftList") != "1":
+                return self._json(400, {"ok": False})
+            if self.path.endswith("/read"):
+                return self._json(200, {"ok": True, "text": DEV_CLIP[0]})
+            n = int(self.headers.get("Content-Length") or 0)
+            DEV_CLIP[0] = self.rfile.read(n).decode("utf-8", "replace") if 0 <= n <= 65536 else ""
+            return self._json(200, {"ok": True})
         # Same as the plugin: open one of our pages in the system browser.
         if self.path.startswith("/api/open?view="):
             webbrowser.open("http://localhost:%d/?%s" % (self.server.server_address[1], self.path.split("?", 1)[1]))
