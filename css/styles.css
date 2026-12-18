@@ -1371,3 +1371,18 @@ body.panel-sub #panel .f-range { display: grid; grid-template-columns: 1fr auto;
 body.panel-sub #panel .f-range .f-ctl { display: contents; }
 body.panel-sub #panel .f-range .f-out { grid-row: 1; grid-column: 2; font-variant-numeric: tabular-nums; opacity: 0.75; }
 body.panel-sub #panel .f-range input[type="range"] { grid-row: 2; grid-column: 1 / -1; width: 100%; margin: 0; }
+/* Narrow docks: the arrows button always stays in the row. The toggles give
+   up room first (tighter padding, then "…"), and the "View" label goes. */
+.tb-row-show { min-width: 0; }
+.tb-row-show .tb-label { flex: none; }
+.tb-row-show .tb-group { flex: 0 1 auto; min-width: 0; }
+.tb-row-show .tb-group .tb-btn { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tb-row-show .tb-icon { flex: none; }
+@media (max-width: 380px) {
+  .tb-row-show { gap: 6px; padding-left: 8px; }
+  body.compact .tb-row-show .tb-group .tb-btn { padding-left: 6px; padding-right: 6px; }
+}
+@media (max-width: 330px) {
+  .tb-row-show .tb-label { display: none; }
+  .tb-row-show { padding-left: 3px; }
+}
