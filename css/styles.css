@@ -1340,3 +1340,15 @@ body.list-off:not(.compact) #box { display: none; }
 body.list-off.compact #box { opacity: 0.55; }
 /* Settings as a sub-view (Move & size): no tab bar. */
 body.panel-sub .tabs { display: none; }
+/* The whole Show row is one box: label, the three toggles and the arrows. */
+.tb-row-show {
+  padding: 3px 3px 3px 10px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+}
+html.theme-dark .tb-row-show { border-color: rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.03); }
+.tb-row-show .tb-group { border: 0; background: transparent; padding: 0; }
+.tb-row-show .tb-icon { border-color: transparent; background: transparent; padding: 5px 8px; }
+html.theme-dark .tb-row-show .tb-icon { color: #cfcfcf; }
+.tb-row-show .tb-icon:hover { background: rgba(128, 128, 128, 0.18); }
