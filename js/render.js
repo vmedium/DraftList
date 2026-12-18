@@ -473,9 +473,9 @@
   // Size the list's text and let the box fit its content.
   //
   //  - The text's final size is DL.baseFont(): what fits the full list.
-  //  - With Auto size on, the list starts short (sold spots + a few open) and
-  //    its text starts up to 25% bigger, easing down evenly to the final
-  //    size as the list fills. With it off, every spot shows at the final
+  //  - With "Start larger and shrink" on, the text starts up to 25% larger
+  //    and eases down evenly to the final size as the list fills. (Only sold
+  //    spots plus a few open ones are listed meanwhile, so the box is short.) With it off, every spot shows at the final
   //    size from the start.
   //  - Either way the box is as wide and as tall as its content, never more
   //    than Max width x Max height.

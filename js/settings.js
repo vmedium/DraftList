@@ -148,7 +148,7 @@
         // smallest font size.
         { k: 'boxW', l: 'Max width', t: 'range', min: 240, max: 1080, step: 2, unit: 'px', dynMin: function () { return DL.minBoxW(); }, sizePreview: true },
         { k: 'boxH', l: 'Max height', t: 'range', min: 200, max: 1800, step: 2, unit: 'px', dynMin: function () { return DL.minBoxH(); }, sizePreview: true },
-        { k: 'autoSizeBox', l: 'Start small and grow as spots sell', t: 'check' },
+        { k: 'autoSizeBox', l: 'Start larger and shrink as spots sell', t: 'check' },
         { k: 'openShown', l: 'Open spots shown', t: 'range', min: 0, max: 10, step: 1, unit: '', showIf: function (s) { return s.autoSizeBox; } }
       ]
     },
