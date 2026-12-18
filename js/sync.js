@@ -18,9 +18,12 @@
 
   var DL = window.DL;
 
-  var m = /[?&]view=(overlay|control|packing)\b/.exec(window.location.search);
+  var m = /[?&]view=(overlay|control|packing|marquee)\b/.exec(window.location.search);
   DL.view = m ? m[1] : 'control';
-  DL.readOnly = DL.view === 'overlay' || DL.view === 'packing';
+  DL.readOnly = DL.view === 'overlay' || DL.view === 'packing' || DL.view === 'marquee';
+  // The plugin scrolls the marquee itself (see obs-plugin/src/overlay-source.cpp):
+  // its overlay page then leaves the marquee row to it.
+  DL.nativeMarquee = DL.view === 'overlay' && /[?&]nativeMarquee=1\b/.test(window.location.search);
 
   var sync = (DL.sync = {
     mode: 'local',

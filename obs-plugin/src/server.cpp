@@ -11,6 +11,7 @@
 
 #include <atomic>
 #include <cctype>
+#include <cstdlib>
 #include <cstring>
 #include <chrono>
 #include <condition_variable>
@@ -45,6 +46,8 @@ std::string g_breaks_dir;
 std::string g_logos_dir;
 const size_t MAX_LOGO = 1024 * 1024;
 std::function<void(const std::string &)> g_open_handler;
+std::mutex g_marquee_mu;
+marquee_info g_marquee;
 std::function<bool(std::string &)> g_clip_get;
 std::function<void(const std::string &)> g_clip_set;
 const size_t MAX_CLIP = 64 * 1024;
@@ -68,6 +71,19 @@ std::string doc_json_locked()
 		out += ",\"clientId\":null,\"settings\":null,\"state\":null}";
 	}
 	return out;
+}
+
+// The number after "key": in a small flat JSON object, or `fallback`.
+double json_number(const std::string &json, const char *key, double fallback)
+{
+	std::string needle = std::string("\"") + key + "\":";
+	size_t at = json.find(needle);
+	if (at == std::string::npos)
+		return fallback;
+	const char *start = json.c_str() + at + needle.size();
+	char *end = nullptr;
+	double v = strtod(start, &end);
+	return end == start ? fallback : v;
 }
 
 // A JSON string literal (with quotes) for UTF-8 text.
@@ -423,6 +439,32 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.set_content(body, type);
 	});
 
+	// The marquee strip page reports its size, position and speed here; the
+	// overlay source reads them to scroll the strip itself.
+	svr.Post("/api/marquee", [](const httplib::Request &req, httplib::Response &res) {
+		if (req.body.size() > 1024 || !valid_object(req.body)) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		marquee_info m;
+		double w = json_number(req.body, "w", 0), h = json_number(req.body, "h", 0);
+		double top = json_number(req.body, "top", 0), speed = json_number(req.body, "speed", 0);
+		m.on = json_number(req.body, "on", 0) > 0 && w >= 1 && w <= 16000 && h >= 1 && h <= 400 && top >= 0 &&
+		       top <= 8192 && speed >= 1 && speed <= 2000;
+		if (m.on) {
+			m.w = (uint32_t)w;
+			m.h = (uint32_t)h;
+			m.top = (uint32_t)top;
+			m.speed = (uint32_t)speed;
+		}
+		{
+			std::lock_guard<std::mutex> lk(g_marquee_mu);
+			g_marquee = m;
+		}
+		res.set_content("{\"ok\":true}", "application/json");
+	});
+
 	// Clipboard for the dock. POST plus a custom header: a page on another
 	// site can't send that without a CORS preflight, which we never answer.
 	svr.Post("/api/clipboard/read", [](const httplib::Request &req, httplib::Response &res) {
@@ -507,6 +549,12 @@ void server_stop()
 void server_set_open_handler(std::function<void(const std::string &)> handler)
 {
 	g_open_handler = std::move(handler);
+}
+
+marquee_info server_marquee_info()
+{
+	std::lock_guard<std::mutex> lk(g_marquee_mu);
+	return g_marquee;
 }
 
 void server_set_clipboard_handlers(std::function<bool(std::string &)> get,

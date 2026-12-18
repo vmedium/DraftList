@@ -89,6 +89,8 @@
       '--col-gap': DL.clamp(s.colGap, 0, 3) + 'em'
     };
     Object.keys(vars).forEach(function (k) { stage.style.setProperty(k, vars[k]); });
+    var strip = $('mqstrip'); // lives outside the stage, needs the same colors and font
+    if (strip) Object.keys(vars).forEach(function (k) { strip.style.setProperty(k, vars[k]); });
 
     place($('guides'), g.safe);
     document.body.classList.toggle('guides-on', !!s.showGuides);
@@ -108,7 +110,7 @@
   // Scale the fixed-size canvas to fit the window (1:1 at 1080x1920).
   DL.COMPACT_WIDTH = 640;
   DL.isCompact = function () {
-    if (DL.view === 'overlay') return false;
+    if (DL.view === 'overlay' || DL.view === 'marquee') return false;
     if (window.innerWidth < DL.COMPACT_WIDTH) return true; // OBS dock, narrow window
     // Phones: the fixed-size canvas can widen the layout viewport, so also
     // look at the physical screen on touch devices.
@@ -587,9 +589,45 @@
     window.requestAnimationFrame(marqueeFrame);
   }
 
+  // ?view=marquee: one still copy of the text (plus its separator), as wide
+  // as it needs. This page never moves anything. It tells the plugin how big
+  // the picture is, where it goes and how fast to slide it; the plugin tiles
+  // and scrolls it inside OBS's own frame, so there is no browser-to-OBS
+  // hand-off to miss.
+  var stripKey = null;
+  function renderMarqueeStrip() {
+    var node = $('mqstrip');
+    if (!node) return;
+    var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
+    node.hidden = !text;
+    var info = { on: 0, w: 0, h: 0, top: 0, speed: 0 };
+    if (text) {
+      if (node.getAttribute('data-text') !== text + '|' + DL.fontStack()) {
+        node.textContent = '';
+        node.style.width = '';
+        var unit = el('span', 'mq-unit', text + '  \u2022  ');
+        node.appendChild(unit);
+        node.style.width = Math.ceil(unit.getBoundingClientRect().width) + 'px';
+        node.setAttribute('data-text', text + '|' + DL.fontStack());
+      }
+      info = {
+        on: 1, w: parseInt(node.style.width, 10) || 0, h: node.offsetHeight,
+        top: Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0),
+        speed: DL.clamp(Number(s.marqueeSpeed) || 60, 5, 600)
+      };
+      if (!info.w || !info.h) info.on = 0;
+    }
+    var key = JSON.stringify(info);
+    if (key === stripKey) return;
+    stripKey = key;
+    fetch('api/marquee', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: key })
+      .catch(function () { stripKey = null; }); // try again on the next redraw
+  }
+
   function renderMarquee() {
     var node = $('marquee');
     if (!node) return;
+    if (DL.nativeMarquee) { node.hidden = true; return; } // the plugin draws it
     var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
     var g = DL.geometry();
     node.hidden = !text;
@@ -622,6 +660,7 @@
   }
 
   DL.render = function () {
+    if (DL.view === 'marquee') { renderMarqueeStrip(); return; }
     // Setup: the list is there to look at, not to type in, until Start selling.
     document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
     renderReveal();

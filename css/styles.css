@@ -1305,3 +1305,26 @@ body.compact .marquee { display: none; }
 #panel .f:has(#set-marqueeText) { flex-wrap: wrap; }
 #panel .f:has(#set-marqueeText) .f-ctl { flex: 1 1 100%; margin-top: 4px; }
 #panel #set-marqueeText { width: 100%; box-sizing: border-box; }
+
+/* ---------- ?view=marquee: the still strip the plugin scrolls ---------- */
+body.view-marquee { background: transparent !important; overflow: hidden; }
+body.view-marquee > *:not(#mqstrip) { display: none !important; }
+.mqstrip {
+  position: fixed;
+  left: 0;
+  top: 0;
+  height: 44px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--box-bg);
+  border-bottom: var(--stroke-w) solid var(--stroke);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 44px;
+  white-space: nowrap;
+}
+.mqstrip[hidden] { display: none; }
+.theme-dark .mqstrip { color: #ffffff; }
+.mqstrip .mq-unit { display: inline-block; white-space: pre; }

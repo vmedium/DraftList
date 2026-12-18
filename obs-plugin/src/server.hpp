@@ -12,6 +12,7 @@
  */
 #pragma once
 
+#include <cstdint>
 #include <functional>
 #include <string>
 
@@ -29,6 +30,17 @@ void server_set_open_handler(std::function<void(const std::string &)> handler);
 // thread; `get` returns false if the clipboard could not be read.
 void server_set_clipboard_handlers(std::function<bool(std::string &)> get,
 				   std::function<void(const std::string &)> set);
+
+// The marquee strip as its page last reported it (POST /api/marquee): the
+// size of one copy of the text, where the row goes, and its speed.
+struct marquee_info {
+	bool on = false;
+	uint32_t w = 0;     // width of one copy, px
+	uint32_t h = 0;     // row height, px
+	uint32_t top = 0;   // distance from the top of the frame, px
+	uint32_t speed = 0; // px per second
+};
+marquee_info server_marquee_info();
 
 // Port actually bound (0 if not running).
 int server_port();

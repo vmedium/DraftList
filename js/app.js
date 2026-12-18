@@ -165,6 +165,11 @@
       DL.runtimeBg = 'transparent';
       body.classList.add('view-overlay');
     }
+    if (DL.view === 'marquee') {
+      // The plugin's marquee strip: nothing but one still copy of the text.
+      DL.runtimeBg = 'transparent';
+      body.classList.add('view-overlay', 'view-marquee');
+    }
 
     DL.startData().then(boot);
   }
@@ -173,7 +178,7 @@
     if (DL.view === 'packing') { DL.packing.start(); return; } // print page only
     DL.settingsUI.build();
     DL.booted = true;
-    DL.logos.start(); // fetch, verify and cache team logos (retries until done)
+    if (DL.view !== 'marquee') DL.logos.start(); // fetch, verify and cache team logos (retries until done)
     DL.preloadLogos();
     DL.applyStyles();
     DL.render();

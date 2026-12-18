@@ -19,6 +19,7 @@ API (keep in sync with obs-plugin/src/server.cpp):
     GET /api/logos, PUT /api/logos/<key>, GET /logos/<key>  verified team logo cache
     POST /api/open?view=...   open that page in the system browser
     POST /api/clipboard/read|write  clipboard for the dock (needs header X-DraftList: 1)
+    POST /api/marquee  the marquee strip page reports its size, position and speed
 Everything else is a static file from the repository root.
 """
 import json
@@ -35,6 +36,7 @@ BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
 LOGOS_DIR = os.path.join(ROOT, "tools", ".devlogos")
 MAX_LOGO = 1024 * 1024
 DEV_CLIP = ["dev clipboard \U0001F525"]
+DEV_MARQUEE = [""]
 LOGO_KEY = r"[a-z0-9-]{1,80}"
 MAX_BODY = 8 * 1024 * 1024
 
@@ -87,6 +89,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, doc)
         if path == "/api/events":
             return self._events()
+        if path == "/api/marquee":
+            return self._json(200, {"last": DEV_MARQUEE[0]})
         if path == "/api/logos":
             keys = [n for n in (os.listdir(LOGOS_DIR) if os.path.isdir(LOGOS_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
             return self._json(200, {"keys": keys})
@@ -128,6 +132,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, {"ok": True, "text": DEV_CLIP[0]})
             n = int(self.headers.get("Content-Length") or 0)
             DEV_CLIP[0] = self.rfile.read(n).decode("utf-8", "replace") if 0 <= n <= 65536 else ""
+            return self._json(200, {"ok": True})
+        if self.path == "/api/marquee":
+            n = int(self.headers.get("Content-Length") or 0)
+            DEV_MARQUEE[0] = self.rfile.read(n).decode("utf-8", "replace") if 0 < n <= 1024 else ""
             return self._json(200, {"ok": True})
         # Same as the plugin: open one of our pages in the system browser.
         if self.path.startswith("/api/open?view="):
