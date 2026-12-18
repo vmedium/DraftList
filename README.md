@@ -142,7 +142,7 @@ A Random Team break shows just **buyer and team** by default. Its price and sale
 
 ## What's on stream
 
-The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
+The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the buyer list's X, Y, width and height, the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
 
 ## Settings overview
 
@@ -173,7 +173,7 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 
 | Section | What's there |
 | --- | --- |
-| Box | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
+| Buyer list | X, Y, Width, Height of the list on the 1080 × 1920 frame, **Auto size box** (on by default), open spots shown, and **Widen for team column** (on by default: in Assigning the box grows to the right by exactly the longest team name, so the text keeps its size). **More box options:** corner radius, padding, stroke, background colour/opacity, blur, shadow |
 | Marquee | Marquee text and speed |
 | Header & footer | Title, show header / progress / column labels, footer total and spots open |
 | Theme, Typography, Columns, Rows | Dark/light and colours; fonts and size limits; which columns show and **Column spacing** (gap between columns); zebra, separators, latest-sale highlight |

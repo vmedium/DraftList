@@ -37,17 +37,13 @@
     // ---- Look: set once ----
     { group: 'Look' },
     {
-      title: 'Box', open: true, hint: 'Where the list sits on the 1080 × 1920 frame. With Auto size on, the box hugs its content: Width and Height are the most it will use.',
+      title: 'Buyer list', open: true, hint: 'How the buyer list behaves on stream. Its position and size are under the arrows in the View row at the top (Move & size). With Auto size on, the list hugs its content: the width and height there are the most it will use.',
       fields: [
-        { k: 'boxX', l: 'X (from left)', t: 'number', min: 0, max: 8000 },
-        { k: 'boxY', l: 'Y (from top)', t: 'number', min: 0, max: 8000 },
-        { k: 'boxW', l: 'Width (max when auto sized, incl. team column)', t: 'number', min: 100, max: 8000 },
-        { k: 'boxH', l: 'Height (max when auto sized)', t: 'number', min: 100, max: 8000 },
-        { k: 'autoSizeBox', l: 'Auto size box (sold spots + a few open, bigger text early on)', t: 'check' },
+        { k: 'autoSizeBox', l: 'Auto size (sold spots + a few open, bigger text early on)', t: 'check' },
         { k: 'openShown', l: 'Open spots shown', t: 'number', min: 0, max: 50, showIf: function (s) { return s.autoSizeBox; } },
         { k: 'widenForTeam', l: 'Let Assigning go past Width if the team column needs it (keeps the text size)', t: 'check' },
         {
-          t: 'more', l: 'More box options', fields: [
+          t: 'more', l: 'More buyer list options', fields: [
             { k: 'radius', l: 'Corner radius', t: 'range', min: 0, max: 80, unit: 'px' },
             { k: 'padding', l: 'Padding', t: 'range', min: 0, max: 80, unit: 'px' },
             { k: 'strokeWidth', l: 'Stroke width', t: 'range', min: 0, max: 8, unit: 'px' },
@@ -146,6 +142,15 @@
     { group: 'Move & size', sub: true },
     {
       // Sliders with ranges that make sense on a 1080 x 1920 frame.
+      title: 'Buyer list', open: true,
+      fields: [
+        { k: 'boxX', l: 'X position', t: 'range', min: 0, max: 900, step: 2, unit: 'px' },
+        { k: 'boxY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
+        { k: 'boxW', l: 'Width (most it uses)', t: 'range', min: 240, max: 1080, step: 2, unit: 'px' },
+        { k: 'boxH', l: 'Height (most it uses)', t: 'range', min: 200, max: 1800, step: 2, unit: 'px' }
+      ]
+    },
+    {
       title: 'Team board', open: true,
       fields: [
         { k: 'teamsPanelY', l: 'Y position', t: 'range', min: 0, max: 1700, step: 2, unit: 'px' },
@@ -619,7 +624,7 @@
   var tabs = {};
 
   // Move & size: put the team board and marquee back where they started.
-  var LAYOUT_KEYS = ['teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
+  var LAYOUT_KEYS = ['boxX', 'boxY', 'boxW', 'boxH', 'teamsPanelY', 'teamsPanelH', 'teamsLogoScale', 'marqueeAttach', 'marqueeY', 'marqueeH'];
   function buildLayoutReset(box) {
     box.className = 'tab-banner layout-reset';
     box.appendChild(button('Reset', null, function () {
@@ -627,7 +632,7 @@
       LAYOUT_KEYS.forEach(function (k) { s[k] = d[k]; });
       DL.saveSettings();
       refreshAll();
-      DL.toast('Team board and marquee back to their default position and size');
+      DL.toast('Buyer list, team board and marquee back to their default position and size');
     }));
   }
 
