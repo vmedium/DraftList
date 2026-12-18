@@ -199,7 +199,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-step]'), function (b) {
       b.addEventListener('click', function () { DL.requestStep(b.getAttribute('data-step')); });
     });
-    Array.prototype.forEach.call(document.querySelectorAll('#toolbar [data-toggle]'), function (b) {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-toggle]'), function (b) {
       b.addEventListener('click', function () {
         var k = b.getAttribute('data-toggle');
         DL.settingsUI.set(k, !DL.store.settings[k]);

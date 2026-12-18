@@ -61,9 +61,9 @@
       ]
     },
     {
-      title: 'Teams panel', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed.',
+      title: 'Team board', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed. The Team board button next to the sort switches turns it on and off.',
       fields: [
-        { k: 'showTeamsPanel', l: 'Show teams panel', t: 'check' },
+        { k: 'showTeamsPanel', l: 'Show team board', t: 'check' },
         { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
         { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
         { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400, showIf: function (s) { return s.showTeamsPanel; } }

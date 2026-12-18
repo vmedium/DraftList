@@ -626,7 +626,7 @@
       ph[p].title = why ? 'Not ready: ' + why : ph[p].getAttribute('data-title');
       ph[p].setAttribute('aria-pressed', String(onP));
     }
-    var tg = document.querySelectorAll('#toolbar [data-toggle]');
+    var tg = document.querySelectorAll('[data-toggle]');
     for (var t = 0; t < tg.length; t++) {
       var v = !!s[tg[t].getAttribute('data-toggle')];
       tg[t].classList.toggle('on', v);

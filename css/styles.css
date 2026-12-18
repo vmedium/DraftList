@@ -1259,3 +1259,12 @@ body.compact .c.editing {
 .tl-item.taken > * { opacity: 0.22; filter: grayscale(1) brightness(0.55); }
 /* The dock is a controller, not a preview: no panel there. */
 body.compact .teamsleft { display: none; }
+
+/* ---------- dock list header: controls stay top right ----------
+ * The title takes the room that's left. A break name too long for the first
+ * line drops under the title ("Draft Order" / "Random Team") and wraps
+ * there; it never pushes the switches off the right or onto their own row. */
+body.compact .hdr { flex-wrap: nowrap; align-items: flex-start; gap: 8px; }
+body.compact .hdr .title { flex: 1 1 auto; min-width: 0; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+body.compact .hdr #break-name { display: inline-block; max-width: 100%; vertical-align: top; }
+body.compact .hdr-sort + .hdr-sort { margin-left: -2px; }
