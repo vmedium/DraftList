@@ -535,11 +535,50 @@
     node.appendChild(grid);
   }
 
+  // Marquee: one line of text that scrolls slowly, right to left, in a thin
+  // row under the team board, looping with no visible seam. Empty text = no
+  // row. Only rebuilt when the text or width changes, so the scroll never
+  // restarts because something else on the page was redrawn.
+  var MARQUEE_PX_PER_S = 45, marqueeKey = '';
+  function renderMarquee() {
+    var node = $('marquee');
+    if (!node) return;
+    var s = DL.store.settings, text = String(s.marqueeText || '').replace(/\s+/g, ' ').trim();
+    var g = DL.geometry();
+    node.hidden = !text;
+    if (!text) { node.textContent = ''; marqueeKey = ''; return; }
+    // Directly under the board; where the board would start if it's off.
+    var top = Math.max(0, s.teamsPanelY) + (s.showTeamsPanel ? Math.max(60, s.teamsPanelH) : 0);
+    node.style.top = top + 'px';
+    node.classList.toggle('blur', $('box').classList.contains('blur'));
+    var key = text + '|' + g.W + '|' + DL.fontStack();
+    if (key === marqueeKey && node.firstChild) return;
+
+    node.textContent = '';
+    var track = el('div', 'mq-track');
+    var unit = el('span', 'mq-unit', text + '  \u2022  ');
+    track.appendChild(unit);
+    node.appendChild(track);
+    var unitW = unit.offsetWidth;
+    if (!unitW) { node.textContent = ''; marqueeKey = ''; return; } // not laid out (hidden view): try next render
+    // One "half" is the text repeated until it is wider than the frame; the
+    // track is two halves, and sliding by exactly one half loops seamlessly.
+    var reps = Math.ceil(g.W / unitW) + 1;
+    for (var i = 1; i < reps * 2; i++) track.appendChild(unit.cloneNode(true));
+    // Measure the finished track: per-copy widths are rounded, and with many
+    // short copies that rounding would add up to a visible jump at the loop.
+    var half = track.offsetWidth / 2;
+    track.style.setProperty('--mq-shift', -half + 'px');
+    track.style.animationDuration = (half / MARQUEE_PX_PER_S).toFixed(2) + 's';
+    marqueeKey = key;
+  }
+
   DL.render = function () {
     // Setup: the list is there to look at, not to type in, until Start selling.
     document.body.classList.toggle('locked', DL.view !== 'overlay' && DL.store.state.step === 'setup');
     renderReveal();
     renderTeamsPanel();
+    renderMarquee();
     if (DL.editor && DL.editor.isEditing()) { pending = true; return; }
     pending = false;
     var s = DL.store.settings, st = DL.store.state, c = DL.counts();

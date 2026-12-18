@@ -61,12 +61,13 @@
       ]
     },
     {
-      title: 'Team board', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed. The Team board button next to the sort switches turns it on and off.',
+      title: 'Team board', hint: 'A full-width bar on stream with every team, 16 per row. Teams still available are in full color; taken ones are dimmed. The Team board button next to the sort switches turns it on and off. Marquee text scrolls in a thin row under the board; leave it empty for no row.',
       fields: [
         { k: 'showTeamsPanel', l: 'Show team board', t: 'check' },
         { k: 'teamsPanelY', l: 'Y (from top)', t: 'number', min: 0, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
         { k: 'teamsPanelH', l: 'Height', t: 'number', min: 60, max: 8000, showIf: function (s) { return s.showTeamsPanel; } },
-        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400, showIf: function (s) { return s.showTeamsPanel; } }
+        { k: 'teamsLogoScale', l: 'Logo size (%)', t: 'number', min: 10, max: 400, showIf: function (s) { return s.showTeamsPanel; } },
+        { k: 'marqueeText', l: 'Marquee text', t: 'text', max: 400 }
       ]
     },
     {

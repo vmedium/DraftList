@@ -73,6 +73,7 @@
       teamsPanelY: 120,                // its distance from the top of the frame
       teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
       teamsPanelH: 180,                // its height; the boxes scale to fit
+      marqueeText: 'Super Sick Break • Super Turbo Marquee • Real Super Dope • Extra Stuff Here and There', // scrolling row under the team board; empty = no row
       teamsLogoScale: 100,             // logo size in its box, percent (over 100 grows from the center, clipped by the box)
       teamsPanelV4: true,
       teamsPanelV3: true,
