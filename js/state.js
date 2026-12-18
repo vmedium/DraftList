@@ -69,8 +69,9 @@
       // to fit and text grows (up to Max font size) until the list fills.
       autoSizeBox: true,
       widenForTeam: true, // Assigning: box grows by one team name instead of squeezing
-      showTeamsPanel: false,           // on-stream panel of the teams still available
-      teamsPanelY: 1560,               // its distance from the top of the frame
+      showTeamsPanel: true,            // on-stream bar of every team (taken ones dimmed)
+      teamsPanelY: 120,                // its distance from the top of the frame
+      teamsPanelV2: true,              // marks settings saved after the panel's defaults changed
       teamsPanelH: 210,                // its height; the logos scale to fit
       randomize: false,  // off: no Spin in the team dropdown, no "Randomize the rest" (Testing is unaffected)
       openShown: 3,
@@ -388,6 +389,13 @@
     d.defaultSaleType = renamedType(d.defaultSaleType);
     if (d.sortBy !== 'time') d.sortBy = 'price';
     d.settingsV2 = true;
+    // Migration: the teams panel first shipped off, at Y 1560. It is now on
+    // by default at Y 120; move settings saved with the old defaults over once.
+    if (!obj.teamsPanelV2) {
+      d.showTeamsPanel = true;
+      if (obj.teamsPanelY === undefined || obj.teamsPanelY === 1560) d.teamsPanelY = 120;
+    }
+    d.teamsPanelV2 = true;
     // Migration: before boxX existed the box was derived from the safe area
     // (fill / alignment). Convert so the box stays exactly where it was.
     if (typeof obj.boxX !== 'number') {

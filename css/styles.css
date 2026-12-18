@@ -1216,11 +1216,11 @@ body.compact .c.editing {
   display: flex;
   flex-direction: column;
   /* Same look settings as the Draft Order box: padding, background and its
-     opacity, outline, corner radius, blur, shadow, font and theme colors. */
+     opacity, outline, blur, shadow, font and theme colors. */
   padding: var(--pad);
   background: var(--box-bg);
   border: var(--stroke-w) solid var(--stroke);
-  border-radius: var(--radius);
+  border-radius: 0; /* a full-width bar: square corners */
   color: var(--text);
   font-family: var(--font);
   font-size: 24px;
