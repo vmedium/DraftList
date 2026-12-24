@@ -1740,8 +1740,3 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 }
 #hypeboard .hb-set option, .im-pick option { color: #262626; background: #fff; }
 .im-pick { background-color: #1d1d1d; }
-
-/* Hype: the rush of team logos up the frame, behind the hype window. */
-.hype-rush { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
-.hype-rush[hidden], body.compact .hype-rush { display: none; }
-.hype-rush img { position: absolute; top: 0; object-fit: contain; will-change: transform; backface-visibility: hidden; }
