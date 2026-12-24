@@ -245,7 +245,7 @@
    * it is, staggered so it feels like a surge and not a wall. Where and
    * when each one flies is worked out from the hype's id, so the stream and
    * any preview show the very same rush. */
-  var RUSH = { count: 50, spread: 1500, minDur: 1000, maxDur: 1700, minSize: 96, maxSize: 230 };
+  var RUSH = { count: 50, spread: 1500, minDur: 1000, maxDur: 1700, minSize: 150, maxSize: 300 };
   function seeded(text) {
     var a = 2166136261;
     for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
@@ -291,9 +291,12 @@
       img.style.left = Math.round(x) + 'px';
       layer.appendChild(img);
       img.animate([
-        { transform: 'translate(0px, ' + (H + 20) + 'px) rotate(' + tilt + 'deg)' },
-        { transform: 'translate(' + drift + 'px, ' + (-size - 40) + 'px) rotate(' + (-tilt * 0.4) + 'deg)' }
-      ], { duration: dur, delay: delay - elapsed, easing: 'cubic-bezier(0.3, 0.2, 0.35, 1)', fill: 'both' });
+        // From just below the frame, invisible, quickly up to full strength,
+        // then at one steady speed to just above it.
+        { opacity: 0, transform: 'translate(0px, ' + (H + 10) + 'px) rotate(' + tilt + 'deg)' },
+        { opacity: 1, offset: 0.1, transform: 'translate(' + (drift * 0.1) + 'px, ' + (H + 10 - (H + size + 20) * 0.1) + 'px) rotate(' + (tilt - tilt * 1.4 * 0.1) + 'deg)' },
+        { opacity: 1, transform: 'translate(' + drift + 'px, ' + (-size - 10) + 'px) rotate(' + (-tilt * 0.4) + 'deg)' }
+      ], { duration: dur, delay: delay - elapsed, easing: 'linear', fill: 'both' });
     }
   }
 
