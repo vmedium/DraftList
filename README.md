@@ -146,7 +146,7 @@ The **View** row at the top of the dock turns each on-stream piece on or off: **
 
 ## Hype
 
-Turn on **Hype** in the View row and a hype board appears above the list in the dock: every team, with taken ones dimmed. Click a team that is still available and the stream features it for eight seconds: its logo, its name, "Still on the board", and a card picture. **Stop** takes it down early.
+Turn on **Hype** in the View row and a hype board appears above the list in the dock: every team in two rows, with taken ones dimmed. Click a team that is still available and the stream features it for eight seconds: its logo, its name, "Still on the board", and a card picture. **Stop** takes it down early.
 
 The card picture is your own file, kept in the plugin's data folder (`plugin_config/draftlist/hype/`), not in the plugin: `default` is used for every team, and a file named after a team (for example `las-vegas-raiders`) is used for that team only. With no picture, hype shows the logo and name alone.
 

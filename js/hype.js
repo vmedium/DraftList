@@ -4,8 +4,8 @@
  * hype board in the dock, and the stream shows that team's logo and name,
  * "still on the board", and a card picture, for a few seconds.
  *
- *  - Hype board (editor only, when the Hype button is on): every team, 8 per
- *    row. Available teams can be clicked; taken ones are dimmed.
+ *  - Hype board (editor only, when the Hype button is on): every team, 16 per
+ *    row (two rows for 32). Available teams can be clicked; taken ones are dimmed.
  *  - On stream: #hype, driven by state.hype { id, team, t } so every view
  *    shows the same thing at the same moment (see DL.startHype in state.js).
  *  - Pictures: the host's own files, kept by the plugin in its data folder
