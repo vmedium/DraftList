@@ -1567,3 +1567,27 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
 /* Hype: each moving piece on its own layer from the start, so nothing has to
    be set up in the middle of the entrance. */
 .hype, .hype-card, .hype-sheen, .hype-logo, .hype-team, .hype-line { will-change: transform, opacity; }
+
+/* Hype card: a soft shadow to lift it off the panel, and a translucent
+   white line around its edge. The shadow sits on the outer box (a clipped
+   box can't cast one); the inner box does the clipping. */
+.hype-card {
+  overflow: visible;
+  -webkit-mask-image: none;
+  border-radius: 14px;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.35);
+}
+.hype-card-in {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  -webkit-mask-image: -webkit-radial-gradient(white, black); /* anti-aliased rounded corners */
+}
+.hype-card-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.38);
+  pointer-events: none;
+}

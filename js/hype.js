@@ -266,8 +266,12 @@
       var wp = warm(pic);
       wp.img.className = '';
       wp.img.onerror = function () { node.classList.add('no-card'); card.remove(); };
-      card.appendChild(wp.img); // the already-decoded element itself
-      card.appendChild(el('div', 'hype-sheen'));
+      // The outer box carries the shadow; the inner one clips the picture,
+      // the sheen and the edge highlight to the rounded corners.
+      var inner = el('div', 'hype-card-in');
+      inner.appendChild(wp.img); // the already-decoded element itself
+      inner.appendChild(el('div', 'hype-sheen'));
+      card.appendChild(inner);
       node.appendChild(card);
       if (!wp.ready) waits.push(wp.done);
     }
