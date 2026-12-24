@@ -144,6 +144,12 @@ A Random Team break shows just **buyer and team** by default. Its price and sale
 
 The **View** row at the top of the dock turns each on-stream piece on or off: **Buyer List** (the list box; the dock keeps showing it so you can work), **Team Board** and **Marquee**. The arrows at the end of the row open a small dialog of sliders with just the **move and size** options: the buyer list's X, Y and Size, the team board's Y, height and logo size, and the marquee's height and whether it sits directly under the board or at its own Y.
 
+## Hype
+
+Turn on **Hype** in the View row and a hype board appears above the list in the dock: every team, with taken ones dimmed. Click a team that is still available and the stream features it for eight seconds: its logo, its name, "Still on the board", and a card picture. **Stop** takes it down early.
+
+The card picture is your own file, kept in the plugin's data folder (`plugin_config/draftlist/hype/`), not in the plugin: `default` is used for every team, and a file named after a team (for example `las-vegas-raiders`) is used for that team only. With no picture, hype shows the logo and name alone.
+
 ## Settings overview
 
 **Settings** (or **S**) has five tabs: **This break**, **All breaks**, **Look**, **Shortcuts**, **Testing**.

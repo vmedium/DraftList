@@ -71,6 +71,7 @@
       boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
       earlyBoost: 50,     // percent: how much larger the list's text is when it is empty (eases to 0 as it fills)
       sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
+      showHype: false,                 // dock only: the hype board above the list
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)
       marqueeAttach: true,             // sits directly under the team board
@@ -337,6 +338,7 @@
       lastActivity: null, // { row, t } drives the "recent sale" highlight
       shuffles: [],
       spin: null, // active team reveal, see spin.js
+      hype: null, // { id, team, t } a team being featured on stream right now, see hype.js
       shuffleFx: null, // { t, ms, rows } while "Randomize all" is animating
       createdAt: DL.nowISO()
     };
@@ -524,6 +526,9 @@
     }
     if (isoOrNull(o.createdAt)) st.createdAt = o.createdAt;
     st.spin = sanitizeSpin(o.spin, st.rows.length);
+    if (o.hype && typeof o.hype.team === 'string' && isoOrNull(o.hype.t)) {
+      st.hype = { id: cleanText(o.hype.id, 40) || 'hype', team: cleanText(o.hype.team, 60), t: o.hype.t };
+    }
     if (o.shuffleFx && isoOrNull(o.shuffleFx.t) && Array.isArray(o.shuffleFx.rows)) {
       st.shuffleFx = {
         t: o.shuffleFx.t,
@@ -645,6 +650,41 @@
   };
   // Auto size as it should be drawn right now.
   DL.autoSize = function () { return !!DL.store.settings.autoSizeBox && !DL.sizePreview(); };
+
+  /* ---------- hype: feature a team that is still available ----------
+   * The auctioneer clicks a team on the hype board; every view then shows
+   * it on stream for HYPE_MS ("Las Vegas Raiders, still on the board") and
+   * it goes away by itself. state.hype carries the start time, so all views
+   * (and a page that loads halfway through) stay in step. */
+  DL.HYPE_MS = 8000;
+  DL.hypeNow = function () {
+    var h = DL.store.state.hype;
+    if (!h) return null;
+    var age = Date.now() - Date.parse(h.t);
+    return age >= -1000 && age < DL.HYPE_MS ? h : null;
+  };
+  DL.teamTaken = function (team) {
+    var k = String(team || '').toLowerCase();
+    return DL.store.state.rows.some(function (r) { return r.team && r.team.toLowerCase() === k; });
+  };
+  DL.startHype = function (team) {
+    var st = DL.store.state;
+    if (!team || st.teams.indexOf(team) < 0 || DL.teamTaken(team)) return false;
+    st.hype = { id: 'h' + Date.now().toString(36), team: team, t: DL.nowISO() };
+    logEvent({ t: st.hype.t, row: null, field: 'hype', from: null, to: team });
+    DL.saveState();
+    return true;
+  };
+  DL.stopHype = function () {
+    if (!DL.store.state.hype) return false;
+    DL.store.state.hype = null;
+    DL.saveState();
+    return true;
+  };
+  // File name a team's own hype picture would have ("las-vegas-raiders").
+  DL.hypeKey = function (team) {
+    return String(team || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 80);
+  };
 
   // Where the marquee row goes and whether it shows at all.
   DL.marqueeGeom = function () {
@@ -928,7 +968,7 @@
   // What gets written to a break's own file (everything but the history index).
   DL.breakSnapshot = function () {
     var st = DL.store.state, copy = {};
-    Object.keys(st).forEach(function (k) { if (k !== 'history' && k !== 'spin' && k !== 'shuffleFx') copy[k] = st[k]; });
+    Object.keys(st).forEach(function (k) { if (k !== 'history' && k !== 'spin' && k !== 'shuffleFx' && k !== 'hype') copy[k] = st[k]; });
     return {
       app: 'draftlist-break', id: st.id, savedAt: DL.nowISO(),
       title: DL.store.settings.title, currency: DL.store.settings.currency, state: copy

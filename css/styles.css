@@ -1389,3 +1389,106 @@ body.panel-sub #panel .f-range input[type="range"] { grid-row: 2; grid-column: 1
 
 /* Move & size: Reset at the bottom of the dialog. */
 .layout-reset { border-bottom: 0; padding: 8px 16px 12px; display: flex; justify-content: flex-end; }
+
+/* ---------- hype board (editor only) ---------- */
+#hypeboard {
+  position: fixed;
+  left: 10px;
+  bottom: 10px;
+  z-index: 15;
+  width: 380px;
+  box-sizing: border-box;
+  padding: 10px 12px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #ffffff;
+  color: #1f1f1f;
+  font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+#hypeboard[hidden] { display: none; }
+html.theme-dark #hypeboard { background: #1d1d1d; color: #ececec; border-color: rgba(255, 255, 255, 0.12); }
+body.compact #hypeboard { position: static; width: auto; margin: 6px 6px 0; padding: 8px 10px 10px; border-radius: 10px; font-size: 12px; }
+body.view-overlay #hypeboard { display: none; }
+.hb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; min-height: 22px; }
+.hb-title { font-weight: 700; flex: none; }
+.hb-hint { opacity: 0.6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hb-now { color: #e8a23a; font-weight: 600; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hypeboard .btn-mini { flex: none; color: inherit; background: transparent; border-color: rgba(128, 128, 128, 0.45); }
+.hb-grid { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.hb-team {
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 7px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  background: rgba(128, 128, 128, 0.1);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.hb-team:hover:not(:disabled) { border-color: #e8a23a; background: rgba(232, 162, 58, 0.16); }
+.hb-team.live { border-color: #e8a23a; box-shadow: inset 0 0 0 1px #e8a23a; background: rgba(232, 162, 58, 0.22); }
+.hb-team.taken { cursor: default; background: transparent; }
+.hb-team.taken > * { opacity: 0.2; filter: grayscale(1); }
+.hb-logo { width: 100%; height: 100%; object-fit: contain; }
+.hb-name { font-size: 10px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------- hype on stream ----------
+ * A team that is still available, featured for a few seconds. One keyframe
+ * animation runs the whole appearance (in, hold, out); --hype-delay starts
+ * it part-way for a view that joined late. Canvas pixels (1080 wide). */
+.hype {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  z-index: 6;
+  width: 900px;
+  max-width: calc(100% - 80px);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 44px;
+  padding: 44px 48px;
+  font-family: var(--font);
+  color: var(--text);
+  background: var(--box-bg-solid, rgba(22, 22, 22, 0.96));
+  border: 2px solid #e8a23a;
+  border-radius: 28px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  transform: translate(-50%, -50%);
+  animation: hype-life var(--hype-ms, 8s) linear var(--hype-delay, 0s) both;
+}
+.hype[hidden] { display: none; }
+@keyframes hype-life {
+  0% { opacity: 0; transform: translate(-50%, -46%) scale(0.9); }
+  5% { opacity: 1; transform: translate(-50%, -50%) scale(1.03); }
+  8% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  94% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -52%) scale(0.97); }
+}
+.hype-card {
+  flex: none;
+  width: 340px;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+  transform: rotate(-4deg);
+  animation: hype-card var(--hype-ms, 8s) ease-out var(--hype-delay, 0s) both;
+}
+.hype-card img { display: block; width: 100%; height: auto; }
+@keyframes hype-card {
+  0% { transform: rotate(-14deg) translateY(60px) scale(0.8); }
+  9% { transform: rotate(-2deg) translateY(0) scale(1.04); }
+  13%, 100% { transform: rotate(-4deg) translateY(0) scale(1); }
+}
+.hype-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
+.hype-logo { width: 240px; height: 240px; object-fit: contain; }
+.hype-team { font-size: 64px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.hype-line { font-size: 34px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e8a23a; }
+.hype.no-card { width: 700px; }
+/* The dock is a controller: the hype board there shows what is on stream. */
+body.compact .hype { display: none; }

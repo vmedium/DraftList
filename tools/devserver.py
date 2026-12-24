@@ -20,6 +20,7 @@ API (keep in sync with obs-plugin/src/server.cpp):
     POST /api/open?view=...   open that page in the system browser
     POST /api/clipboard/read|write  clipboard for the dock (needs header X-DraftList: 1)
     POST /api/marquee  the marquee strip page reports its size, position and speed
+    GET /api/hype, PUT /api/hype/<key>, GET /hype/<key>  the host's hype pictures
 Everything else is a static file from the repository root.
 """
 import json
@@ -34,6 +35,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STATE_FILE = os.path.join(ROOT, "tools", ".devstate.json")
 BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
 LOGOS_DIR = os.path.join(ROOT, "tools", ".devlogos")
+HYPE_DIR = os.path.join(ROOT, "tools", ".devhype")
 MAX_LOGO = 1024 * 1024
 DEV_CLIP = ["dev clipboard \U0001F525"]
 DEV_MARQUEE = [""]
@@ -94,15 +96,18 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/logos":
             keys = [n for n in (os.listdir(LOGOS_DIR) if os.path.isdir(LOGOS_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
             return self._json(200, {"keys": keys})
-        m = re.fullmatch(r"/logos/(%s)" % LOGO_KEY, path)
+        if path == "/api/hype":
+            keys = [n for n in (os.listdir(HYPE_DIR) if os.path.isdir(HYPE_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
+            return self._json(200, {"keys": keys})
+        m = re.fullmatch(r"/(logos|hype)/(%s)" % LOGO_KEY, path)
         if m:
-            f = os.path.join(LOGOS_DIR, m.group(1))
+            f = os.path.join(HYPE_DIR if m.group(1) == "hype" else LOGOS_DIR, m.group(2))
             if not os.path.exists(f):
                 return self._json(404, {"ok": False})
             with open(f, "rb") as fh:
                 body = fh.read()
             self.send_response(200)
-            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Type", "image/jpeg" if body[:3] == b"\xff\xd8\xff" else "image/png")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -156,6 +161,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?")[0]
+        m = re.fullmatch(r"/api/hype/(%s)" % LOGO_KEY, path)
+        if m:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if 0 < n <= MAX_BODY else b""
+            if body[:4] not in (b"\x89PNG", b"RIFF") and body[:3] != b"\xff\xd8\xff":
+                return self._json(400, {"ok": False})
+            os.makedirs(HYPE_DIR, exist_ok=True)
+            with open(os.path.join(HYPE_DIR, m.group(1)), "wb") as fh:
+                fh.write(body)
+            return self._json(200, {"ok": True})
         m = re.fullmatch(r"/api/logos/(%s)" % LOGO_KEY, path)
         if m:
             n = int(self.headers.get("Content-Length") or 0)

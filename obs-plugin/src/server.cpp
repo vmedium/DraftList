@@ -44,6 +44,7 @@ std::string g_body;
 std::string g_state_file;
 std::string g_breaks_dir;
 std::string g_logos_dir;
+std::string g_hype_dir;
 const size_t MAX_LOGO = 1024 * 1024;
 std::function<void(const std::string &)> g_open_handler;
 std::mutex g_marquee_mu;
@@ -317,6 +318,7 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		std::string base = slash == std::string::npos ? std::string(".") : state_file.substr(0, slash);
 		g_breaks_dir = base + "/breaks";
 		g_logos_dir = base + "/logos";
+		g_hype_dir = base + "/hype";
 	}
 	{
 		std::lock_guard<std::mutex> lk(g_mu);
@@ -435,6 +437,56 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 			return;
 		}
 		res.set_header("Cache-Control", "public, max-age=31536000, immutable");
+		res.set_header("X-Content-Type-Options", "nosniff");
+		res.set_content(body, type);
+	});
+
+	// Hype pictures: <config>/hype/<key>. The host's own images for the
+	// "hype a team" feature (a card to show beside the team): "default" for
+	// any team, or a team's own key. They live with the host's data, never in
+	// the plugin itself. Not cached hard, because the host can replace them.
+	svr.Get("/api/hype", [](const httplib::Request &, httplib::Response &res) {
+		std::string out = "{\"keys\":[";
+		bool first = true;
+		if (os_dir_t *dir = os_opendir(g_hype_dir.c_str())) {
+			while (struct os_dirent *ent = os_readdir(dir)) {
+				if (ent->directory || !logo_key_ok(ent->d_name))
+					continue;
+				out += (first ? "\"" : ",\"") + std::string(ent->d_name) + "\"";
+				first = false;
+			}
+			os_closedir(dir);
+		}
+		res.set_header("Cache-Control", "no-store");
+		res.set_content(out + "]}", "application/json");
+	});
+	svr.Put(R"(/api/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
+		if (req.body.size() > MAX_BODY || !image_type(req.body)) {
+			res.status = 400;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		os_mkdirs(g_hype_dir.c_str());
+		std::string path = g_hype_dir + "/" + req.matches[1].str();
+		bool ok = os_quick_write_utf8_file_safe(path.c_str(), req.body.data(), req.body.size(), false, "tmp",
+							nullptr);
+		res.status = ok ? 200 : 500;
+		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
+	});
+	svr.Get(R"(/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_hype_dir + "/" + req.matches[1].str();
+		int64_t size = os_get_file_size(path.c_str());
+		char *data = size > 0 && (size_t)size <= MAX_BODY ? os_quick_read_utf8_file(path.c_str()) : nullptr;
+		std::string body = data ? std::string(data, (size_t)size) : std::string();
+		if (data)
+			bfree(data);
+		const char *type = image_type(body);
+		if (!type) {
+			res.status = 404;
+			res.set_content("{\"ok\":false}", "application/json");
+			return;
+		}
+		res.set_header("Cache-Control", "no-cache");
 		res.set_header("X-Content-Type-Options", "nosniff");
 		res.set_content(body, type);
 	});

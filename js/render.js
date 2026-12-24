@@ -818,6 +818,7 @@
     }
     if (DL.settingsUI) DL.settingsUI.refreshSession();
     if (DL.breaksUI) DL.breaksUI.renderCard();
+    if (DL.hypeUI) DL.hypeUI.render();
     if (DL.autoWrapped) {
       DL.autoWrapped = false;
       if (!DL.readOnly && DL.toast) DL.toast('Every spot has a team. Go to Wrap up when you are ready.', 3500);
