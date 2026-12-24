@@ -223,30 +223,37 @@
     var cfg = config();
     return Math.max(900, Math.max(inLength(cfg), DL.hypeMs() - outLength(cfg)) / n);
   }
-  var FAN_MS = 520; // one change of turn (the slide in css/styles.css matches)
+  // A change of turn, in ms: the others set off `lead` after the front card
+  // starts to go, `stagger` apart; the faded card reappears at the back at `back`.
+  var FAN = { lead: 90, stagger: 80, back: 300 };
   function fanPlace(card, h, instant) {
     var fans = card.querySelectorAll('.hype-fan'), n = fans.length;
     clearTimeout(fanTimer);
     if (n < 2) return;
     var step = fanStep(n), age = Math.max(0, Date.now() - Date.parse(h.t));
     var front = Math.min(n - 1, Math.floor(age / step));
-    // Changing turns, all in ONE move: every card slides to its new place
-    // together. The one leaving the front travels straight to the back,
-    // dipping out of sight in the middle of the trip; it stays on top until
-    // it is unseen and is underneath by the time it fades back up, so it
-    // never pops from front to back in plain sight.
+    // Changing turns, as one piece of choreography:
+    //  1. the front card starts to rotate away and quickly fades out
+    //     (staying on top while it does);
+    //  2. the others slide forward into their new places, each starting a
+    //     beat after the one in front of it;
+    //  3. the faded card, unseen, is put just beyond the back place and
+    //     slides into it as it fades up.
     var leaving = !instant && front > 0 ? fans[front - 1] : null;
     if (instant) card.classList.add('fan-still');
     for (var i = 0; i < n; i++) {
-      fans[i].className = 'hype-fan p' + ((i - front + n) % n) + (fans[i] === leaving ? ' passing' : '');
+      var pos = (i - front + n) % n;
+      fans[i].style.transitionDelay = leaving && fans[i] !== leaving ? (FAN.lead + pos * FAN.stagger) + 'ms' : '';
+      fans[i].className = fans[i] === leaving ? 'hype-fan p0 out' : 'hype-fan p' + pos;
     }
     if (instant) { void card.offsetWidth; card.classList.remove('fan-still'); }
     if (leaving) {
-      if (leaving.animate) {
-        leaving.animate([{ opacity: 1 }, { opacity: 0, offset: 0.38 }, { opacity: 0, offset: 0.52 }, { opacity: 1 }],
-          { duration: FAN_MS, easing: 'linear' });
-      }
-      setTimeout(function () { leaving.classList.remove('passing'); }, FAN_MS * 0.45);
+      setTimeout(function () {
+        if (!leaving.isConnected || !/\bout\b/.test(leaving.className)) return;
+        leaving.className = 'hype-fan p' + (n - 1) + ' behind still';
+        void leaving.offsetWidth;
+        leaving.className = 'hype-fan p' + (n - 1);
+      }, FAN.back);
     }
     if (front < n - 1) {
       fanTimer = setTimeout(function () {

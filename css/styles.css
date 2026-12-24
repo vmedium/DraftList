@@ -1750,8 +1750,15 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 .im-move:hover { background: #e8a23a; color: #1a1205; }
 .im-cards.sorting .im-slot { border-color: #e8a23a; }
 
-/* Hype fan, changing turns: one move. The card leaving the front stays on
-   top (.passing) until js/hype.js has faded it out mid-trip. */
-.hype-fan { transition: transform 0.52s cubic-bezier(0.45, 0, 0.2, 1); }
-.hype-fan.passing { z-index: 4; }
-.hype-fan::after { transition: opacity 0.52s ease; }
+/* Hype fan, changing turns (the timing is in fanPlace, js/hype.js):
+   .out    the front card rotating away and fading, still on top;
+   .behind where it reappears, unseen, just beyond the back place. */
+.hype-fan { transition: transform 0.5s cubic-bezier(0.4, 0, 0.05, 1), opacity 0.34s ease-out; }
+.hype-fan::after { transition: opacity 0.5s ease; }
+.hype-fan.out { opacity: 0; z-index: 4; transition: transform 0.3s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.2s ease-in 0.08s; }
+.hype-card.n2 .hype-fan.p0.out { transform: translate(-10%, 3%) rotate(-10deg); }
+.hype-card.n3 .hype-fan.p0.out { transform: translate(-10%, 5%) rotate(-10deg); }
+.hype-fan.behind { opacity: 0; }
+.hype-card.n2 .hype-fan.p1.behind { transform: translate(18%, -4%) rotate(12deg); }
+.hype-card.n3 .hype-fan.p2.behind { transform: translate(27%, -5%) rotate(15deg); }
+.hype-fan.still, .hype-fan.still::after { transition: none; }
