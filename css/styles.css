@@ -1649,7 +1649,7 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
   inset: 0;
   border-radius: 14px;
   box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.35);
-  transition: transform 0.5s cubic-bezier(0.4, 0, 0.05, 1), z-index 0s 0.2s;
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.05, 1), opacity 0.32s ease-out;
   will-change: transform;
   backface-visibility: hidden;
   outline: 1px solid transparent;
@@ -1749,3 +1749,12 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 .im-slot:hover .im-move, .im-move:focus { opacity: 1; }
 .im-move:hover { background: #e8a23a; color: #1a1205; }
 .im-cards.sorting .im-slot { border-color: #e8a23a; }
+
+/* Hype fan, changing turns: the front card fades out on top (.out), then
+   starts from a little beyond the back place, unseen (.behind), and slides
+   in as it fades up. See fanPlace in js/hype.js. */
+.hype-fan.out { opacity: 0; z-index: 4; transition: opacity 0.22s ease-in; }
+.hype-fan.behind { opacity: 0; }
+.hype-card.n2 .hype-fan.p1.behind { transform: translate(17%, -4%) rotate(11deg); }
+.hype-card.n3 .hype-fan.p2.behind { transform: translate(26%, -5%) rotate(14deg); }
+.hype-fan.still, .hype-fan.still::after { transition: none; }

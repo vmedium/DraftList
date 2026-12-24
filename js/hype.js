@@ -229,9 +229,24 @@
     if (n < 2) return;
     var step = fanStep(n), age = Math.max(0, Date.now() - Date.parse(h.t));
     var front = Math.min(n - 1, Math.floor(age / step));
+    // Changing turns: the card in front fades out where it is (staying on
+    // top while it does) as the others slide forward; once it is gone it is
+    // put at the back, a little beyond its place, and slides in as it fades
+    // up. Nothing ever jumps from the front to the back in plain sight.
+    var leaving = !instant && front > 0 ? fans[front - 1] : null;
     if (instant) card.classList.add('fan-still');
-    for (var i = 0; i < n; i++) fans[i].className = 'hype-fan p' + ((i - front + n) % n);
+    for (var i = 0; i < n; i++) {
+      fans[i].className = fans[i] === leaving ? 'hype-fan p0 out' : 'hype-fan p' + ((i - front + n) % n);
+    }
     if (instant) { void card.offsetWidth; card.classList.remove('fan-still'); }
+    if (leaving) {
+      setTimeout(function () {
+        if (!leaving.isConnected || !/\bout\b/.test(leaving.className)) return;
+        leaving.className = 'hype-fan p' + (n - 1) + ' behind still';
+        void leaving.offsetWidth;
+        leaving.className = 'hype-fan p' + (n - 1);
+      }, 240);
+    }
     if (front < n - 1) {
       fanTimer = setTimeout(function () {
         if (card.isConnected && DL.hypeNow() && DL.hypeNow().id === h.id) fanPlace(card, h, false);
