@@ -1549,3 +1549,16 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
 .cv-handle { fill: #e8a23a; stroke: #1a1205; stroke-width: 1.5; cursor: grab; }
 .cv-handle.on { cursor: grabbing; fill: #ffc66b; }
 .ha-curve-foot { display: flex; justify-content: space-between; gap: 8px; margin-top: 3px; font-size: 10.5px; opacity: 0.65; font-variant-numeric: tabular-nums; }
+
+/* Hype: smooth edges. A rotated box that clips its contents (the card, for
+   the sheen and rounded corners) gets jagged edges in Chromium unless it is
+   drawn on its own layer; the transparent outline makes the outer edge
+   itself anti-aliased. */
+.hype-card {
+  backface-visibility: hidden;
+  will-change: transform;
+  outline: 1px solid transparent;
+  -webkit-mask-image: -webkit-radial-gradient(white, black); /* clip the rounded corners with anti-aliasing */
+}
+.hype-card img { backface-visibility: hidden; border-radius: 14px; }
+.hype-logo, .hype-card img { image-rendering: auto; }
