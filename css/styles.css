@@ -1750,11 +1750,8 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 .im-move:hover { background: #e8a23a; color: #1a1205; }
 .im-cards.sorting .im-slot { border-color: #e8a23a; }
 
-/* Hype fan, changing turns: the front card fades out on top (.out), then
-   starts from a little beyond the back place, unseen (.behind), and slides
-   in as it fades up. See fanPlace in js/hype.js. */
-.hype-fan.out { opacity: 0; z-index: 4; transition: opacity 0.22s ease-in; }
-.hype-fan.behind { opacity: 0; }
-.hype-card.n2 .hype-fan.p1.behind { transform: translate(17%, -4%) rotate(11deg); }
-.hype-card.n3 .hype-fan.p2.behind { transform: translate(26%, -5%) rotate(14deg); }
-.hype-fan.still, .hype-fan.still::after { transition: none; }
+/* Hype fan, changing turns: one move. The card leaving the front stays on
+   top (.passing) until js/hype.js has faded it out mid-trip. */
+.hype-fan { transition: transform 0.52s cubic-bezier(0.45, 0, 0.2, 1); }
+.hype-fan.passing { z-index: 4; }
+.hype-fan::after { transition: opacity 0.52s ease; }
