@@ -245,7 +245,7 @@
    * it is, staggered so it feels like a surge and not a wall. Where and
    * when each one flies is worked out from the hype's id, so the stream and
    * any preview show the very same rush. */
-  var RUSH = { count: 50, spread: 1500, minDur: 700, maxDur: 1200, minSize: 150, maxSize: 300 };
+  var RUSH = { count: 50, spread: 1500, minDur: 700, maxDur: 1200, minSize: 150, maxSize: 300, reach: 200 };
   function seeded(text) {
     var a = 2166136261;
     for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
@@ -293,7 +293,9 @@
       img.style.width = img.style.height = size + 'px';
       img.style.left = Math.round(x) + 'px';
       layer.appendChild(img);
-      var y0 = bottom + 24, y1 = top - 24 - size;
+      // Kept close to the window: nothing shows further than REACH below
+      // its bottom edge or above its top edge.
+      var y0 = bottom + RUSH.reach - size, y1 = top - RUSH.reach;
       var at = (function (tilt, drift, y0, y1) {
         return function (o, opacity) {
           return { offset: o, opacity: opacity,
