@@ -1586,7 +1586,11 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
    of the gold one) and a soft shadow to lift it off the stream behind. */
 .hype {
   border: 2px solid rgba(255, 255, 255, 0.32);
-  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.5), 0 8px 18px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 44px 120px rgba(0, 0, 0, 0.45), 0 14px 36px rgba(0, 0, 0, 0.22); /* wide and soft */
 }
 /* Logo, name and line sit 20px above the window's middle (optically centred). */
 .hype-info { position: relative; top: -20px; }
+
+/* A team with no card picture: a plain grey card, the same size and shape
+   as a real one (340 wide, trading-card proportions). */
+.hype-card-blank { width: 340px; aspect-ratio: 5 / 7; background: #6b6b6b; }

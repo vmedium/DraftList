@@ -152,7 +152,7 @@ Turn on **Hype** in the View row and a hype board appears above the list in the 
 
 A host's changes are saved in their own settings. To make a tuned animation the starting point for **everyone**, run `python3 tools/save-hype-defaults.py`: it writes the animation into `data/hype-defaults.js`, which ships with the plugin. Commit that file and cut a release.
 
-The card picture is your own file, kept in the plugin's data folder (`plugin_config/draftlist/hype/`), not in the plugin: `default` is used for every team, and a file named after a team (for example `las-vegas-raiders`) is used for that team only. With no picture, hype shows the logo and name alone.
+The card pictures are your own files, kept in the plugin's data folder (`plugin_config/draftlist/hype/`), not in the plugin. A file named after a team (for example `las-vegas-raiders`) is that team's card; a file named `default` is used for any team without its own. A team with neither shows a plain grey card of the same size.
 
 ## Settings overview
 

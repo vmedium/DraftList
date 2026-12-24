@@ -260,21 +260,29 @@
 
     node.textContent = '';
     var pic = pictureFor(h.team), waits = [];
-    node.classList.toggle('no-card', !pic);
+    node.classList.remove('no-card');
+    // The outer box carries the shadow; the inner one clips the picture and
+    // the sheen to the rounded corners. A team with no picture gets a plain
+    // grey card of the same size, so the layout is the same for every team.
+    var card = el('div', 'hype-card');
+    var inner = el('div', 'hype-card-in');
+    function blank() {
+      var old = inner.querySelector('img');
+      if (old) old.remove();
+      if (!inner.querySelector('.hype-card-blank')) inner.insertBefore(el('div', 'hype-card-blank'), inner.firstChild);
+    }
     if (pic) {
-      var card = el('div', 'hype-card');
       var wp = warm(pic);
       wp.img.className = '';
-      wp.img.onerror = function () { node.classList.add('no-card'); card.remove(); };
-      // The outer box carries the shadow; the inner one clips the picture,
-      // the sheen and the edge highlight to the rounded corners.
-      var inner = el('div', 'hype-card-in');
+      wp.img.onerror = blank;
       inner.appendChild(wp.img); // the already-decoded element itself
-      inner.appendChild(el('div', 'hype-sheen'));
-      card.appendChild(inner);
-      node.appendChild(card);
       if (!wp.ready) waits.push(wp.done);
+    } else {
+      blank();
     }
+    inner.appendChild(el('div', 'hype-sheen'));
+    card.appendChild(inner);
+    node.appendChild(card);
     var info = el('div', 'hype-info');
     var wl = warm(DL.teamLogo(h.team));
     if (wl) {
