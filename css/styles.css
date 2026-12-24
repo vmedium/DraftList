@@ -1442,16 +1442,11 @@ body.view-overlay #hypeboard { display: none; }
 
 /* ---------- hype on stream ----------
  * A team that is still available, featured for a few seconds. Canvas
- * pixels (1080 wide).
- *
- * It hits fast: the panel snaps in, the card slams down a beat later with a
- * white sheen wiping across it as it lands, then the logo, name and line
- * punch in one after another. All of it is over in about 0.9 s. Every
- * animation's delay includes --hype-delay (minus the time already gone), so
- * a view that joins late skips straight to where the others are.
+ * pixels (1080 wide). These are the RESTING positions only: all movement
+ * (in and out, per piece) is run by js/hype.js from the host's settings,
+ * so it can be tuned in the transition manager.
  */
 .hype {
-  --d: var(--hype-delay, 0s);
   position: absolute;
   left: 50%;
   top: 46%;
@@ -1470,19 +1465,8 @@ body.view-overlay #hypeboard { display: none; }
   border-radius: 28px;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
   transform: translate(-50%, -50%);
-  animation:
-    hype-in 0.26s cubic-bezier(0.2, 1.5, 0.35, 1) var(--d) both,
-    hype-out 0.3s ease-in calc(var(--hype-ms, 8s) - 0.3s + var(--d)) forwards;
 }
 .hype[hidden] { display: none; }
-@keyframes hype-in {
-  from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); }
-  to { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-}
-@keyframes hype-out {
-  from { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-  to { opacity: 0; transform: translate(-50%, -50%) scale(0.92); }
-}
 .hype-card {
   position: relative;
   flex: none;
@@ -1491,50 +1475,64 @@ body.view-overlay #hypeboard { display: none; }
   overflow: hidden;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
   transform: rotate(-4deg);
-  /* Slams down from above and oversized, with a little bounce. */
-  animation: hype-card 0.34s cubic-bezier(0.2, 1.4, 0.35, 1) calc(var(--d) + 0.1s) both;
 }
 .hype-card img { display: block; width: 100%; height: auto; }
-@keyframes hype-card {
-  from { opacity: 0; transform: rotate(10deg) translateY(-140px) scale(1.7); }
-  60% { opacity: 1; }
-  to { opacity: 1; transform: rotate(-4deg) translateY(0) scale(1); }
-}
-/* The sheen: a soft white band that sweeps across the card as it lands. */
-.hype-card::after {
-  content: "";
+/* The sheen: a soft white band that sweeps across the card. Invisible
+   except while its animation runs. */
+.hype-sheen {
   position: absolute;
   top: -20%;
   bottom: -20%;
   left: 0;
   width: 60%;
-  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0.55) 55%, rgba(255, 255, 255, 0) 100%);
-  transform: translateX(-180%) skewX(-12deg);
+  background: linear-gradient(100deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.65) 45%, rgba(255, 255, 255, 1) 50%, rgba(255, 255, 255, 0.65) 55%, rgba(255, 255, 255, 0) 100%);
   opacity: 0;
   pointer-events: none;
-  animation: hype-sheen 0.55s ease-out calc(var(--d) + 0.34s) both;
-}
-@keyframes hype-sheen {
-  from { opacity: 1; transform: translateX(-180%) skewX(-12deg); }
-  to { opacity: 1; transform: translateX(280%) skewX(-12deg); }
 }
 .hype-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 0; }
 /* The logo files have empty space around the artwork; pull the name up into it. */
-.hype-logo {
-  width: 380px; height: 380px; max-width: 100%; object-fit: contain; margin: -34px 0 -44px;
-  animation: hype-pop 0.26s cubic-bezier(0.2, 1.6, 0.35, 1) calc(var(--d) + 0.2s) both;
-}
-.hype-team {
-  font-size: 64px; font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere;
-  animation: hype-rise 0.22s cubic-bezier(0.2, 1.3, 0.35, 1) calc(var(--d) + 0.32s) both;
-}
-.hype-line {
-  margin-top: 12px; font-size: 34px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e8a23a;
-  animation: hype-rise 0.22s cubic-bezier(0.2, 1.3, 0.35, 1) calc(var(--d) + 0.42s) both;
-}
-@keyframes hype-pop { from { opacity: 0; transform: scale(0.3); } to { opacity: 1; transform: scale(1); } }
-@keyframes hype-rise { from { opacity: 0; transform: translateY(36px) scale(0.9); } to { opacity: 1; transform: none; } }
+.hype-logo { width: 380px; height: 380px; max-width: 100%; object-fit: contain; margin: -34px 0 -44px; }
+.hype-team { font-size: 64px; font-weight: 800; line-height: 1.02; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
+.hype-line { margin-top: 12px; font-size: 34px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e8a23a; }
 .hype.no-card { width: 700px; }
 .hype.no-card .hype-logo { width: 460px; height: 460px; margin: -40px 0 -54px; }
 /* The dock is a controller: the hype board there shows what is on stream. */
 body.compact .hype { display: none; }
+
+/* ---------- transition manager (Option-click "Hype a team") ---------- */
+.hb-title { cursor: default; }
+.hb-editor:empty { display: none; }
+.hb-editor { margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(128, 128, 128, 0.3); }
+.ha-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ha-title { font-weight: 700; margin-right: auto; }
+.ha-auto { display: flex; align-items: center; gap: 4px; font-size: 11px; opacity: 0.8; white-space: nowrap; }
+#hypeboard .btn-mini.primary { background: #e8a23a; border-color: #e8a23a; color: #1a1205; font-weight: 700; }
+.ha-row { display: grid; grid-template-columns: 1fr auto; align-items: center; row-gap: 1px; margin: 3px 0 7px; }
+.ha-row input[type="range"] { grid-column: 1 / -1; width: 100%; margin: 0; }
+.ha-name { opacity: 0.85; }
+.ha-out { font-variant-numeric: tabular-nums; opacity: 0.7; }
+.ha-select { grid-template-columns: auto 1fr; column-gap: 10px; }
+.ha-select select {
+  min-width: 0; font: inherit; color: inherit; padding: 4px 26px 4px 7px; border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.4); background: rgba(128, 128, 128, 0.08) var(--chev) right 8px center / 12px 12px no-repeat;
+  -webkit-appearance: none; appearance: none;
+}
+.ha-phases { display: flex; align-items: center; gap: 4px; margin: 10px 0 6px; }
+.ha-phase { font: inherit; font-weight: 600; padding: 3px 12px; border-radius: 6px; border: 1px solid rgba(128, 128, 128, 0.35); background: transparent; color: inherit; opacity: 0.6; cursor: pointer; }
+.ha-phase.on { opacity: 1; background: rgba(128, 128, 128, 0.25); }
+.ha-scale { margin-left: auto; font-size: 11px; opacity: 0.6; font-variant-numeric: tabular-nums; }
+/* Timeline: one lane per piece; the bar is its delay and duration. */
+.ha-timeline { display: flex; flex-direction: column; gap: 2px; margin-bottom: 10px; }
+.ha-track { display: flex; align-items: center; gap: 8px; padding: 2px 4px; border: 0; border-radius: 5px; background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
+.ha-track:hover { background: rgba(128, 128, 128, 0.12); }
+.ha-track.on { background: rgba(232, 162, 58, 0.16); }
+.ha-track-name { flex: 0 0 44px; font-size: 11px; opacity: 0.8; }
+.ha-track.on .ha-track-name { opacity: 1; font-weight: 700; }
+.ha-lane { position: relative; flex: 1 1 auto; height: 10px; border-radius: 3px; background: rgba(128, 128, 128, 0.15); overflow: hidden; }
+.ha-bar { position: absolute; top: 0; bottom: 0; border-radius: 3px; background: #8a8a8a; }
+.ha-track.on .ha-bar { background: #e8a23a; }
+.ha-track.idle .ha-track-name { opacity: 0.35; }
+.ha-head { font-weight: 700; margin-bottom: 4px; }
+.ha-sub { margin: 8px 0 2px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.55; }
+.ha-note { opacity: 0.65; margin: 4px 0; }
+.ha-foot { display: flex; gap: 6px; justify-content: flex-end; margin-top: 8px; }

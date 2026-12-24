@@ -71,6 +71,8 @@
       boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
       earlyBoost: 50,     // percent: how much larger the list's text is when it is empty (eases to 0 as it fills)
       sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
+      hypeSeconds: 8,                  // how long a hyped team stays on stream
+      hypeAnim: {},                    // the host's changes to the hype animation (see js/hype.js)
       showHype: false,                 // dock only: the hype board above the list
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)
@@ -653,25 +655,27 @@
 
   /* ---------- hype: feature a team that is still available ----------
    * The auctioneer clicks a team on the hype board; every view then shows
-   * it on stream for HYPE_MS ("Las Vegas Raiders, still on the board") and
+   * it on stream for a few seconds ("Las Vegas Raiders, still on the board") and
    * it goes away by itself. state.hype carries the start time, so all views
    * (and a page that loads halfway through) stay in step. */
-  DL.HYPE_MS = 8000;
+  DL.hypeMs = function () { return DL.clamp(Number(DL.store.settings.hypeSeconds) || 8, 2, 30) * 1000; };
   DL.hypeNow = function () {
     var h = DL.store.state.hype;
     if (!h) return null;
     var age = Date.now() - Date.parse(h.t);
-    return age >= -1000 && age < DL.HYPE_MS ? h : null;
+    return age >= -1000 && age < DL.hypeMs() ? h : null;
   };
   DL.teamTaken = function (team) {
     var k = String(team || '').toLowerCase();
     return DL.store.state.rows.some(function (r) { return r.team && r.team.toLowerCase() === k; });
   };
-  DL.startHype = function (team) {
+  // opts.preview: a test run from the animation editor (any team, not logged).
+  DL.startHype = function (team, opts) {
     var st = DL.store.state;
-    if (!team || st.teams.indexOf(team) < 0 || DL.teamTaken(team)) return false;
+    opts = opts || {};
+    if (!team || st.teams.indexOf(team) < 0 || (!opts.preview && DL.teamTaken(team))) return false;
     st.hype = { id: 'h' + Date.now().toString(36), team: team, t: DL.nowISO() };
-    logEvent({ t: st.hype.t, row: null, field: 'hype', from: null, to: team });
+    if (!opts.preview) logEvent({ t: st.hype.t, row: null, field: 'hype', from: null, to: team });
     DL.saveState();
     return true;
   };

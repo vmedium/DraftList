@@ -5,21 +5,151 @@
  * "still on the board", and a card picture, for a few seconds.
  *
  *  - Hype board (editor only, when the Hype button is on): every team, 16 per
- *    row (two rows for 32). Available teams can be clicked; taken ones are dimmed.
+ *    row (two rows for 32). Available teams can be clicked; taken ones are
+ *    dimmed.
  *  - On stream: #hype, driven by state.hype { id, team, t } so every view
  *    shows the same thing at the same moment (see DL.startHype in state.js).
  *  - Pictures: the host's own files, kept by the plugin in its data folder
  *    (hype/<key>): a team's own picture if there is one, otherwise "default".
  *    Without the plugin (or before any picture is added) hype shows no card.
+ *  - Animation: every moving piece (panel, card, sheen, logo, name, line)
+ *    has an IN and an OUT, each with a delay, a duration, a curve and one
+ *    keyframe (where it comes from / goes to). The defaults are below; the
+ *    host's changes are saved in settings.hypeAnim. Option-click the board's
+ *    title to open the transition manager and tune them.
  */
 (function () {
   'use strict';
   var DL = window.DL;
   var el = DL.el;
 
-  var keys = null;      // { key: 1 } pictures the plugin has; null = not asked yet
+  var keys = null;          // { key: 1 } pictures the plugin has; null = not asked yet
   var needsRestart = false; // the running plugin is older than its pictures feature
   var boardKey = '', shownId = '', endTimer = null;
+
+  /* ---------- animation model ---------- */
+
+  // o: opacity %, s: scale %, x / y: pixels on the 1080-wide frame, r: degrees.
+  // IN goes from these values to the piece's resting place; OUT goes from
+  // resting to these. delay / dur are milliseconds; an OUT delay counts
+  // from the moment the exit starts.
+  var REST = { o: 100, s: 100, x: 0, y: 0, r: 0 };
+  var ITEMS = [
+    { key: 'panel', label: 'Panel' },
+    { key: 'card', label: 'Card' },
+    { key: 'sheen', label: 'Sheen' },
+    { key: 'logo', label: 'Logo' },
+    { key: 'team', label: 'Name' },
+    { key: 'line', label: 'Line' }
+  ];
+  function stay(delay, dur) { return { delay: delay, dur: dur, ease: 'ease-in', o: 100, s: 100, x: 0, y: 0, r: 0 }; }
+  var DEFAULTS = {
+    panel: { in: { delay: 0, dur: 260, ease: 'back', o: 0, s: 60, x: 0, y: 0, r: 0 },
+      out: { delay: 0, dur: 300, ease: 'ease-in', o: 0, s: 92, x: 0, y: 0, r: 0 } },
+    card: { in: { delay: 100, dur: 340, ease: 'back', o: 0, s: 170, x: 0, y: -140, r: 14 }, out: stay(0, 300) },
+    // The sheen only has an IN: a white band crossing the card. o = how strong.
+    sheen: { in: { delay: 340, dur: 550, ease: 'ease-out', o: 85, s: 100, x: 0, y: 0, r: 0 }, out: stay(0, 0) },
+    logo: { in: { delay: 200, dur: 260, ease: 'backStrong', o: 0, s: 30, x: 0, y: 0, r: 0 }, out: stay(0, 300) },
+    team: { in: { delay: 320, dur: 220, ease: 'back', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) },
+    line: { in: { delay: 420, dur: 220, ease: 'back', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) }
+  };
+  var EASES = [
+    ['linear', 'Linear', 'linear'],
+    ['ease-out', 'Ease out (fast start)', 'cubic-bezier(0.2, 0.8, 0.2, 1)'],
+    ['ease-in', 'Ease in (fast end)', 'cubic-bezier(0.6, 0, 0.9, 0.4)'],
+    ['ease-in-out', 'Ease in and out', 'cubic-bezier(0.6, 0, 0.3, 1)'],
+    ['snap', 'Snap', 'cubic-bezier(0.05, 0.9, 0.1, 1)'],
+    ['back', 'Overshoot', 'cubic-bezier(0.2, 1.4, 0.35, 1)'],
+    ['backStrong', 'Big overshoot', 'cubic-bezier(0.2, 1.8, 0.35, 1)'],
+    ['custom', 'Custom curve', '']
+  ];
+  var LIMITS = { delay: [0, 3000], dur: [0, 3000], o: [0, 100], s: [0, 400], x: [-1000, 1000], y: [-1000, 1000], r: [-360, 360] };
+
+  function num(v, d, lim) { v = Number(v); return isFinite(v) ? DL.clamp(v, lim[0], lim[1]) : d; }
+  function cleanPhase(saved, def) {
+    saved = saved && typeof saved === 'object' ? saved : {};
+    var out = {};
+    Object.keys(LIMITS).forEach(function (k) { out[k] = num(saved[k], def[k], LIMITS[k]); });
+    out.ease = EASES.some(function (e) { return e[0] === saved.ease; }) ? saved.ease : def.ease;
+    var b = Array.isArray(saved.bez) && saved.bez.length === 4 ? saved.bez : [0.2, 1.4, 0.35, 1];
+    out.bez = [num(b[0], 0.2, [0, 1]), num(b[1], 1.4, [-1, 3]), num(b[2], 0.35, [0, 1]), num(b[3], 1, [-1, 3])];
+    return out;
+  }
+  // The animation as it will play: the defaults with the host's changes on top.
+  function config() {
+    var saved = DL.store.settings.hypeAnim, cfg = {};
+    saved = saved && typeof saved === 'object' ? saved : {};
+    ITEMS.forEach(function (it) {
+      var sv = saved[it.key] && typeof saved[it.key] === 'object' ? saved[it.key] : {};
+      cfg[it.key] = { in: cleanPhase(sv.in, DEFAULTS[it.key].in), out: cleanPhase(sv.out, DEFAULTS[it.key].out) };
+    });
+    return cfg;
+  }
+  function easing(p) {
+    if (p.ease === 'custom') return 'cubic-bezier(' + p.bez.join(', ') + ')';
+    for (var i = 0; i < EASES.length; i++) if (EASES[i][0] === p.ease) return EASES[i][2];
+    return 'linear';
+  }
+  // Does this OUT actually change anything? (A piece that just stays put
+  // doesn't stretch the exit.)
+  function moves(p) { return p.o !== 100 || p.s !== 100 || p.x !== 0 || p.y !== 0 || p.r !== 0; }
+  function outLength(cfg) {
+    var len = 0;
+    ITEMS.forEach(function (it) {
+      if (it.key === 'sheen') return;
+      var p = cfg[it.key].out;
+      if (moves(p)) len = Math.max(len, p.delay + p.dur);
+    });
+    return len;
+  }
+  function inLength(cfg) {
+    var len = 0;
+    ITEMS.forEach(function (it) { len = Math.max(len, cfg[it.key].in.delay + cfg[it.key].in.dur); });
+    return len;
+  }
+
+  // Each piece's own resting transform is kept around the keyframe's.
+  var BASE = { panel: ['translate(-50%, -50%) ', ''], card: ['', ' rotate(-4deg)'] };
+  function frame(key, v) {
+    var b = BASE[key] || ['', ''];
+    return {
+      opacity: v.o / 100,
+      transform: b[0] + 'translate(' + v.x + 'px, ' + v.y + 'px)' + b[1] + ' rotate(' + v.r + 'deg) scale(' + (v.s / 100) + ')'
+    };
+  }
+
+  // Start every piece's IN and OUT, `elapsed` ms into the hype (a view that
+  // joins late gets negative delays and lands where the others are).
+  function animate(node, elapsed) {
+    if (!node.animate) return; // no Web Animations: it just appears
+    var cfg = config(), total = DL.hypeMs();
+    var outStart = Math.max(inLength(cfg), total - outLength(cfg));
+    var parts = {
+      panel: node, card: node.querySelector('.hype-card'), sheen: node.querySelector('.hype-sheen'),
+      logo: node.querySelector('.hype-logo'), team: node.querySelector('.hype-team'), line: node.querySelector('.hype-line')
+    };
+    node.getAnimations().forEach(function (a) { a.cancel(); });
+    ITEMS.forEach(function (it) {
+      var part = parts[it.key], c = cfg[it.key];
+      if (!part) return;
+      if (it.key === 'sheen') {
+        if (c.in.dur <= 0 || c.in.o <= 0) return;
+        part.animate([
+          { opacity: c.in.o / 100, transform: 'translateX(-180%) skewX(-12deg)' },
+          { opacity: c.in.o / 100, transform: 'translateX(280%) skewX(-12deg)' }
+        ], { duration: c.in.dur, delay: c.in.delay - elapsed, easing: easing(c.in), fill: 'none' });
+        return;
+      }
+      part.animate([frame(it.key, c.in), frame(it.key, REST)],
+        { duration: Math.max(1, c.in.dur), delay: c.in.delay - elapsed, easing: easing(c.in), fill: 'backwards' });
+      if (moves(c.out)) {
+        part.animate([frame(it.key, REST), frame(it.key, c.out)],
+          { duration: Math.max(1, c.out.dur), delay: outStart + c.out.delay - elapsed, easing: easing(c.out), fill: 'forwards' });
+      }
+    });
+  }
+
+  /* ---------- pictures ---------- */
 
   function loadKeys() {
     if (!DL.sync || DL.sync.mode !== 'server') { keys = {}; return; }
@@ -62,24 +192,22 @@
     if (!node) return;
     var h = DL.hypeNow();
     clearTimeout(endTimer);
-    if (!h) { node.hidden = true; node.textContent = ''; shownId = ''; return; }
+    if (!h) {
+      if (node.getAnimations) node.getAnimations().forEach(function (a) { a.cancel(); });
+      node.hidden = true; node.textContent = ''; shownId = '';
+      return;
+    }
     // Come back when it is over, to take it down.
-    endTimer = setTimeout(function () { if (DL.booted) DL.render(); }, DL.HYPE_MS - (Date.now() - Date.parse(h.t)) + 60);
+    endTimer = setTimeout(function () { if (DL.booted) DL.render(); }, DL.hypeMs() - (Date.now() - Date.parse(h.t)) + 60);
     node.hidden = false;
     // Already up: leave it alone. Redrawn only if its logo or card picture
     // became available since (the animation then carries on from the same
-    // point, thanks to the negative delay below).
+    // point, thanks to the negative delays).
     var sig = h.id + '|' + (DL.teamLogo(h.team) ? 1 : 0) + '|' + pictureFor(h.team);
     if (shownId === sig) return;
     shownId = sig;
 
     node.textContent = '';
-    // One animation covers the whole appearance (in, hold, out). A negative
-    // delay starts it part-way for a view that joined late.
-    var elapsed = Math.max(0, (Date.now() - Date.parse(h.t)) / 1000);
-    node.style.setProperty('--hype-ms', (DL.HYPE_MS / 1000) + 's');
-    node.style.setProperty('--hype-delay', (-elapsed).toFixed(3) + 's');
-
     var pic = pictureFor(h.team);
     node.classList.toggle('no-card', !pic);
     if (pic) {
@@ -89,6 +217,7 @@
       img.src = pic;
       img.onerror = function () { node.classList.add('no-card'); card.remove(); };
       card.appendChild(img);
+      card.appendChild(el('div', 'hype-sheen'));
       node.appendChild(card);
     }
     var info = el('div', 'hype-info');
@@ -97,9 +226,12 @@
     info.appendChild(el('div', 'hype-team', h.team));
     info.appendChild(el('div', 'hype-line', 'Still on the board'));
     node.appendChild(info);
+    animate(node, Math.max(0, Date.now() - Date.parse(h.t)));
   }
 
   /* ---------- hype board (editor) ---------- */
+
+  var editing = false; // transition manager open (Option-click the title)
 
   function renderBoard() {
     var board = document.getElementById('hypeboard');
@@ -108,17 +240,34 @@
     var on = !DL.readOnly && !!s.showHype;
     board.hidden = !on;
     if (!on) { boardKey = ''; return; }
+    // Two parts: the board itself (rebuilt when it changes) and the
+    // transition manager (kept, so a slider being dragged is never replaced).
+    var main = board.querySelector('.hb-main');
+    if (!main) {
+      main = el('div', 'hb-main');
+      board.appendChild(main);
+      board.appendChild(el('div', 'hb-editor'));
+    }
+    renderEditor(board.querySelector('.hb-editor'));
+
     var h = DL.hypeNow();
     var taken = {};
     st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
-    var key = (needsRestart ? 'R' : '') + st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
+    var key = (needsRestart ? 'R' : '') + (editing ? 'E' : '') + st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
       st.teams.map(function (t) { return DL.teamLogo(t) ? 1 : 0; }).join('');
     if (key === boardKey) return;
     boardKey = key;
 
-    board.textContent = '';
+    main.textContent = '';
     var head = el('div', 'hb-head');
-    head.appendChild(el('span', 'hb-title', 'Hype a team'));
+    var title = el('span', 'hb-title', 'Hype a team');
+    title.title = 'Option-click to open the transition manager';
+    title.addEventListener('click', function (e) {
+      if (!e.altKey) return;
+      editing = !editing;
+      DL.render();
+    });
+    head.appendChild(title);
     if (h) {
       head.appendChild(el('span', 'hb-now', 'On stream: ' + h.team));
       var stop = el('button', 'btn btn-mini', 'Stop');
@@ -131,7 +280,7 @@
     } else {
       head.appendChild(el('span', 'hb-hint', 'Click a team that is still available'));
     }
-    board.appendChild(head);
+    main.appendChild(head);
 
     var grid = el('div', 'hb-grid');
     st.teams.forEach(function (t) {
@@ -144,11 +293,214 @@
       if (lg) b.appendChild(lg);
       else b.appendChild(el('span', 'hb-name', t.length <= 8 ? t : t.split(' ').pop()));
       b.addEventListener('click', function () {
-        if (DL.startHype(t)) { DL.render(); DL.toast('Hyping ' + t, 2000); }
+        if (DL.startHype(t)) { lastTeam = t; DL.render(); DL.toast('Hyping ' + t, 2000); }
       });
       grid.appendChild(b);
     });
-    board.appendChild(grid);
+    main.appendChild(grid);
+  }
+
+  /* ---------- transition manager ----------
+   * Built once when opened; after that its controls update in place. */
+
+  var ed = null;           // { box, item, phase, ... } while open
+  var lastTeam = '';       // what Preview plays
+  var replayTimer = null;
+
+  function save(cfg) {
+    DL.store.settings.hypeAnim = cfg;
+    DL.saveSettings();
+  }
+
+  function previewTeam() {
+    var st = DL.store.state;
+    if (lastTeam && st.teams.indexOf(lastTeam) >= 0) return lastTeam;
+    if (st.hype && st.teams.indexOf(st.hype.team) >= 0) return st.hype.team;
+    for (var i = 0; i < st.teams.length; i++) if (!DL.teamTaken(st.teams[i])) return st.teams[i];
+    return st.teams[0] || '';
+  }
+  function preview() {
+    var t = previewTeam();
+    if (t && DL.startHype(t, { preview: true })) DL.render();
+  }
+  // After a change, play it again once the dragging has paused.
+  function replaySoon() {
+    clearTimeout(replayTimer);
+    if (!ed || !ed.auto.checked) return;
+    replayTimer = setTimeout(preview, 450);
+  }
+
+  function btn(label, cls, fn) {
+    var b = el('button', 'btn btn-mini' + (cls ? ' ' + cls : ''), label);
+    b.type = 'button';
+    b.addEventListener('click', fn);
+    return b;
+  }
+
+  // One slider row: name, value, slider. onChange(value) saves.
+  function slider(label, min, max, step, unit, value, onChange) {
+    var row = el('label', 'ha-row');
+    var out = el('span', 'ha-out', value + unit);
+    var input = document.createElement('input');
+    input.type = 'range';
+    input.min = min; input.max = max; input.step = step;
+    input.value = String(value);
+    input.addEventListener('input', function () {
+      var v = parseFloat(input.value);
+      out.textContent = v + unit;
+      onChange(v);
+    });
+    row.appendChild(el('span', 'ha-name', label));
+    row.appendChild(out);
+    row.appendChild(input);
+    return row;
+  }
+
+  function drawTimeline() {
+    var cfg = config(), phase = ed.phase, box = ed.timeline;
+    var total = Math.max(200, phase === 'in' ? inLength(cfg) : outLength(cfg));
+    box.textContent = '';
+    ITEMS.forEach(function (it) {
+      var p = cfg[it.key][phase];
+      var idle = phase === 'out' && (it.key === 'sheen' || !moves(p));
+      var row = el('button', 'ha-track' + (ed.item === it.key ? ' on' : '') + (idle ? ' idle' : ''));
+      row.type = 'button';
+      row.appendChild(el('span', 'ha-track-name', it.label));
+      var lane = el('span', 'ha-lane');
+      if (!idle) {
+        var bar = el('span', 'ha-bar');
+        bar.style.left = (100 * p.delay / total) + '%';
+        bar.style.width = Math.max(1.5, 100 * p.dur / total) + '%';
+        lane.appendChild(bar);
+      }
+      row.appendChild(lane);
+      row.addEventListener('click', function () { ed.item = it.key; drawTimeline(); drawControls(); });
+      box.appendChild(row);
+    });
+    ed.scale.textContent = (phase === 'in' ? 'In' : 'Out') + ': ' + Math.round(total) + ' ms';
+  }
+
+  function drawControls() {
+    var cfg = config(), key = ed.item, phase = ed.phase, p = cfg[key][phase], box = ed.controls;
+    function set(k, v) {
+      var c = config();
+      c[key][phase][k] = v;
+      save(c);
+      drawTimeline();
+      replaySoon();
+    }
+    box.textContent = '';
+    var label = '';
+    ITEMS.forEach(function (it) { if (it.key === key) label = it.label; });
+    box.appendChild(el('div', 'ha-head', label + ' \u00b7 ' + (phase === 'in' ? 'in' : 'out')));
+    if (key === 'sheen' && phase === 'out') {
+      box.appendChild(el('div', 'ha-note', 'The sheen only plays on the way in.'));
+      return;
+    }
+    box.appendChild(slider('Delay', 0, 2000, 10, ' ms', p.delay, function (v) { set('delay', v); }));
+    box.appendChild(slider('Duration', 0, 2000, 10, ' ms', p.dur, function (v) { set('dur', v); }));
+
+    var crow = el('label', 'ha-row ha-select');
+    crow.appendChild(el('span', 'ha-name', 'Curve'));
+    var sel = document.createElement('select');
+    EASES.forEach(function (e) {
+      var o = el('option', null, e[1]);
+      o.value = e[0];
+      sel.appendChild(o);
+    });
+    sel.value = p.ease;
+    sel.addEventListener('change', function () { set('ease', sel.value); drawControls(); });
+    crow.appendChild(sel);
+    box.appendChild(crow);
+    if (p.ease === 'custom') {
+      var names = ['Curve x1', 'Curve y1', 'Curve x2', 'Curve y2'];
+      p.bez.forEach(function (b, i) {
+        box.appendChild(slider(names[i], i % 2 ? -1 : 0, i % 2 ? 3 : 1, 0.05, '', b, function (v) {
+          var nb = config()[key][phase].bez.slice();
+          nb[i] = v;
+          set('bez', nb);
+        }));
+      });
+    }
+
+    if (key === 'sheen') {
+      box.appendChild(slider('Strength', 0, 100, 5, '%', p.o, function (v) { set('o', v); }));
+    } else {
+      box.appendChild(el('div', 'ha-sub', phase === 'in' ? 'Starts from' : 'Ends at'));
+      box.appendChild(slider('Opacity', 0, 100, 5, '%', p.o, function (v) { set('o', v); }));
+      box.appendChild(slider('Scale', 0, 300, 5, '%', p.s, function (v) { set('s', v); }));
+      box.appendChild(slider('Move X', -600, 600, 4, ' px', p.x, function (v) { set('x', v); }));
+      box.appendChild(slider('Move Y', -600, 600, 4, ' px', p.y, function (v) { set('y', v); }));
+      box.appendChild(slider('Rotate', -180, 180, 1, '\u00b0', p.r, function (v) { set('r', v); }));
+    }
+    var foot = el('div', 'ha-foot');
+    foot.appendChild(btn('Reset this', null, function () {
+      var c = config();
+      c[key][phase] = cleanPhase(null, DEFAULTS[key][phase]);
+      save(c);
+      drawTimeline(); drawControls(); replaySoon();
+    }));
+    box.appendChild(foot);
+  }
+
+  function renderEditor(box) {
+    if (!editing) { if (ed) { box.textContent = ''; ed = null; clearTimeout(replayTimer); } return; }
+    if (ed) return; // already built; it keeps itself up to date
+    ed = { box: box, item: 'panel', phase: 'in' };
+    box.textContent = '';
+
+    var top = el('div', 'ha-top');
+    top.appendChild(el('span', 'ha-title', 'Transition manager'));
+    top.appendChild(btn('Play', 'primary', preview));
+    var autoLab = el('label', 'ha-auto');
+    ed.auto = document.createElement('input');
+    ed.auto.type = 'checkbox';
+    ed.auto.checked = true;
+    autoLab.appendChild(ed.auto);
+    autoLab.appendChild(document.createTextNode(' Replay on change'));
+    top.appendChild(autoLab);
+    box.appendChild(top);
+
+    box.appendChild(slider('On screen for', 2, 20, 0.5, ' s', DL.hypeMs() / 1000, function (v) {
+      DL.store.settings.hypeSeconds = v;
+      DL.saveSettings();
+      replaySoon();
+    }));
+
+    var phases = el('div', 'ha-phases');
+    ['in', 'out'].forEach(function (ph) {
+      var b = el('button', 'ha-phase' + (ph === 'in' ? ' on' : ''), ph === 'in' ? 'In' : 'Out');
+      b.type = 'button';
+      b.addEventListener('click', function () {
+        ed.phase = ph;
+        Array.prototype.forEach.call(phases.querySelectorAll('.ha-phase'), function (x) { x.classList.toggle('on', x === b); });
+        drawTimeline(); drawControls();
+      });
+      phases.appendChild(b);
+    });
+    ed.scale = el('span', 'ha-scale');
+    phases.appendChild(ed.scale);
+    box.appendChild(phases);
+
+    ed.timeline = el('div', 'ha-timeline');
+    box.appendChild(ed.timeline);
+    ed.controls = el('div', 'ha-controls');
+    box.appendChild(ed.controls);
+
+    var foot = el('div', 'ha-foot');
+    foot.appendChild(btn('Reset everything', null, function () {
+      if (!window.confirm('Put the whole hype animation back to how it started?')) return;
+      DL.store.settings.hypeAnim = {};
+      DL.store.settings.hypeSeconds = 8;
+      DL.saveSettings();
+      editing = false; renderEditor(box); editing = true; renderEditor(box); // rebuild with the defaults
+      replaySoon();
+    }));
+    foot.appendChild(btn('Close', null, function () { editing = false; DL.render(); }));
+    box.appendChild(foot);
+
+    drawTimeline();
+    drawControls();
   }
 
   DL.hypeUI = {
@@ -157,6 +509,7 @@
       renderStage();
       renderBoard();
     },
-    reloadPictures: loadKeys
+    reloadPictures: loadKeys,
+    config: config
   };
 })();
