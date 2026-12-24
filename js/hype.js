@@ -72,19 +72,30 @@
     Object.keys(LIMITS).forEach(function (k) { out[k] = num(saved[k], def[k], LIMITS[k]); });
     out.ease = EASES.some(function (e) { return e[0] === saved.ease; }) ? saved.ease : def.ease;
     var b = Array.isArray(saved.bez) && saved.bez.length === 4 ? saved.bez : [0.2, 1.4, 0.35, 1];
-    out.bez = [num(b[0], 0.2, [0, 1]), num(b[1], 1.4, [-1, 3]), num(b[2], 0.35, [0, 1]), num(b[3], 1, [-1, 3])];
+    out.bez = [num(b[0], 0.2, [0, 1]), num(b[1], 1.4, [-0.6, 2]), num(b[2], 0.35, [0, 1]), num(b[3], 1, [-0.6, 2])];
     return out;
   }
-  // The animation as it will play: the defaults with the host's changes on top.
-  function config() {
-    var saved = DL.store.settings.hypeAnim, cfg = {};
+  // Three layers, each on top of the one before:
+  //   1. the built-in animation above,
+  //   2. the shipped defaults (data/hype-defaults.js: what everyone starts
+  //      with, written from a tuned animation by tools/save-hype-defaults.py),
+  //   3. this host's own changes (settings.hypeAnim).
+  function layer(base, saved) {
+    var cfg = {};
     saved = saved && typeof saved === 'object' ? saved : {};
     ITEMS.forEach(function (it) {
       var sv = saved[it.key] && typeof saved[it.key] === 'object' ? saved[it.key] : {};
-      cfg[it.key] = { in: cleanPhase(sv.in, DEFAULTS[it.key].in), out: cleanPhase(sv.out, DEFAULTS[it.key].out) };
+      cfg[it.key] = { in: cleanPhase(sv.in, base[it.key].in), out: cleanPhase(sv.out, base[it.key].out) };
     });
     return cfg;
   }
+  // What everyone starts with (and what Reset returns to).
+  function shipped() {
+    var d = window.DRAFT_HYPE_DEFAULTS;
+    return layer(DEFAULTS, d && d.anim);
+  }
+  // The animation as it will play.
+  function config() { return layer(shipped(), DL.store.settings.hypeAnim); }
   function easing(p) {
     if (p.ease === 'custom') return 'cubic-bezier(' + p.bez.join(', ') + ')';
     for (var i = 0; i < EASES.length; i++) if (EASES[i][0] === p.ease) return EASES[i][2];
@@ -307,8 +318,24 @@
   var lastTeam = '';       // what Preview plays
   var replayTimer = null;
 
+  // Only what differs from the shipped defaults is saved as the host's own.
+  // Anything left alone keeps following the defaults, including new ones
+  // that arrive with an update.
   function save(cfg) {
-    DL.store.settings.hypeAnim = cfg;
+    var base = shipped(), own = {};
+    ITEMS.forEach(function (it) {
+      ['in', 'out'].forEach(function (ph) {
+        var a = cfg[it.key][ph], b = base[it.key][ph];
+        Object.keys(a).forEach(function (k) {
+          var same = k === 'bez' ? a.bez.join(',') === b.bez.join(',') : a[k] === b[k];
+          if (same) return;
+          own[it.key] = own[it.key] || {};
+          own[it.key][ph] = own[it.key][ph] || {};
+          own[it.key][ph][k] = a[k];
+        });
+      });
+    });
+    DL.store.settings.hypeAnim = own;
     DL.saveSettings();
   }
 
@@ -354,6 +381,81 @@
     row.appendChild(out);
     row.appendChild(input);
     return row;
+  }
+
+  // A curve editor like the ones in animation tools: time runs left to
+  // right, progress bottom to top, and the two handles are dragged to shape
+  // the curve. Handles may go above the top or below the bottom line, which
+  // is what makes a move overshoot or wind up first.
+  var SVG = 'http://www.w3.org/2000/svg';
+  function svg(tag, attrs) {
+    var n = document.createElementNS(SVG, tag);
+    Object.keys(attrs || {}).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+    return n;
+  }
+  function curveEditor(bez, onChange) {
+    var W = 300, H = 190, L = 14, R = 14, YMIN = -0.6, YMAX = 2;      // drawing box, value range
+    var b = bez.slice();
+    function px(x) { return L + x * (W - L - R); }
+    function py(y) { return H - 12 - (y - YMIN) / (YMAX - YMIN) * (H - 24); }
+
+    var wrap = el('div', 'ha-curve');
+    var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, 'class': 'ha-curve-svg' });
+    // The 0..1 square (start to finish) and the straight "linear" line.
+    root.appendChild(svg('rect', { x: px(0), y: py(1), width: px(1) - px(0), height: py(0) - py(1), 'class': 'cv-frame' }));
+    root.appendChild(svg('line', { x1: px(0), y1: py(0), x2: px(1), y2: py(1), 'class': 'cv-linear' }));
+    var arm1 = svg('line', { 'class': 'cv-arm' }), arm2 = svg('line', { 'class': 'cv-arm' });
+    var path = svg('path', { 'class': 'cv-path' });
+    var h1 = svg('circle', { r: 7, 'class': 'cv-handle' }), h2 = svg('circle', { r: 7, 'class': 'cv-handle' });
+    [arm1, arm2, path].forEach(function (n) { root.appendChild(n); });
+    root.appendChild(svg('circle', { cx: px(0), cy: py(0), r: 3, 'class': 'cv-end' }));
+    root.appendChild(svg('circle', { cx: px(1), cy: py(1), r: 3, 'class': 'cv-end' }));
+    root.appendChild(h1);
+    root.appendChild(h2);
+    var read = el('div', 'ha-curve-read');
+
+    function draw() {
+      path.setAttribute('d', 'M' + px(0) + ',' + py(0) + ' C' + px(b[0]) + ',' + py(b[1]) + ' ' + px(b[2]) + ',' + py(b[3]) + ' ' + px(1) + ',' + py(1));
+      arm1.setAttribute('x1', px(0)); arm1.setAttribute('y1', py(0)); arm1.setAttribute('x2', px(b[0])); arm1.setAttribute('y2', py(b[1]));
+      arm2.setAttribute('x1', px(1)); arm2.setAttribute('y1', py(1)); arm2.setAttribute('x2', px(b[2])); arm2.setAttribute('y2', py(b[3]));
+      h1.setAttribute('cx', px(b[0])); h1.setAttribute('cy', py(b[1]));
+      h2.setAttribute('cx', px(b[2])); h2.setAttribute('cy', py(b[3]));
+      read.textContent = 'cubic-bezier(' + b.join(', ') + ')';
+    }
+    function drag(handle, i) {
+      handle.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        handle.classList.add('on');
+        function move(ev) {
+          var r = root.getBoundingClientRect();
+          var x = ((ev.clientX - r.left) / r.width * W - L) / (W - L - R);
+          var y = YMIN + (H - 12 - (ev.clientY - r.top) / r.height * H) / (H - 24) * (YMAX - YMIN);
+          b[i] = Math.round(DL.clamp(x, 0, 1) * 100) / 100;
+          b[i + 1] = Math.round(DL.clamp(y, YMIN, YMAX) * 100) / 100;
+          draw();
+          onChange(b.slice());
+        }
+        function up() {
+          handle.classList.remove('on');
+          handle.removeEventListener('pointermove', move);
+          handle.removeEventListener('pointerup', up);
+          handle.removeEventListener('pointercancel', up);
+        }
+        handle.addEventListener('pointermove', move);
+        handle.addEventListener('pointerup', up);
+        handle.addEventListener('pointercancel', up);
+      });
+    }
+    drag(h1, 0);
+    drag(h2, 2);
+    draw();
+    wrap.appendChild(root);
+    var foot = el('div', 'ha-curve-foot');
+    foot.appendChild(el('span', 'ha-curve-axis', 'time \u2192'));
+    foot.appendChild(read);
+    wrap.appendChild(foot);
+    return wrap;
   }
 
   function drawTimeline() {
@@ -413,14 +515,7 @@
     crow.appendChild(sel);
     box.appendChild(crow);
     if (p.ease === 'custom') {
-      var names = ['Curve x1', 'Curve y1', 'Curve x2', 'Curve y2'];
-      p.bez.forEach(function (b, i) {
-        box.appendChild(slider(names[i], i % 2 ? -1 : 0, i % 2 ? 3 : 1, 0.05, '', b, function (v) {
-          var nb = config()[key][phase].bez.slice();
-          nb[i] = v;
-          set('bez', nb);
-        }));
-      });
+      box.appendChild(curveEditor(p.bez, function (nb) { set('bez', nb); }));
     }
 
     if (key === 'sheen') {
@@ -436,7 +531,7 @@
     var foot = el('div', 'ha-foot');
     foot.appendChild(btn('Reset this', null, function () {
       var c = config();
-      c[key][phase] = cleanPhase(null, DEFAULTS[key][phase]);
+      c[key][phase] = cleanPhase(null, shipped()[key][phase]);
       save(c);
       drawTimeline(); drawControls(); replaySoon();
     }));
@@ -491,7 +586,7 @@
     foot.appendChild(btn('Reset everything', null, function () {
       if (!window.confirm('Put the whole hype animation back to how it started?')) return;
       DL.store.settings.hypeAnim = {};
-      DL.store.settings.hypeSeconds = 8;
+      DL.store.settings.hypeSeconds = 0;
       DL.saveSettings();
       editing = false; renderEditor(box); editing = true; renderEditor(box); // rebuild with the defaults
       replaySoon();

@@ -71,7 +71,7 @@
       boxPreviewAt: 0,   // time (ms) the Max width / Max height slider was last moved; see DL.sizePreview
       earlyBoost: 50,     // percent: how much larger the list's text is when it is empty (eases to 0 as it fills)
       sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
-      hypeSeconds: 8,                  // how long a hyped team stays on stream
+      hypeSeconds: 0,                  // how long a hyped team stays on stream; 0 = the shipped default
       hypeAnim: {},                    // the host's changes to the hype animation (see js/hype.js)
       showHype: false,                 // dock only: the hype board above the list
       showList: true,                  // the list box itself on stream (the dock always shows it)
@@ -658,7 +658,10 @@
    * it on stream for a few seconds ("Las Vegas Raiders, still on the board") and
    * it goes away by itself. state.hype carries the start time, so all views
    * (and a page that loads halfway through) stay in step. */
-  DL.hypeMs = function () { return DL.clamp(Number(DL.store.settings.hypeSeconds) || 8, 2, 30) * 1000; };
+  DL.hypeMs = function () {
+    var shipped = (typeof window !== 'undefined' && window.DRAFT_HYPE_DEFAULTS && Number(window.DRAFT_HYPE_DEFAULTS.seconds)) || 8;
+    return DL.clamp(Number(DL.store.settings.hypeSeconds) || shipped, 2, 30) * 1000;
+  };
   DL.hypeNow = function () {
     var h = DL.store.state.hype;
     if (!h) return null;
