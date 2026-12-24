@@ -34,6 +34,9 @@
   // resting to these. delay / dur are milliseconds; an OUT delay counts
   // from the moment the exit starts.
   var REST = { o: 100, s: 100, x: 0, y: 0, r: 0 };
+  // The house curve: every piece uses it unless the host picks another. A
+  // slow start that whips to the end and settles without overshoot.
+  var CURVE = [0.4, 0, 0.05, 1];
   var ITEMS = [
     { key: 'panel', label: 'Panel' },
     { key: 'card', label: 'Card' },
@@ -42,16 +45,16 @@
     { key: 'team', label: 'Name' },
     { key: 'line', label: 'Line' }
   ];
-  function stay(delay, dur) { return { delay: delay, dur: dur, ease: 'ease-in', o: 100, s: 100, x: 0, y: 0, r: 0 }; }
+  function stay(delay, dur) { return { delay: delay, dur: dur, ease: 'custom', o: 100, s: 100, x: 0, y: 0, r: 0 }; }
   var DEFAULTS = {
-    panel: { in: { delay: 0, dur: 260, ease: 'back', o: 0, s: 60, x: 0, y: 0, r: 0 },
-      out: { delay: 0, dur: 300, ease: 'ease-in', o: 0, s: 92, x: 0, y: 0, r: 0 } },
-    card: { in: { delay: 100, dur: 340, ease: 'back', o: 0, s: 170, x: 0, y: -140, r: 14 }, out: stay(0, 300) },
+    panel: { in: { delay: 0, dur: 260, ease: 'custom', o: 0, s: 60, x: 0, y: 0, r: 0 },
+      out: { delay: 0, dur: 300, ease: 'custom', o: 0, s: 92, x: 0, y: 0, r: 0 } },
+    card: { in: { delay: 100, dur: 340, ease: 'custom', o: 0, s: 170, x: 0, y: -140, r: 14 }, out: stay(0, 300) },
     // The sheen only has an IN: a white band crossing the card. o = how strong.
-    sheen: { in: { delay: 340, dur: 550, ease: 'ease-out', o: 85, s: 100, x: 0, y: 0, r: 0 }, out: stay(0, 0) },
-    logo: { in: { delay: 200, dur: 260, ease: 'backStrong', o: 0, s: 30, x: 0, y: 0, r: 0 }, out: stay(0, 300) },
-    team: { in: { delay: 320, dur: 220, ease: 'back', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) },
-    line: { in: { delay: 420, dur: 220, ease: 'back', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) }
+    sheen: { in: { delay: 340, dur: 550, ease: 'custom', o: 85, s: 100, x: 0, y: 0, r: 0 }, out: stay(0, 0) },
+    logo: { in: { delay: 200, dur: 260, ease: 'custom', o: 0, s: 30, x: 0, y: 0, r: 0 }, out: stay(0, 300) },
+    team: { in: { delay: 320, dur: 220, ease: 'custom', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) },
+    line: { in: { delay: 420, dur: 220, ease: 'custom', o: 0, s: 90, x: 0, y: 36, r: 0 }, out: stay(0, 300) }
   };
   var EASES = [
     ['linear', 'Linear', 'linear'],
@@ -71,8 +74,9 @@
     var out = {};
     Object.keys(LIMITS).forEach(function (k) { out[k] = num(saved[k], def[k], LIMITS[k]); });
     out.ease = EASES.some(function (e) { return e[0] === saved.ease; }) ? saved.ease : def.ease;
-    var b = Array.isArray(saved.bez) && saved.bez.length === 4 ? saved.bez : [0.2, 1.4, 0.35, 1];
-    out.bez = [num(b[0], 0.2, [0, 1]), num(b[1], 1.4, [-0.6, 2]), num(b[2], 0.35, [0, 1]), num(b[3], 1, [-0.6, 2])];
+    var db = def.bez || CURVE;
+    var b = Array.isArray(saved.bez) && saved.bez.length === 4 ? saved.bez : db;
+    out.bez = [num(b[0], db[0], [0, 1]), num(b[1], db[1], [-0.6, 2]), num(b[2], db[2], [0, 1]), num(b[3], db[3], [-0.6, 2])];
     return out;
   }
   // Three layers, each on top of the one before:
