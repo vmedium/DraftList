@@ -161,7 +161,7 @@ Draft List ships with no pictures. The **Images** button beside Settings opens t
 - **Import asset pack**: choose (or drop) a `.zip` of logos and cards and everything in it is added. A fresh install says "Upload an asset pack to get started".
 - **Hype cards**: any number of card sets (say, one per product). Each team has three spots: click one, or drop a picture on it.
 - **Team logos**: one logo per team, in one or more logo packs. A team with no logo in the pack can fall back to the built-in web logo (NFL only); untick that box to use only your own.
-- **Use on stream** picks which set or pack OBS shows. **Export** saves a set, a pack or everything as a `.zip` you can keep or pass to someone else.
+- **Use on stream** picks which set or pack OBS shows. **Export asset pack** saves every logo pack and card set as one `.zip` you can keep or pass to someone else.
 
 Pictures are matched to a team by its name. They are kept by the OBS plugin with your other Draft List data, never in the installer and never uploaded anywhere. A pack is a plain zip of the same folders the plugin keeps:
 

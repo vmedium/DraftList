@@ -11,7 +11,9 @@
  *     team by team (click a spot, or drop a picture on it);
  *   - have several card sets and several logo packs, and choose which is
  *     used on stream;
- *   - export a set, a pack, or everything as a .zip to keep or pass on.
+ *   - export everything (every logo pack and card set) as one .zip to
+ *     keep or pass on. A pack is all or nothing: there is no exporting
+ *     one set on its own.
  *
  * Pictures are scaled down in the page before they are sent, and kept by
  * the plugin (see js/assets.js for the folders), so they never leave this
@@ -155,7 +157,7 @@
   function destroy(kind, id) {
     var count = Object.keys(filesOf(kind, id)).filter(function (f) { return f !== 'meta.json'; }).length;
     if (!window.confirm('Delete the ' + KIND[kind].one + ' "' + A.name(kind, id) + '" and its ' + count + ' picture' + (count === 1 ? '' : 's') +
-      '?\n\nThis cannot be undone. Export it first if you may want it back.')) return;
+      '?\n\nThis cannot be undone. Use Export asset pack first if you may want it back.')) return;
     del(kind + '/' + id).then(function () {
       var s = DL.store.settings;
       if (s[KIND[kind].setting] === id) { s[KIND[kind].setting] = ''; DL.saveSettings(); }
@@ -361,7 +363,6 @@
       else bar.appendChild(button('Use on stream', 'primary', function () { use(kind, id); }, 'Show this ' + k.one + ' in OBS'));
       bar.appendChild(el('span', 'im-gap'));
       bar.appendChild(button('Rename', '', function () { rename(kind, id); }));
-      bar.appendChild(button('Export', '', function () { exportZip([[kind, id]], A.name(kind, id)); }, 'Save this ' + k.one + ' as a .zip'));
       bar.appendChild(button('Delete', 'danger', function () { destroy(kind, id); }));
     } else {
       bar.appendChild(el('span', 'im-none', 'No ' + k.many + ' yet.'));
@@ -542,7 +543,7 @@
     pin();
     if (!empty) {
       top.appendChild(button('Import asset pack', '', function () { zipInput.click(); }, 'Add the logos and cards from a .zip'));
-      top.appendChild(button('Export everything', '', exportAll, 'Save every logo pack and card set as one .zip'));
+      top.appendChild(button('Export asset pack', '', exportAll, 'Save every logo pack and card set as one .zip'));
     }
     root.appendChild(top);
 
