@@ -245,7 +245,7 @@
    * it is, staggered so it feels like a surge and not a wall. Where and
    * when each one flies is worked out from the hype's id, so the stream and
    * any preview show the very same rush. */
-  var RUSH = { count: 50, spread: 1500, minDur: 700, maxDur: 1200, minSize: 150, maxSize: 300, reach: 200 };
+  var RUSH = { count: 50, minDur: 380, maxDur: 620, minSize: 150, maxSize: 300, reach: 200 };
   function seeded(text) {
     var a = 2166136261;
     for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
@@ -275,6 +275,10 @@
     if (!src || !layer.animate) return;
     var s = DL.store.settings, W = s.canvasW || 1080, H = s.canvasH || 1920;
     var rnd = seeded(String(h.id)), cols = 10;
+    // They only set off while the window is making its entrance (the
+    // longest IN of its pieces, the sheen aside); none start after that.
+    var cfg = config(), spread = 0;
+    ITEMS.forEach(function (it) { if (it.key !== 'sheen') spread = Math.max(spread, cfg[it.key].in.delay + cfg[it.key].in.dur); });
     // The hype window's top and bottom edges on the frame (it is centred on
     // its own position, so half its height either side).
     var top = node.offsetTop - node.offsetHeight / 2, bottom = node.offsetTop + node.offsetHeight / 2;
@@ -283,7 +287,7 @@
       // Spread evenly across the width (a column each, shuffled by a jitter)
       // so they do not pile up in one place.
       var x = ((i % cols) + 0.5 + (rnd() - 0.5) * 0.9) / cols * W - size / 2;
-      var delay = Math.pow(rnd(), 1.5) * RUSH.spread;                 // more of them early
+      var delay = rnd() * spread;
       var dur = RUSH.maxDur - (size - RUSH.minSize) / (RUSH.maxSize + 40 - RUSH.minSize) * (RUSH.maxDur - RUSH.minDur) * (0.6 + rnd() * 0.4); // bigger = nearer = faster
       if (delay + dur <= elapsed) { rnd(); rnd(); continue; }       // already gone by (joined late)
       var tilt = (rnd() - 0.5) * 24, drift = (rnd() - 0.5) * 90;
