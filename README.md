@@ -188,6 +188,7 @@ The **Look** tab ends with **Reset look**, which resets that tab only (breaks an
 **How the buyer list is sized**
 
 - **Size** (Move & size → Buyer list) is the one control: the most width the list may use. The text is sized to fit a full row across it (every column the break will show, the team column included), between the Min and Max font sizes.
+- The same Size gives the same text size for **both break types**: the columns counted are the ones any type shows, so a Random Team break (fewer columns) just draws a narrower list.
 - There is no height setting. Every spot has to fit eventually, so the height follows from the text size. The text is only held back if the full list would run off the bottom of the frame from where it sits.
 - The list is always drawn to fit its content, so there is never empty space after the names.
 - **Larger text while the list is short** (on by default): with few spots sold the text is larger, by up to **How much larger at the start** (default 50%), and it eases down to the final size as the list fills. Meanwhile the list shows sold spots plus the next few open ones (*Open spots shown*, default 3) with a "+ N open spots" line. Off: every spot shows at the final size from the start.

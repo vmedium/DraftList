@@ -53,19 +53,26 @@
   // a buyer name at the longest length the text is sized for, the widest
   // sale type on the list, a four-figure price. Using the worst case up
   // front is what lets the list have ONE final text size for the whole break.
+  //
+  // It is also the same for every break type: the columns counted are the
+  // ones ANY type shows (a Draft Order break has sale type and price, a
+  // Random Team break may not). So one Size gives the same text size whether
+  // the next break is Draft Order or Random Team; a type with fewer columns
+  // simply draws a narrower list.
   function fullRowEm() {
     var s = DL.store.settings, st = DL.store.state;
     var em = 0, px = 0, cols = 0;
+    var anySaleType = !!(s.showSaleType || s.showSaleTypeRandom), anyPrice = !!(s.showPrice || s.showPriceRandom);
     if (s.showNum) { em += String(st.rows.length).length * 0.62 + 0.15; cols++; }
     em += fitEm(BUYER_FIT_EM) + 0.4; cols++;
-    if (DL.showSaleType()) {
+    if (anySaleType) {
       var chip = 0;
       [DL.STANDARD_LABEL].concat(s.saleTypes || []).forEach(function (t) {
         chip = Math.max(chip, 0.72 * (textEm(t, 600) * 1.06 + 1.5));
       });
       em += Math.min(12, chip); px += 6; cols++;
     }
-    if (DL.showPrice()) { em += fitEm(textEm(DL.formatPrice(8888), 600)) + 0.1; px += 3; cols++; }
+    if (anyPrice) { em += fitEm(textEm(DL.formatPrice(8888), 600)) + 0.1; px += 3; cols++; }
     if (s.showTeam) {
       em += fitEm(teamNameEm(st.teams)) + (st.teams.some(function (t) { return DL.teamLogoSrc(t); }) ? 2.15 : 0);
       px += 6; cols++;
