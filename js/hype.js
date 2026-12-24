@@ -239,6 +239,64 @@
     }
   }
 
+  /* ---------- the rush ----------
+   * As the hype arrives, about fifty copies of the team's logo rush up the
+   * frame behind the window. Big enough and slow enough to read which team
+   * it is, staggered so it feels like a surge and not a wall. Where and
+   * when each one flies is worked out from the hype's id, so the stream and
+   * any preview show the very same rush. */
+  var RUSH = { count: 50, spread: 1500, minDur: 1000, maxDur: 1700, minSize: 96, maxSize: 230 };
+  function seeded(text) {
+    var a = 2166136261;
+    for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
+    return function () {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function rushLayer(node, make) {
+    var layer = node.parentNode.querySelector('.hype-rush');
+    if (!layer && make) {
+      layer = el('div', 'hype-rush');
+      node.parentNode.insertBefore(layer, node);
+    }
+    return layer;
+  }
+  function clearRush(node) {
+    var layer = rushLayer(node, false);
+    if (layer) { layer.textContent = ''; layer.hidden = true; }
+  }
+  function rush(node, h, elapsed) {
+    var layer = rushLayer(node, true), src = DL.teamLogo(h.team);
+    layer.textContent = '';
+    layer.hidden = !src;
+    if (!src || !layer.animate) return;
+    var s = DL.store.settings, W = s.canvasW || 1080, H = s.canvasH || 1920;
+    var rnd = seeded(String(h.id)), cols = 10;
+    for (var i = 0; i < RUSH.count; i++) {
+      var size = Math.round(RUSH.minSize + rnd() * rnd() * (RUSH.maxSize - RUSH.minSize) + rnd() * 40);
+      // Spread evenly across the width (a column each, shuffled by a jitter)
+      // so they do not pile up in one place.
+      var x = ((i % cols) + 0.5 + (rnd() - 0.5) * 0.9) / cols * W - size / 2;
+      var delay = Math.pow(rnd(), 1.5) * RUSH.spread;                 // more of them early
+      var dur = RUSH.maxDur - (size - RUSH.minSize) / (RUSH.maxSize + 40 - RUSH.minSize) * (RUSH.maxDur - RUSH.minDur) * (0.6 + rnd() * 0.4); // bigger = nearer = faster
+      if (delay + dur <= elapsed) { rnd(); rnd(); continue; }       // already gone by (joined late)
+      var tilt = (rnd() - 0.5) * 24, drift = (rnd() - 0.5) * 90;
+      var img = document.createElement('img');
+      img.alt = '';
+      img.src = src;
+      img.style.width = img.style.height = size + 'px';
+      img.style.left = Math.round(x) + 'px';
+      layer.appendChild(img);
+      img.animate([
+        { transform: 'translate(0px, ' + (H + 20) + 'px) rotate(' + tilt + 'deg)' },
+        { transform: 'translate(' + drift + 'px, ' + (-size - 40) + 'px) rotate(' + (-tilt * 0.4) + 'deg)' }
+      ], { duration: dur, delay: delay - elapsed, easing: 'cubic-bezier(0.3, 0.2, 0.35, 1)', fill: 'both' });
+    }
+  }
+
   // Keep a long word of the team name on one line: shrink the name to fit
   // the room beside the cards rather than break it mid-word.
   var measure = null;
@@ -285,6 +343,7 @@
     if (!h) {
       if (node.getAnimations) node.getAnimations().forEach(function (a) { a.cancel(); });
       clearTimeout(fanTimer);
+      clearRush(node);
       node.hidden = true; node.textContent = ''; shownId = '';
       return;
     }
@@ -350,6 +409,7 @@
     function go() {
       if (shownId !== sig) return; // replaced meanwhile
       node.style.visibility = '';
+      rush(node, h, at);
       animate(node, at);
     }
     if (!waits.length) { go(); return; }
