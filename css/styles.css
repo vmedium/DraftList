@@ -1755,7 +1755,7 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
    .behind where it reappears, unseen, just beyond the back place. */
 .hype-fan { transition: transform 0.5s cubic-bezier(0.4, 0, 0.05, 1), opacity 0.34s ease-out; }
 .hype-fan::after { transition: opacity 0.5s ease; }
-.hype-fan.out { opacity: 0; z-index: 4; transition: transform 0.3s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.2s ease-in 0.08s; }
+.hype-fan.out { opacity: 0; z-index: 4; transition: transform 0.3s cubic-bezier(0.5, 0, 0.9, 0.5), opacity 0.16s ease-in 0.03s; }
 .hype-card.n2 .hype-fan.p0.out { transform: translate(-10%, 3%) rotate(-10deg); }
 .hype-card.n3 .hype-fan.p0.out { transform: translate(-10%, 5%) rotate(-10deg); }
 .hype-fan.behind { opacity: 0; }

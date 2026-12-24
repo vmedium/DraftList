@@ -225,7 +225,7 @@
   }
   // A change of turn, in ms: the others set off `lead` after the front card
   // starts to go, `stagger` apart; the faded card reappears at the back at `back`.
-  var FAN = { lead: 90, stagger: 80, back: 300 };
+  var FAN = { lead: 20, stagger: 50, back: 190 };
   function fanPlace(card, h, instant) {
     var fans = card.querySelectorAll('.hype-fan'), n = fans.length;
     clearTimeout(fanTimer);
