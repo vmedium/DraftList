@@ -1411,6 +1411,7 @@ body.compact #hypeboard { position: static; width: auto; margin: 6px 6px 0; padd
 body.view-overlay #hypeboard { display: none; }
 .hb-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; min-height: 20px; }
 .hb-title { font-weight: 700; flex: none; }
+.hb-warn { color: #e8a23a; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-hint { opacity: 0.6; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hb-now { color: #e8a23a; font-weight: 600; min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #hypeboard .btn-mini { flex: none; color: inherit; background: transparent; border-color: rgba(128, 128, 128, 0.45); }
@@ -1488,9 +1489,10 @@ body.view-overlay #hypeboard { display: none; }
   13%, 100% { transform: rotate(-4deg) translateY(0) scale(1); }
 }
 .hype-info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 14px; }
-.hype-logo { width: 240px; height: 240px; object-fit: contain; }
+.hype-logo { width: 380px; height: 380px; max-width: 100%; object-fit: contain; margin: -20px 0 -10px; }
 .hype-team { font-size: 64px; font-weight: 800; line-height: 1.05; letter-spacing: -0.02em; text-transform: uppercase; overflow-wrap: anywhere; }
 .hype-line { font-size: 34px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #e8a23a; }
 .hype.no-card { width: 700px; }
+.hype.no-card .hype-logo { width: 460px; height: 460px; }
 /* The dock is a controller: the hype board there shows what is on stream. */
 body.compact .hype { display: none; }

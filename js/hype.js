@@ -18,15 +18,21 @@
   var el = DL.el;
 
   var keys = null;      // { key: 1 } pictures the plugin has; null = not asked yet
+  var needsRestart = false; // the running plugin is older than its pictures feature
   var boardKey = '', shownId = '', endTimer = null;
 
   function loadKeys() {
     if (!DL.sync || DL.sync.mode !== 'server') { keys = {}; return; }
-    fetch('api/hype', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : { keys: [] }; })
+    fetch('api/hype', { cache: 'no-store' }).then(function (r) {
+      // 404 = OBS is still running a plugin from before pictures existed.
+      needsRestart = r.status === 404;
+      return r.ok ? r.json() : { keys: [] };
+    })
       .then(function (j) {
         keys = {};
         (j.keys || []).forEach(function (k) { keys[k] = 1; });
         shownId = ''; // redraw with the picture if a hype is already up
+        boardKey = '';
         if (DL.booted) DL.render();
       }, function () { keys = {}; });
   }
@@ -60,8 +66,12 @@
     // Come back when it is over, to take it down.
     endTimer = setTimeout(function () { if (DL.booted) DL.render(); }, DL.HYPE_MS - (Date.now() - Date.parse(h.t)) + 60);
     node.hidden = false;
-    if (shownId === h.id) return; // already up: leave its animation alone
-    shownId = h.id;
+    // Already up: leave it alone. Redrawn only if its logo or card picture
+    // became available since (the animation then carries on from the same
+    // point, thanks to the negative delay below).
+    var sig = h.id + '|' + (DL.teamLogo(h.team) ? 1 : 0) + '|' + pictureFor(h.team);
+    if (shownId === sig) return;
+    shownId = sig;
 
     node.textContent = '';
     // One animation covers the whole appearance (in, hold, out). A negative
@@ -101,7 +111,7 @@
     var h = DL.hypeNow();
     var taken = {};
     st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
-    var key = st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
+    var key = (needsRestart ? 'R' : '') + st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
       st.teams.map(function (t) { return DL.teamLogo(t) ? 1 : 0; }).join('');
     if (key === boardKey) return;
     boardKey = key;
@@ -115,6 +125,9 @@
       stop.type = 'button';
       stop.addEventListener('click', function () { DL.stopHype(); DL.render(); });
       head.appendChild(stop);
+    } else if (needsRestart) {
+      // Say so here, or hype would quietly show no card.
+      head.appendChild(el('span', 'hb-warn', 'Restart OBS to show the card picture'));
     } else {
       head.appendChild(el('span', 'hb-hint', 'Click a team that is still available'));
     }
