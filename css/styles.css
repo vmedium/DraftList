@@ -1585,7 +1585,7 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
 /* The hype window itself: a translucent white line for its edge (in place
    of the gold one) and a soft shadow to lift it off the stream behind. */
 .hype {
-  border: 2px solid rgba(255, 255, 255, 0.32);
+  border: 2px solid rgba(255, 255, 255, 0.46);
   box-shadow: 0 44px 120px rgba(0, 0, 0, 0.45), 0 14px 36px rgba(0, 0, 0, 0.22); /* wide and soft */
 }
 /* Logo, name and line sit 20px above the window's middle (optically centred). */
