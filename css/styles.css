@@ -1586,6 +1586,7 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
    of the gold one) and a soft shadow to lift it off the stream behind. */
 .hype {
   border: 2px solid rgba(255, 255, 255, 0.1);
+  background: var(--box-bg-opaque, #161616); /* fully solid: the stream never shows through */
   box-shadow: 0 44px 120px rgba(0, 0, 0, 0.45), 0 14px 36px rgba(0, 0, 0, 0.22); /* wide and soft */
 }
 /* Logo, name and line sit 20px above the window's middle (optically centred). */

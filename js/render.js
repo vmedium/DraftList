@@ -156,6 +156,7 @@
       '--zebra': DL.rgba(c.text, dark ? 0.045 : 0.035),
       '--box-bg': DL.rgba(c.bg, DL.clamp(s.bgOpacity, 0, 100) / 100),
       '--box-bg-solid': DL.rgba(c.bg, 0.97), // reveal card: always readable
+      '--box-bg-opaque': DL.rgba(c.bg, 1),    // hype window: nothing shows through
       '--stroke': c.stroke,
       '--stroke-w': Math.max(0, s.strokeWidth) + 'px',
       '--radius': Math.max(0, s.radius) + 'px',
