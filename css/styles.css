@@ -1434,7 +1434,9 @@ body.view-overlay #hypeboard { display: none; }
 .hb-team.live { border-color: #e8a23a; box-shadow: inset 0 0 0 1px #e8a23a; background: rgba(232, 162, 58, 0.22); }
 .hb-team.taken { cursor: default; background: transparent; }
 .hb-team.taken > * { opacity: 0.2; filter: grayscale(1); }
-.hb-logo { width: 100%; height: 100%; object-fit: contain; }
+/* Like the team board on stream: the logo is drawn at 200% from the middle
+   of its box, and the box clips what spills over. */
+.hb-logo { width: 100%; height: 100%; object-fit: contain; transform: scale(2); transform-origin: 50% 50%; }
 .hb-name { font-size: 7px; font-weight: 600; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* ---------- hype on stream ----------
