@@ -473,6 +473,12 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.status = ok ? 200 : 500;
 		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
 	});
+	svr.Delete(R"(/api/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_hype_dir + "/" + req.matches[1].str();
+		bool ok = !os_file_exists(path.c_str()) || os_unlink(path.c_str()) == 0;
+		res.status = ok ? 200 : 500;
+		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
+	});
 	svr.Get(R"(/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
 		std::string path = g_hype_dir + "/" + req.matches[1].str();
 		int64_t size = os_get_file_size(path.c_str());
@@ -547,7 +553,7 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		bool id_ok = id.size() <= 40;
 		for (char c : id)
 			id_ok = id_ok && (isalnum((unsigned char)c) || c == '_' || c == '-');
-		if ((view != "packing" && view != "control") || !id_ok || !g_open_handler) {
+		if ((view != "packing" && view != "control" && view != "pictures") || !id_ok || !g_open_handler) {
 			res.status = 400;
 			res.set_content("{\"ok\":false}", "application/json");
 			return;

@@ -1596,6 +1596,32 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
    as a real one (340 wide, trading-card proportions). */
 .hype-card-blank { width: 340px; aspect-ratio: 5 / 7; background: #6b6b6b; }
 
-/* The team board fades out quickly while a team is hyped, and back in after. */
-.teamsleft { transition: opacity 0.18s ease-out; }
-body.hype-on .teamsleft { opacity: 0; }
+/* The buyer list (Draft Order / Random Team) fades out quickly while a team
+   is hyped, and back in after. The team board and marquee stay. */
+#box { transition: opacity 0.18s ease-out; }
+body.hype-on:not(.compact) #box { opacity: 0; }
+
+/* ---------- hype card pictures page (?view=pictures) ---------- */
+.hb-pics { margin-left: auto; flex: none; }
+.hb-head .hb-hint, .hb-head .hb-now, .hb-head .hb-warn { flex: 1 1 auto; }
+html.view-pictures, html.view-pictures body { background: #141414; color: #ececec; height: auto; overflow: auto; }
+body.view-pictures #stage, body.view-pictures #toolbar, body.view-pictures #panel,
+body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !important; }
+#pictures { max-width: 1100px; margin: 0 auto; padding: 28px 24px 60px; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+.pp-title { font-size: 22px; font-weight: 700; margin: 0 0 4px; }
+.pp-lead { opacity: 0.7; margin: 0 0 18px; max-width: 70ch; }
+.pp-msg { padding: 12px 14px; border-radius: 10px; background: rgba(232, 162, 58, 0.14); border: 1px solid rgba(232, 162, 58, 0.5); margin-bottom: 18px; }
+.pp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.pp-tile { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.12); background: #1d1d1d; }
+.pp-tile.over { border-color: #e8a23a; background: rgba(232, 162, 58, 0.12); }
+.pp-tile.busy { opacity: 0.6; }
+.pp-name { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 12.5px; min-height: 28px; line-height: 1.2; }
+.pp-name img { width: 26px; height: 26px; object-fit: contain; flex: none; }
+.pp-card { position: relative; aspect-ratio: 5 / 7; border-radius: 8px; overflow: hidden; background: #6b6b6b; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.pp-card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-empty { font-size: 12px; text-align: center; padding: 0 10px; color: rgba(255, 255, 255, 0.85); }
+.pp-acts { display: flex; gap: 6px; }
+.pp-acts .btn { flex: 1 1 auto; font: inherit; font-size: 12px; padding: 5px 8px; border-radius: 7px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; cursor: pointer; }
+.pp-acts .btn:hover { border-color: rgba(255, 255, 255, 0.5); }
+.pp-acts .btn.danger { flex: none; color: #ff8a80; }
+.pp-section { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 26px 0 10px; }

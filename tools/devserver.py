@@ -20,7 +20,7 @@ API (keep in sync with obs-plugin/src/server.cpp):
     POST /api/open?view=...   open that page in the system browser
     POST /api/clipboard/read|write  clipboard for the dock (needs header X-DraftList: 1)
     POST /api/marquee  the marquee strip page reports its size, position and speed
-    GET /api/hype, PUT /api/hype/<key>, GET /hype/<key>  the host's hype pictures
+    GET /api/hype, PUT|DELETE /api/hype/<key>, GET /hype/<key>  the host's hype pictures
 Everything else is a static file from the repository root.
 """
 import json
@@ -150,6 +150,12 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         path = self.path.split("?")[0]
+        m = re.fullmatch(r"/api/hype/(%s)" % LOGO_KEY, path)
+        if m:
+            f = os.path.join(HYPE_DIR, m.group(1))
+            if os.path.exists(f):
+                os.remove(f)
+            return self._json(200, {"ok": True})
         if path.startswith("/api/breaks/"):
             f = self._break_file(path)
             if not f:

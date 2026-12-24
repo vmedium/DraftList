@@ -166,21 +166,30 @@
 
   /* ---------- pictures ---------- */
 
+  var keySig = null, keyPoll = null;
   function loadKeys() {
     if (!DL.sync || DL.sync.mode !== 'server') { keys = {}; return; }
+    // Look again every few seconds: pictures are added on another page (the
+    // pictures page, or by hand in the folder) and should just turn up here.
+    if (!keyPoll) keyPoll = setInterval(loadKeys, 5000);
     fetch('api/hype', { cache: 'no-store' }).then(function (r) {
       // 404 = OBS is still running a plugin from before pictures existed.
       needsRestart = r.status === 404;
       return r.ok ? r.json() : { keys: [] };
     })
       .then(function (j) {
+        var list = (j.keys || []).slice().sort();
+        var sig = (needsRestart ? 'R' : '') + list.join('|') + '#' + (j.rev || '');
+        if (sig === keySig) return; // nothing changed
+        keySig = sig;
         keys = {};
-        (j.keys || []).forEach(function (k) { keys[k] = 1; });
-        shownId = ''; // redraw with the picture if a hype is already up
+        list.forEach(function (k) { keys[k] = 1; });
+        // Fetch the pictures afresh (unless one is on screen right now).
+        if (!DL.hypeNow()) Object.keys(warmed).forEach(function (u) { if (u.indexOf('hype/') === 0) delete warmed[u]; });
         boardKey = '';
         warmAll();
         if (DL.booted) DL.render();
-      }, function () { keys = {}; });
+      }, function () { if (!keys) keys = {}; });
   }
 
   // The picture to show beside a team: its own, else the default, else none.
@@ -241,8 +250,9 @@
     if (!node) return;
     var h = DL.hypeNow();
     clearTimeout(endTimer);
-    // The team board steps aside while a team is being hyped: it fades out
-    // as the hype arrives and comes back as the hype starts to leave.
+    // The buyer list steps aside while a team is being hyped: it fades out
+    // as the hype arrives and comes back as the hype starts to leave. (The
+    // team board and marquee stay.)
     clearTimeout(boardTimer);
     if (h) {
       var cfg0 = config(), age = Date.now() - Date.parse(h.t);
@@ -375,6 +385,13 @@
     } else {
       head.appendChild(el('span', 'hb-hint', 'Click a team that is still available'));
     }
+    // Card pictures are managed on their own page in the normal browser,
+    // where files can be chosen or dropped (a dock has no file picker).
+    var pics = el('button', 'btn btn-mini hb-pics', 'Card pictures');
+    pics.type = 'button';
+    pics.title = 'Add or change the card shown for each team (opens in your browser)';
+    pics.addEventListener('click', function () { DL.openInBrowser('view=pictures'); });
+    head.appendChild(pics);
     main.appendChild(head);
 
     var grid = el('div', 'hb-grid');

@@ -152,7 +152,9 @@ Turn on **Hype** in the View row and a hype board appears above the list in the 
 
 A host's changes are saved in their own settings. To make a tuned animation the starting point for **everyone**, run `python3 tools/save-hype-defaults.py`: it writes the animation into `data/hype-defaults.js`, which ships with the plugin. Commit that file and cut a release.
 
-The card pictures are your own files, kept in the plugin's data folder (`plugin_config/draftlist/hype/`), not in the plugin. A file named after a team (for example `las-vegas-raiders`) is that team's card; a file named `default` is used for any team without its own. A team with neither shows a plain grey card of the same size.
+**Card pictures.** The **Card pictures** button on the hype board opens a page in your normal browser with a tile for every team, plus a default. Click a tile or drop a picture on it to set that team's card; Replace and Remove do what they say. (It opens in the browser because an OBS dock can't open a file picker.) Pictures are scaled down, kept by the plugin in its data folder (`plugin_config/draftlist/hype/`), never leave your computer, and show up in OBS within a few seconds. A team with no card uses the default; with no default either, it shows a plain grey card of the same size.
+
+While a team is hyped, the buyer list fades out of the way and returns as the hype leaves; the team board and marquee stay.
 
 ## Settings overview
 

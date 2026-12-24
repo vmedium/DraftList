@@ -99,6 +99,11 @@
   <!-- Print-ready packing list (?view=packing). -->
   <div id="packing" hidden></div>
 
+  <!-- Hype card pictures (?view=pictures): add, replace or remove each
+       team's card. Opens in the normal browser, where files can be chosen
+       and dropped (an OBS dock can't open a file picker). -->
+  <div id="pictures" hidden></div>
+
   <div id="toast" role="status" aria-live="polite"></div>
   <datalist id="team-options"></datalist>
   <input type="file" id="import-file" accept="application/json,.json" hidden>
@@ -117,6 +122,7 @@
   <script src="js/settings.js"></script>
   <script src="js/breaks.js"></script>
   <script src="js/hype.js"></script>
+  <script src="js/pictures.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

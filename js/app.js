@@ -183,6 +183,7 @@
 
   function boot() {
     if (DL.view === 'packing') { DL.packing.start(); return; } // print page only
+    if (DL.view === 'pictures') { DL.pictures.start(); return; } // hype card pictures, in a real browser
     DL.settingsUI.build();
     DL.booted = true;
     if (DL.view !== 'marquee') DL.logos.start(); // fetch, verify and cache team logos (retries until done)
