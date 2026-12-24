@@ -12,6 +12,7 @@
 #include <atomic>
 #include <cctype>
 #include <cstdlib>
+#include <sys/stat.h>
 #include <cstring>
 #include <chrono>
 #include <condition_variable>
@@ -445,20 +446,28 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 	// "hype a team" feature (a card to show beside the team): "default" for
 	// any team, or a team's own key. They live with the host's data, never in
 	// the plugin itself. Not cached hard, because the host can replace them.
+	// The list, plus a "stamp" per picture (when it was last written and how
+	// big it is). A page puts the stamp in the picture's address, so replacing
+	// a picture gives it a new address and the old copy is never reused.
 	svr.Get("/api/hype", [](const httplib::Request &, httplib::Response &res) {
-		std::string out = "{\"keys\":[";
+		std::string keys = "[", stamps = "{";
 		bool first = true;
 		if (os_dir_t *dir = os_opendir(g_hype_dir.c_str())) {
 			while (struct os_dirent *ent = os_readdir(dir)) {
 				if (ent->directory || !logo_key_ok(ent->d_name))
 					continue;
-				out += (first ? "\"" : ",\"") + std::string(ent->d_name) + "\"";
+				std::string name = ent->d_name, path = g_hype_dir + "/" + name;
+				struct stat st = {};
+				long long mtime = os_stat(path.c_str(), &st) == 0 ? (long long)st.st_mtime : 0;
+				std::string stamp = std::to_string(mtime) + "-" + std::to_string((long long)os_get_file_size(path.c_str()));
+				keys += (first ? "\"" : ",\"") + name + "\"";
+				stamps += (first ? "\"" : ",\"") + name + "\":\"" + stamp + "\"";
 				first = false;
 			}
 			os_closedir(dir);
 		}
 		res.set_header("Cache-Control", "no-store");
-		res.set_content(out + "]}", "application/json");
+		res.set_content("{\"keys\":" + keys + "],\"stamps\":" + stamps + "}}", "application/json");
 	});
 	svr.Put(R"(/api/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
 		if (req.body.size() > MAX_BODY || !image_type(req.body)) {

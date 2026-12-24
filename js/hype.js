@@ -23,7 +23,7 @@
   var DL = window.DL;
   var el = DL.el;
 
-  var keys = null;          // { key: 1 } pictures the plugin has; null = not asked yet
+  var keys = null;          // { key: stamp } pictures the plugin has; null = not asked yet
   var needsRestart = false; // the running plugin is older than its pictures feature
   var boardKey = '', shownId = '', endTimer = null, boardTimer = null;
 
@@ -178,12 +178,14 @@
       return r.ok ? r.json() : { keys: [] };
     })
       .then(function (j) {
-        var list = (j.keys || []).slice().sort();
-        var sig = (needsRestart ? 'R' : '') + list.join('|') + '#' + (j.rev || '');
+        var list = (j.keys || []).slice().sort(), stamps = j.stamps || {};
+        // The stamp changes when a picture is replaced, so a replacement
+        // counts as a change here even though the list of names is the same.
+        var sig = (needsRestart ? 'R' : '') + list.map(function (k) { return k + '@' + (stamps[k] || ''); }).join('|');
         if (sig === keySig) return; // nothing changed
         keySig = sig;
         keys = {};
-        list.forEach(function (k) { keys[k] = 1; });
+        list.forEach(function (k) { keys[k] = stamps[k] || '1'; });
         // Fetch the pictures afresh (unless one is on screen right now).
         if (!DL.hypeNow()) Object.keys(warmed).forEach(function (u) { if (u.indexOf('hype/') === 0) delete warmed[u]; });
         boardKey = '';
@@ -196,8 +198,11 @@
   function pictureFor(team) {
     if (!keys) return '';
     var k = DL.hypeKey(team);
-    if (keys[k]) return 'hype/' + k;
-    return keys['default'] ? 'hype/default' : '';
+    if (!keys[k]) k = keys['default'] ? 'default' : '';
+    if (!k) return '';
+    // The stamp makes a replaced picture a new address: without it the
+    // browser keeps showing the copy it already has under the old one.
+    return 'hype/' + k + (keys[k] !== '1' ? '?v=' + keys[k] : '');
   }
 
   /* ---------- warm pictures ----------

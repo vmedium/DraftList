@@ -98,7 +98,11 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, {"keys": keys})
         if path == "/api/hype":
             keys = [n for n in (os.listdir(HYPE_DIR) if os.path.isdir(HYPE_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
-            return self._json(200, {"keys": keys})
+            stamps = {}
+            for n in keys:
+                st = os.stat(os.path.join(HYPE_DIR, n))
+                stamps[n] = "%d-%d" % (st.st_mtime_ns // 1000000, st.st_size)
+            return self._json(200, {"keys": keys, "stamps": stamps})
         m = re.fullmatch(r"/(logos|hype)/(%s)" % LOGO_KEY, path)
         if m:
             f = os.path.join(HYPE_DIR if m.group(1) == "hype" else LOGOS_DIR, m.group(2))
