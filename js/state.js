@@ -73,6 +73,9 @@
       sizingV2: true,     // settings saved with the one-meaning Max width / Max height model
       hypeSeconds: 0,                  // how long a hyped team stays on stream; 0 = the shipped default
       hypeAnim: {},                    // the host's changes to the hype animation (see js/hype.js)
+      hypeSet: '',                     // which card set hype uses (a folder in assets/sets); '' = the first there is
+      logoPack: '',                    // which logo pack is in use (assets/logos); '' = the first there is
+      webLogos: true,                  // a team with no logo in the pack falls back to the linked web logo
       showHype: false,                 // dock only: the hype board above the list
       showList: true,                  // the list box itself on stream (the dock always shows it)
       showMarquee: true,               // the scrolling row (also needs some Marquee text)
@@ -253,8 +256,21 @@
   // Logo to show for a team: the verified local copy (see js/logos.js), or
   // '' while it hasn't been fetched yet.
   DL.teamLogo = function (team) {
+    if (!team || !DL.store.settings.showLogos) return '';
+    // The host's own logo pack first (see js/assets.js)...
+    var own = DL.assets ? DL.assets.logo(team) : '';
+    if (own) return own;
+    // ...then, unless switched off, the linked web logo's verified copy.
+    if (DL.store.settings.webLogos === false) return '';
+    if (DL.logos) DL.logos.start(); // in case web logos were only just switched on
     var src = DL.teamLogoSrc(team);
     return src && DL.logos ? DL.logos.ready(src) : '';
+  };
+  // Will this team have a logo (so room is kept for it)?
+  DL.teamHasLogo = function (team) {
+    if (!team || !DL.store.settings.showLogos) return false;
+    if (DL.assets && DL.assets.logo(team)) return true;
+    return DL.store.settings.webLogos !== false && !!DL.teamLogoSrc(team);
   };
 
   // Where a team's logo is hosted, from any preset that lists one. Use this

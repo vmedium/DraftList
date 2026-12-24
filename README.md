@@ -152,7 +152,26 @@ Turn on **Hype** in the View row and a hype board appears above the list in the 
 
 A host's changes are saved in their own settings. To make a tuned animation the starting point for **everyone**, run `python3 tools/save-hype-defaults.py`: it writes the animation into `data/hype-defaults.js`, which ships with the plugin. Commit that file and cut a release.
 
-**Card pictures.** The **Card pictures** button on the hype board opens a page in your normal browser with a tile for every team, plus a default. Click a tile or drop a picture on it to set that team's card; Replace and Remove do what they say. (It opens in the browser because an OBS dock can't open a file picker.) Pictures are scaled down, kept by the plugin in its data folder (`plugin_config/draftlist/hype/`), never leave your computer, and show up in OBS within a few seconds. A team with no card uses the default; with no default either, it shows a plain grey card of the same size.
+**Cards.** Hype shows up to three cards beside the team. With more than one, they sit fanned out and take turns at the front while the hype is up. The cards come from the **card set** chosen on the hype board (one choice for every break). A team with no cards uses the set's "Any team without its own" cards; with none of those either, it shows a plain grey card. Cards are added in the image manager (below).
+
+## Images: logos and cards
+
+Draft List ships with no pictures. The **Images** button beside Settings opens the **image manager** in your normal browser:
+
+- **Import asset pack**: choose (or drop) a `.zip` of logos and cards and everything in it is added. A fresh install says "Upload an asset pack to get started".
+- **Hype cards**: any number of card sets (say, one per product). Each team has three spots: click one, or drop a picture on it.
+- **Team logos**: one logo per team, in one or more logo packs. A team with no logo in the pack can fall back to the built-in web logo (NFL only); untick that box to use only your own.
+- **Use on stream** picks which set or pack OBS shows. **Export** saves a set, a pack or everything as a `.zip` you can keep or pass to someone else.
+
+Pictures are matched to a team by its name. They are kept by the OBS plugin with your other Draft List data, never in the installer and never uploaded anywhere. A pack is a plain zip of the same folders the plugin keeps:
+
+```
+logos/<pack>/<team>.png            e.g. logos/nfl/chicago-bears.png
+logos/<pack>/meta.json             {"name": "NFL"}
+sets/<set>/<team>-1.jpg ... -3.jpg e.g. sets/topps-chrome-2026/chicago-bears-1.jpg
+sets/<set>/default-1.jpg           for any team without its own
+sets/<set>/meta.json               {"name": "Topps Chrome 2026"}
+```
 
 While a team is hyped, the buyer list fades out of the way and returns as the hype leaves; the team board and marquee stay.
 

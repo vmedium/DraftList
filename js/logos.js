@@ -164,7 +164,8 @@
       return { total: items.length, ready: done, waiting: items.length - done };
     },
     start: function () {
-      if (started) return;
+      // Not while the host has web logos switched off (image manager).
+      if (started || DL.store.settings.webLogos === false) return;
       started = true;
       var presets = window.DRAFT_PRESETS || {}, seen = {};
       Object.keys(presets).forEach(function (p) {

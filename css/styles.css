@@ -1625,3 +1625,118 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 .pp-acts .btn:hover { border-color: rgba(255, 255, 255, 0.5); }
 .pp-acts .btn.danger { flex: none; color: #ff8a80; }
 .pp-section { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; margin: 26px 0 10px; }
+
+/* Top bar: Images sits beside Settings. */
+.tb-right { display: inline-flex; gap: 6px; flex: none; }
+.tb-break { max-width: 58%; }
+
+/* ---------- hype cards: 120% size, and a fan of up to three ----------
+ * .hype-card is now the whole group (it is what the "Card" animation
+ * moves); each card inside is a .hype-fan placed by its turn: p0 in front,
+ * p1 and p2 fanned out behind it, up and to the right, so a good strip of
+ * each shows. js/hype.js moves the classes round as they cycle. */
+.hype { width: 1000px; gap: 40px; }
+.hype-card {
+  width: 408px;                 /* was 340 */
+  aspect-ratio: 5 / 7;
+  border-radius: 0;
+  box-shadow: none;
+}
+.hype-card.n2 { margin-right: 66px; }
+.hype-card.n3 { margin-right: 110px; }
+.hype-fan {
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.5), 0 6px 14px rgba(0, 0, 0, 0.35);
+  transition: transform 0.5s cubic-bezier(0.4, 0, 0.05, 1), z-index 0s 0.2s;
+  will-change: transform;
+  backface-visibility: hidden;
+  outline: 1px solid transparent;
+}
+/* Cards behind are dimmed a little, so the one in front reads first. */
+.hype-fan::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 14px;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+.hype-fan.p0 { z-index: 3; }
+.hype-fan.p1 { z-index: 2; }
+.hype-fan.p2 { z-index: 1; }
+.hype-card.n2 .hype-fan.p0 { transform: translate(-2%, 2%); }
+.hype-card.n2 .hype-fan.p1 { transform: translate(10%, -2%) rotate(6.5deg); }
+.hype-card.n3 .hype-fan.p0 { transform: translate(-2%, 4%); }
+.hype-card.n3 .hype-fan.p1 { transform: translate(8%, 0.5%) rotate(5deg); }
+.hype-card.n3 .hype-fan.p2 { transform: translate(18%, -3%) rotate(9.5deg); }
+.hype-fan.p1::after { opacity: 0.25; }
+.hype-fan.p2::after { opacity: 0.4; }
+.hype-card.fan-still .hype-fan, .hype-card.fan-still .hype-fan::after { transition: none; }
+.hype-card-in { width: 100%; height: 100%; }
+.hype-card img { width: 100%; height: 100%; object-fit: cover; }
+.hype-card-blank { width: 100%; height: 100%; aspect-ratio: auto; }
+/* Hype board: the card set picker. */
+#hypeboard .hb-set { flex: 0 1 auto; min-width: 0; max-width: 46%; margin-left: auto; font: inherit; font-size: 12px; padding: 3px 22px 3px 8px; }
+#hypeboard .hb-set + .hb-pics { margin-left: 0; }
+
+/* ---------- image manager (?view=pictures) ---------- */
+#pictures .btn { font: inherit; font-size: 13px; padding: 6px 12px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; cursor: pointer; }
+#pictures .btn:hover { border-color: rgba(255, 255, 255, 0.55); }
+#pictures .btn.primary { background: #e8a23a; border-color: #e8a23a; color: #1a1205; font-weight: 700; }
+#pictures .btn.danger { color: #ff8a80; }
+.im-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 18px; }
+.im-titles { flex: 1 1 auto; min-width: 0; }
+.im-sub { margin: 0; opacity: 0.7; }
+.im-top .btn { flex: none; margin-top: 4px; }
+.im-note { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 10px; background: rgba(90, 190, 120, 0.14); border: 1px solid rgba(90, 190, 120, 0.5); margin-bottom: 18px; }
+.im-note .btn { margin-left: auto; flex: none; }
+.im-start { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 56px 24px; border: 2px dashed rgba(255, 255, 255, 0.28); border-radius: 16px; }
+.im-start-title { font-size: 22px; font-weight: 700; }
+.im-start-text { opacity: 0.7; max-width: 52ch; }
+.im-scratch { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 22px; opacity: 0.9; }
+.im-tabs { display: flex; gap: 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.14); margin-bottom: 16px; }
+#pictures .im-tab { border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 9px 14px; font-size: 14px; font-weight: 600; opacity: 0.6; }
+#pictures .im-tab.on { opacity: 1; border-bottom-color: #e8a23a; }
+.im-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.im-pick { font: inherit; font-size: 14px; font-weight: 600; color: inherit; background: #1d1d1d; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 8px; padding: 6px 10px; max-width: 320px; }
+.im-live { font-size: 12px; font-weight: 700; color: #7fd69a; border: 1px solid rgba(127, 214, 154, 0.5); border-radius: 999px; padding: 3px 10px; }
+.im-gap { flex: 1 1 auto; }
+.im-none { opacity: 0.7; }
+.im-check { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; opacity: 0.85; cursor: pointer; }
+.im-grid-cards { grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+.im-grid-logos { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+.im-slots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.im-slot { position: relative; aspect-ratio: 5 / 7; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px dashed rgba(255, 255, 255, 0.28); }
+.im-slot.has { border: 0; background: #2a2a2a; }
+.im-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.im-slot.over, .im-logo.over .im-logobox { border-color: #e8a23a; background: rgba(232, 162, 58, 0.16); }
+.im-plus { font-size: 22px; line-height: 1; opacity: 0.45; }
+.im-slot:hover .im-plus, .im-logobox:hover .im-plus { opacity: 0.9; }
+.im-x { position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; font: 700 14px/20px sans-serif; color: #fff; background: rgba(0, 0, 0, 0.7); cursor: pointer; opacity: 0; }
+.im-slot:hover .im-x, .im-x:focus { opacity: 1; }
+.im-x:hover { background: #c0392b; }
+.im-logobox { aspect-ratio: 1; border-radius: 8px; display: flex; align-items: center; justify-content: center; cursor: pointer; border: 1px dashed rgba(255, 255, 255, 0.28); }
+.im-logobox.has { border: 0; background: #2a2a2a; }
+.im-logobox img { width: 86%; height: 86%; object-fit: contain; display: block; }
+/* The set pickers use the same dropdown arrow as every other dropdown. */
+#hypeboard .hb-set, .im-pick {
+  -webkit-appearance: none;
+  appearance: none;
+  color: inherit;
+  background-color: transparent;
+  background-image: var(--chev);
+  background-repeat: no-repeat;
+  background-position: right 9px center;
+  background-size: 12px 12px;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  border-radius: 7px;
+  padding-right: 28px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+}
+#hypeboard .hb-set option, .im-pick option { color: #262626; background: #fff; }
+.im-pick { background-color: #1d1d1d; }

@@ -12,7 +12,10 @@
     <!-- Row 1: which break (left), Settings (right). -->
     <div class="tb-row">
       <button id="break-btn" type="button" class="tb-btn tb-break" title="Current break. Click to switch or start a new one" aria-haspopup="listbox"><span id="break-btn-name"></span><span class="tb-caret" aria-hidden="true"></span></button>
-      <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
+      <span class="tb-right">
+        <button id="images-btn" type="button" class="tb-btn" title="Image manager: team logos and hype cards (opens in your browser)">Images</button>
+        <button id="gear" type="button" class="tb-btn" title="Settings (S)">Settings</button>
+      </span>
     </div>
     <!-- Row 2: what is on stream. Each button shows or hides one thing; the
          arrows open just the move and size options. -->
@@ -118,6 +121,8 @@
   <script src="js/editor.js"></script>
   <script src="js/sync.js"></script>
   <script src="js/logos.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/zip.js"></script>
   <script src="js/clipboard.js"></script>
   <script src="js/settings.js"></script>
   <script src="js/breaks.js"></script>

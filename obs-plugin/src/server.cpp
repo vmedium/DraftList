@@ -45,7 +45,7 @@ std::string g_body;
 std::string g_state_file;
 std::string g_breaks_dir;
 std::string g_logos_dir;
-std::string g_hype_dir;
+std::string g_assets_dir;
 const size_t MAX_LOGO = 1024 * 1024;
 std::function<void(const std::string &)> g_open_handler;
 std::mutex g_marquee_mu;
@@ -144,6 +144,27 @@ bool logo_key_ok(const char *name)
 		if (!(islower((unsigned char)name[i]) || isdigit((unsigned char)name[i]) || name[i] == '-'))
 			return false;
 	return true;
+}
+
+// Asset files: "<name>.<ext>" with a lowercase name and one of a few known
+// extensions. (The route patterns check this too; this is for directory
+// listings.)
+bool asset_file_ok(const char *name)
+{
+	const char *dot = strrchr(name, '.');
+	if (!dot || dot == name)
+		return false;
+	std::string stem(name, dot - name), ext(dot + 1);
+	if (stem.size() > 80 || !logo_key_ok(stem.c_str()))
+		return false;
+	return ext == "png" || ext == "jpg" || ext == "jpeg" || ext == "webp" || ext == "json";
+}
+
+std::string file_stamp(const std::string &path)
+{
+	struct stat st = {};
+	long long mtime = os_stat(path.c_str(), &st) == 0 ? (long long)st.st_mtime : 0;
+	return std::to_string(mtime) + "-" + std::to_string((long long)os_get_file_size(path.c_str()));
 }
 
 bool valid_object(const std::string &json)
@@ -319,7 +340,7 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		std::string base = slash == std::string::npos ? std::string(".") : state_file.substr(0, slash);
 		g_breaks_dir = base + "/breaks";
 		g_logos_dir = base + "/logos";
-		g_hype_dir = base + "/hype";
+		g_assets_dir = base + "/assets";
 	}
 	{
 		std::lock_guard<std::mutex> lk(g_mu);
@@ -442,65 +463,104 @@ bool server_start(const std::string &web_dir, const std::string &state_file)
 		res.set_content(body, type);
 	});
 
-	// Hype pictures: <config>/hype/<key>. The host's own images for the
-	// "hype a team" feature (a card to show beside the team): "default" for
-	// any team, or a team's own key. They live with the host's data, never in
-	// the plugin itself. Not cached hard, because the host can replace them.
-	// The list, plus a "stamp" per picture (when it was last written and how
-	// big it is). A page puts the stamp in the picture's address, so replacing
-	// a picture gives it a new address and the old copy is never reused.
-	svr.Get("/api/hype", [](const httplib::Request &, httplib::Response &res) {
-		std::string keys = "[", stamps = "{";
-		bool first = true;
-		if (os_dir_t *dir = os_opendir(g_hype_dir.c_str())) {
-			while (struct os_dirent *ent = os_readdir(dir)) {
-				if (ent->directory || !logo_key_ok(ent->d_name))
-					continue;
-				std::string name = ent->d_name, path = g_hype_dir + "/" + name;
-				struct stat st = {};
-				long long mtime = os_stat(path.c_str(), &st) == 0 ? (long long)st.st_mtime : 0;
-				std::string stamp = std::to_string(mtime) + "-" + std::to_string((long long)os_get_file_size(path.c_str()));
-				keys += (first ? "\"" : ",\"") + name + "\"";
-				stamps += (first ? "\"" : ",\"") + name + "\":\"" + stamp + "\"";
-				first = false;
+	// ---- Assets: every picture the host has added, in folders ----
+	//   <config>/assets/logos/<pack>/<team>.png        team logos
+	//   <config>/assets/sets/<set>/<team>-<n>.jpg      hype cards (1 to 3 a team)
+	//   .../meta.json                                  the pack or set's name
+	// The plugin ships with none. They are added, changed and removed only
+	// through the image manager page, which is also where packs of them are
+	// imported and exported as zip files. Names are checked by the route
+	// patterns: lowercase letters, digits and dashes, a known extension.
+	svr.Get("/api/assets", [](const httplib::Request &, httplib::Response &res) {
+		std::string out = "{";
+		const char *kinds[] = {"logos", "sets"};
+		for (int k = 0; k < 2; k++) {
+			out += std::string(k ? ",\"" : "\"") + kinds[k] + "\":{";
+			std::string kdir = g_assets_dir + "/" + kinds[k];
+			bool first_folder = true;
+			if (os_dir_t *dir = os_opendir(kdir.c_str())) {
+				while (struct os_dirent *ent = os_readdir(dir)) {
+					if (!ent->directory || !logo_key_ok(ent->d_name) || strlen(ent->d_name) > 60)
+						continue;
+					std::string folder = ent->d_name, fdir = kdir + "/" + folder;
+					out += (first_folder ? "\"" : ",\"") + folder + "\":{";
+					first_folder = false;
+					bool first_file = true;
+					if (os_dir_t *fd = os_opendir(fdir.c_str())) {
+						while (struct os_dirent *fe = os_readdir(fd)) {
+							if (fe->directory || !asset_file_ok(fe->d_name))
+								continue;
+							std::string name = fe->d_name;
+							out += (first_file ? "\"" : ",\"") + name + "\":\"" + file_stamp(fdir + "/" + name) + "\"";
+							first_file = false;
+						}
+						os_closedir(fd);
+					}
+					out += "}";
+				}
+				os_closedir(dir);
 			}
-			os_closedir(dir);
+			out += "}";
 		}
 		res.set_header("Cache-Control", "no-store");
-		res.set_content("{\"keys\":" + keys + "],\"stamps\":" + stamps + "}}", "application/json");
+		res.set_content(out + "}", "application/json");
 	});
-	svr.Put(R"(/api/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
-		if (req.body.size() > MAX_BODY || !image_type(req.body)) {
+	static const char *ASSET_FILE = R"((logos|sets)/([a-z0-9-]{1,60})/([a-z0-9-]{1,80}\.(?:png|jpg|jpeg|webp|json)))";
+	svr.Put(std::string("/api/assets/") + ASSET_FILE, [](const httplib::Request &req, httplib::Response &res) {
+		std::string name = req.matches[3].str();
+		bool is_json = name.size() > 5 && name.compare(name.size() - 5, 5, ".json") == 0;
+		bool ok = is_json ? (name == "meta.json" && req.body.size() <= 4096 && valid_object(req.body))
+				  : (req.body.size() <= MAX_BODY && image_type(req.body) != nullptr);
+		if (!ok) {
 			res.status = 400;
 			res.set_content("{\"ok\":false}", "application/json");
 			return;
 		}
-		os_mkdirs(g_hype_dir.c_str());
-		std::string path = g_hype_dir + "/" + req.matches[1].str();
-		bool ok = os_quick_write_utf8_file_safe(path.c_str(), req.body.data(), req.body.size(), false, "tmp",
-							nullptr);
+		std::string dir = g_assets_dir + "/" + req.matches[1].str() + "/" + req.matches[2].str();
+		os_mkdirs(dir.c_str());
+		ok = os_quick_write_utf8_file_safe((dir + "/" + name).c_str(), req.body.data(), req.body.size(), false,
+						   "tmp", nullptr);
 		res.status = ok ? 200 : 500;
 		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
 	});
-	svr.Delete(R"(/api/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
-		std::string path = g_hype_dir + "/" + req.matches[1].str();
+	svr.Delete(std::string("/api/assets/") + ASSET_FILE, [](const httplib::Request &req, httplib::Response &res) {
+		std::string path = g_assets_dir + "/" + req.matches[1].str() + "/" + req.matches[2].str() + "/" +
+				   req.matches[3].str();
 		bool ok = !os_file_exists(path.c_str()) || os_unlink(path.c_str()) == 0;
 		res.status = ok ? 200 : 500;
 		res.set_content(ok ? "{\"ok\":true}" : "{\"ok\":false}", "application/json");
 	});
-	svr.Get(R"(/hype/([a-z0-9-]{1,80}))", [](const httplib::Request &req, httplib::Response &res) {
-		std::string path = g_hype_dir + "/" + req.matches[1].str();
+	// A whole pack or set: its files, then the folder.
+	svr.Delete(R"(/api/assets/(logos|sets)/([a-z0-9-]{1,60}))", [](const httplib::Request &req, httplib::Response &res) {
+		std::string dir = g_assets_dir + "/" + req.matches[1].str() + "/" + req.matches[2].str();
+		if (os_dir_t *d = os_opendir(dir.c_str())) {
+			while (struct os_dirent *ent = os_readdir(d)) {
+				// Only files this store could have written; anything else stays.
+				if (!ent->directory && (asset_file_ok(ent->d_name) || strstr(ent->d_name, ".tmp")))
+					os_unlink((dir + "/" + ent->d_name).c_str());
+			}
+			os_closedir(d);
+		}
+		os_rmdir(dir.c_str());
+		res.set_content("{\"ok\":true}", "application/json");
+	});
+	svr.Get(std::string("/assets/") + ASSET_FILE, [](const httplib::Request &req, httplib::Response &res) {
+		std::string name = req.matches[3].str();
+		std::string path = g_assets_dir + "/" + req.matches[1].str() + "/" + req.matches[2].str() + "/" + name;
 		int64_t size = os_get_file_size(path.c_str());
 		char *data = size > 0 && (size_t)size <= MAX_BODY ? os_quick_read_utf8_file(path.c_str()) : nullptr;
 		std::string body = data ? std::string(data, (size_t)size) : std::string();
 		if (data)
 			bfree(data);
-		const char *type = image_type(body);
+		bool is_json = name.size() > 5 && name.compare(name.size() - 5, 5, ".json") == 0;
+		const char *type = is_json ? (body.empty() ? nullptr : "application/json") : image_type(body);
 		if (!type) {
 			res.status = 404;
 			res.set_content("{\"ok\":false}", "application/json");
 			return;
 		}
+		// Not cached hard: a replaced file keeps its name. Pages add the
+		// file's stamp to the address to get a fresh copy.
 		res.set_header("Cache-Control", "no-cache");
 		res.set_header("X-Content-Type-Options", "nosniff");
 		res.set_content(body, type);

@@ -71,7 +71,9 @@
   // (Restarting the timer on every change, as this used to, held everything
   // back until the dragging paused.)
   function schedulePush() {
-    if (DL.readOnly || pushTimer) return;
+    // (The image manager is read-only for the break, but it does save which
+    // logo pack and card set are in use.)
+    if ((DL.readOnly && DL.view !== 'pictures') || pushTimer) return;
     pushTimer = setTimeout(function () { pushTimer = null; push(); }, 60);
   }
 

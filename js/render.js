@@ -74,7 +74,7 @@
     }
     if (anyPrice) { em += fitEm(textEm(DL.formatPrice(8888), 600)) + 0.1; px += 3; cols++; }
     if (s.showTeam) {
-      em += fitEm(teamNameEm(st.teams)) + (st.teams.some(function (t) { return DL.teamLogoSrc(t); }) ? 2.15 : 0);
+      em += fitEm(teamNameEm(st.teams)) + (st.teams.some(function (t) { return DL.teamHasLogo(t); }) ? 2.15 : 0);
       px += 6; cols++;
     }
     if (s.showTimes) { em += 4.8; cols++; }
@@ -301,7 +301,7 @@
       // so far), so the column doesn't jump as teams fill in.
       var tEm = fitEm(teamNameEm(st.teams));
       // Room for the logo in front of the name (1.15em + 0.35em gap).
-      if (st.teams.some(function (t) { return DL.teamLogoSrc(t); })) tEm += 2.15;
+      if (st.teams.some(function (t) { return DL.teamHasLogo(t); })) tEm += 2.15;
       // In the narrow dock a fixed team column would squeeze the buyer down
       // to a letter, so there the two share the space (long names shorten).
       var dock = DL.view !== 'overlay' && document.body.classList.contains('compact');

@@ -20,7 +20,9 @@ API (keep in sync with obs-plugin/src/server.cpp):
     POST /api/open?view=...   open that page in the system browser
     POST /api/clipboard/read|write  clipboard for the dock (needs header X-DraftList: 1)
     POST /api/marquee  the marquee strip page reports its size, position and speed
-    GET /api/hype, PUT|DELETE /api/hype/<key>, GET /hype/<key>  the host's hype pictures
+    GET /api/assets, PUT|DELETE /api/assets/<kind>/<folder>/<file>, DELETE /api/assets/<kind>/<folder>,
+    GET /assets/<kind>/<folder>/<file>                          the host's logos and hype cards
+    GET /api/hype, PUT|DELETE /api/hype/<key>, GET /hype/<key>  (the old flat card store; no longer used by the page)
 Everything else is a static file from the repository root.
 """
 import json
@@ -36,6 +38,8 @@ STATE_FILE = os.path.join(ROOT, "tools", ".devstate.json")
 BREAKS_DIR = os.path.join(ROOT, "tools", ".devbreaks")
 LOGOS_DIR = os.path.join(ROOT, "tools", ".devlogos")
 HYPE_DIR = os.path.join(ROOT, "tools", ".devhype")
+ASSETS_DIR = os.path.join(ROOT, "tools", ".devassets")
+ASSET_FILE = r"(logos|sets)/([a-z0-9-]{1,60})/([a-z0-9-]{1,80}\.(?:png|jpg|jpeg|webp|json))"
 MAX_LOGO = 1024 * 1024
 DEV_CLIP = ["dev clipboard \U0001F525"]
 DEV_MARQUEE = [""]
@@ -96,6 +100,36 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/logos":
             keys = [n for n in (os.listdir(LOGOS_DIR) if os.path.isdir(LOGOS_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
             return self._json(200, {"keys": keys})
+        if path == "/api/assets":
+            out = {}
+            for kind in ("logos", "sets"):
+                out[kind] = {}
+                kdir = os.path.join(ASSETS_DIR, kind)
+                for folder in (sorted(os.listdir(kdir)) if os.path.isdir(kdir) else []):
+                    fdir = os.path.join(kdir, folder)
+                    if not os.path.isdir(fdir) or not re.fullmatch(r"[a-z0-9-]{1,60}", folder):
+                        continue
+                    out[kind][folder] = {}
+                    for name in sorted(os.listdir(fdir)):
+                        if re.fullmatch(r"[a-z0-9-]{1,80}\.(?:png|jpg|jpeg|webp|json)", name):
+                            st = os.stat(os.path.join(fdir, name))
+                            out[kind][folder][name] = "%d-%d" % (st.st_mtime_ns // 1000000, st.st_size)
+            return self._json(200, out)
+        m = re.fullmatch("/assets/" + ASSET_FILE, path)
+        if m:
+            f = os.path.join(ASSETS_DIR, m.group(1), m.group(2), m.group(3))
+            if not os.path.exists(f):
+                return self._json(404, {"ok": False})
+            with open(f, "rb") as fh:
+                body = fh.read()
+            ctype = ("application/json" if f.endswith(".json") else "image/jpeg" if body[:3] == b"\xff\xd8\xff"
+                     else "image/webp" if body[:4] == b"RIFF" else "image/png")
+            self.send_response(200)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if path == "/api/hype":
             keys = [n for n in (os.listdir(HYPE_DIR) if os.path.isdir(HYPE_DIR) else []) if re.fullmatch(LOGO_KEY, n)]
             stamps = {}
@@ -154,6 +188,20 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_DELETE(self):
         path = self.path.split("?")[0]
+        m = re.fullmatch("/api/assets/" + ASSET_FILE, path)
+        if m:
+            f = os.path.join(ASSETS_DIR, m.group(1), m.group(2), m.group(3))
+            if os.path.exists(f):
+                os.remove(f)
+            return self._json(200, {"ok": True})
+        m = re.fullmatch(r"/api/assets/(logos|sets)/([a-z0-9-]{1,60})", path)
+        if m:
+            d = os.path.join(ASSETS_DIR, m.group(1), m.group(2))
+            if os.path.isdir(d):
+                for name in os.listdir(d):
+                    os.remove(os.path.join(d, name))
+                os.rmdir(d)
+            return self._json(200, {"ok": True})
         m = re.fullmatch(r"/api/hype/(%s)" % LOGO_KEY, path)
         if m:
             f = os.path.join(HYPE_DIR, m.group(1))
@@ -171,6 +219,22 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_PUT(self):
         path = self.path.split("?")[0]
+        m = re.fullmatch("/api/assets/" + ASSET_FILE, path)
+        if m:
+            n = int(self.headers.get("Content-Length") or 0)
+            body = self.rfile.read(n) if 0 < n <= MAX_BODY else b""
+            name = m.group(3)
+            if name.endswith(".json"):
+                ok = name == "meta.json" and len(body) <= 4096 and body.strip().startswith(b"{")
+            else:
+                ok = body[:4] in (b"\x89PNG", b"RIFF") or body[:3] == b"\xff\xd8\xff"
+            if not ok:
+                return self._json(400, {"ok": False})
+            d = os.path.join(ASSETS_DIR, m.group(1), m.group(2))
+            os.makedirs(d, exist_ok=True)
+            with open(os.path.join(d, name), "wb") as fh:
+                fh.write(body)
+            return self._json(200, {"ok": True})
         m = re.fullmatch(r"/api/hype/(%s)" % LOGO_KEY, path)
         if m:
             n = int(self.headers.get("Content-Length") or 0)

@@ -9,9 +9,10 @@
  *    dimmed.
  *  - On stream: #hype, driven by state.hype { id, team, t } so every view
  *    shows the same thing at the same moment (see DL.startHype in state.js).
- *  - Pictures: the host's own files, kept by the plugin in its data folder
- *    (hype/<key>): a team's own picture if there is one, otherwise "default".
- *    Without the plugin (or before any picture is added) hype shows no card.
+ *  - Cards: 1 to 3 per team, from the card set in use (settings.hypeSet,
+ *    one choice for all breaks; see js/assets.js). They sit fanned out and
+ *    take turns at the front. A team with none uses the set's "default"
+ *    cards; with none of those either, a plain grey card.
  *  - Animation: every moving piece (panel, card, sheen, logo, name, line)
  *    has an IN and an OUT, each with a delay, a duration, a curve and one
  *    keyframe (where it comes from / goes to). The defaults are below; the
@@ -23,9 +24,9 @@
   var DL = window.DL;
   var el = DL.el;
 
-  var keys = null;          // { key: stamp } pictures the plugin has; null = not asked yet
-  var needsRestart = false; // the running plugin is older than its pictures feature
-  var boardKey = '', shownId = '', endTimer = null, boardTimer = null;
+  var boardKey = '', shownId = '', endTimer = null, boardTimer = null, fanTimer = null;
+  // The running plugin is older than its pictures store (OBS not restarted).
+  function needsRestart() { return !!DL.assets && !DL.assets.supported(); }
 
   /* ---------- animation model ---------- */
 
@@ -166,44 +167,9 @@
 
   /* ---------- pictures ---------- */
 
-  var keySig = null, keyPoll = null;
-  function loadKeys() {
-    if (!DL.sync || DL.sync.mode !== 'server') { keys = {}; return; }
-    // Look again every few seconds: pictures are added on another page (the
-    // pictures page, or by hand in the folder) and should just turn up here.
-    if (!keyPoll) keyPoll = setInterval(loadKeys, 5000);
-    fetch('api/hype', { cache: 'no-store' }).then(function (r) {
-      // 404 = OBS is still running a plugin from before pictures existed.
-      needsRestart = r.status === 404;
-      return r.ok ? r.json() : { keys: [] };
-    })
-      .then(function (j) {
-        var list = (j.keys || []).slice().sort(), stamps = j.stamps || {};
-        // The stamp changes when a picture is replaced, so a replacement
-        // counts as a change here even though the list of names is the same.
-        var sig = (needsRestart ? 'R' : '') + list.map(function (k) { return k + '@' + (stamps[k] || ''); }).join('|');
-        if (sig === keySig) return; // nothing changed
-        keySig = sig;
-        keys = {};
-        list.forEach(function (k) { keys[k] = stamps[k] || '1'; });
-        // Fetch the pictures afresh (unless one is on screen right now).
-        if (!DL.hypeNow()) Object.keys(warmed).forEach(function (u) { if (u.indexOf('hype/') === 0) delete warmed[u]; });
-        boardKey = '';
-        warmAll();
-        if (DL.booted) DL.render();
-      }, function () { if (!keys) keys = {}; });
-  }
-
-  // The picture to show beside a team: its own, else the default, else none.
-  function pictureFor(team) {
-    if (!keys) return '';
-    var k = DL.hypeKey(team);
-    if (!keys[k]) k = keys['default'] ? 'default' : '';
-    if (!k) return '';
-    // The stamp makes a replaced picture a new address: without it the
-    // browser keeps showing the copy it already has under the old one.
-    return 'hype/' + k + (keys[k] !== '1' ? '?v=' + keys[k] : '');
-  }
+  // The 1 to 3 cards to show beside a team, from the card set in use (see
+  // js/assets.js): the team's own, else the set's "default" cards, else none.
+  function cardsFor(team) { return DL.assets ? DL.assets.cards(team) : []; }
 
   /* ---------- warm pictures ----------
    * The first time a picture is shown the browser has to fetch and decode
@@ -225,17 +191,66 @@
     return w;
   }
   function warmAll() {
-    if (DL.view === 'marquee' || !keys) return;
+    if (DL.view === 'marquee' || DL.view === 'pictures') return;
     var st = DL.store.state;
     st.teams.forEach(function (t) {
-      warm(pictureFor(t));
+      cardsFor(t).forEach(warm);
       warm(DL.teamLogo(t));
     });
   }
-  // Fetch the card pictures afresh (the host may have replaced a file).
-  function rewarmPictures() {
-    Object.keys(warmed).forEach(function (u) { if (u.indexOf('hype/') === 0) delete warmed[u]; });
-    warmAll();
+  // The pictures changed (added, replaced, removed, or another set chosen):
+  // forget the copies nothing uses any more. A replaced picture has a new
+  // address, so it is fetched fresh.
+  function assetsChanged() {
+    boardKey = '';
+    if (DL.hypeNow()) return; // not while one is on screen
+    var keep = {};
+    DL.store.state.teams.forEach(function (t) {
+      cardsFor(t).forEach(function (u) { keep[u] = 1; });
+      keep[DL.teamLogo(t)] = 1;
+    });
+    Object.keys(warmed).forEach(function (u) { if (!keep[u]) delete warmed[u]; });
+  }
+  if (DL.assets) DL.assets.onChange(assetsChanged);
+
+  /* ---------- the fan ----------
+   * A team can have up to three cards. They sit fanned out behind one
+   * another, and take turns at the front while the hype is up. Which one is
+   * in front is worked out from how long the hype has been showing, so the
+   * stream and any preview agree. Each card gets an equal share of the time
+   * before the exit starts. */
+  function fanStep(n) {
+    var cfg = config();
+    return Math.max(900, Math.max(inLength(cfg), DL.hypeMs() - outLength(cfg)) / n);
+  }
+  function fanPlace(card, h, instant) {
+    var fans = card.querySelectorAll('.hype-fan'), n = fans.length;
+    clearTimeout(fanTimer);
+    if (n < 2) return;
+    var step = fanStep(n), age = Math.max(0, Date.now() - Date.parse(h.t));
+    var front = Math.min(n - 1, Math.floor(age / step));
+    if (instant) card.classList.add('fan-still');
+    for (var i = 0; i < n; i++) fans[i].className = 'hype-fan p' + ((i - front + n) % n);
+    if (instant) { void card.offsetWidth; card.classList.remove('fan-still'); }
+    if (front < n - 1) {
+      fanTimer = setTimeout(function () {
+        if (card.isConnected && DL.hypeNow() && DL.hypeNow().id === h.id) fanPlace(card, h, false);
+      }, (front + 1) * step - age + 20);
+    }
+  }
+
+  // Keep a long word of the team name on one line: shrink the name to fit
+  // the room beside the cards rather than break it mid-word.
+  var measure = null;
+  function fitName(info, name) {
+    var room = info.clientWidth;
+    if (!room) return;
+    var cs = window.getComputedStyle(name), size = parseFloat(cs.fontSize) || 64;
+    measure = measure || document.createElement('canvas').getContext('2d');
+    measure.font = cs.fontWeight + ' ' + size + 'px ' + cs.fontFamily;
+    var widest = 0;
+    name.textContent.toUpperCase().split(/\s+/).forEach(function (w) { widest = Math.max(widest, measure.measureText(w).width); });
+    if (widest > room) name.style.fontSize = Math.max(28, Math.floor(size * room / widest * 0.98)) + 'px';
   }
 
   function logo(team, cls) {
@@ -269,9 +284,8 @@
     }
     if (!h) {
       if (node.getAnimations) node.getAnimations().forEach(function (a) { a.cancel(); });
-      var was = !node.hidden;
+      clearTimeout(fanTimer);
       node.hidden = true; node.textContent = ''; shownId = '';
-      if (was) rewarmPictures(); // ready, and up to date, for the next one
       return;
     }
     // Come back when it is over, to take it down.
@@ -280,35 +294,42 @@
     // Already up: leave it alone. Redrawn only if its logo or card picture
     // became available since (the animation then carries on from the same
     // point, thanks to the negative delays).
-    var sig = h.id + '|' + (DL.teamLogo(h.team) ? 1 : 0) + '|' + pictureFor(h.team);
+    var pics = cardsFor(h.team);
+    var sig = h.id + '|' + (DL.teamLogo(h.team) ? 1 : 0) + '|' + pics.join(',');
     if (shownId === sig) return;
     shownId = sig;
 
     node.textContent = '';
-    var pic = pictureFor(h.team), waits = [];
+    var waits = [];
     node.classList.remove('no-card');
-    // The outer box carries the shadow; the inner one clips the picture and
-    // the sheen to the rounded corners. A team with no picture gets a plain
-    // grey card of the same size, so the layout is the same for every team.
-    var card = el('div', 'hype-card');
-    var inner = el('div', 'hype-card-in');
-    function blank() {
-      var old = inner.querySelector('img');
-      if (old) old.remove();
-      if (!inner.querySelector('.hype-card-blank')) inner.insertBefore(el('div', 'hype-card-blank'), inner.firstChild);
-    }
-    if (pic) {
-      var wp = warm(pic);
-      wp.img.className = '';
-      wp.img.onerror = blank;
-      inner.appendChild(wp.img); // the already-decoded element itself
-      if (!wp.ready) waits.push(wp.done);
-    } else {
-      blank();
-    }
-    inner.appendChild(el('div', 'hype-sheen'));
-    card.appendChild(inner);
+    // One box per card: the outer box carries the shadow and its place in
+    // the fan; the inner one clips the picture and the sheen to the rounded
+    // corners. A team with no picture gets one plain grey card of the same
+    // size, so the layout is the same for every team.
+    var card = el('div', 'hype-card n' + Math.max(1, pics.length));
+    (pics.length ? pics : ['']).forEach(function (pic, i) {
+      var fan = el('div', 'hype-fan p' + i);
+      var inner = el('div', 'hype-card-in');
+      function blank() {
+        var old = inner.querySelector('img');
+        if (old) old.remove();
+        if (!inner.querySelector('.hype-card-blank')) inner.insertBefore(el('div', 'hype-card-blank'), inner.firstChild);
+      }
+      if (pic) {
+        var wp = warm(pic);
+        wp.img.className = '';
+        wp.img.onerror = blank;
+        inner.appendChild(wp.img); // the already-decoded element itself
+        if (!wp.ready) waits.push(wp.done);
+      } else {
+        blank();
+      }
+      if (i === 0) inner.appendChild(el('div', 'hype-sheen')); // the sheen crosses the card in front
+      fan.appendChild(inner);
+      card.appendChild(fan);
+    });
     node.appendChild(card);
+    fanPlace(card, h, true);
     var info = el('div', 'hype-info');
     var wl = warm(DL.teamLogo(h.team));
     if (wl) {
@@ -316,9 +337,11 @@
       info.appendChild(wl.img);
       if (!wl.ready) waits.push(wl.done);
     }
-    info.appendChild(el('div', 'hype-team', h.team));
+    var name = el('div', 'hype-team', h.team);
+    info.appendChild(name);
     info.appendChild(el('div', 'hype-line', 'Still on the board'));
     node.appendChild(info);
+    fitName(info, name);
 
     // Where in the hype this view is now. If it then has to wait a moment
     // for a picture, it still plays from this point, not from further on:
@@ -363,7 +386,9 @@
     var h = DL.hypeNow();
     var taken = {};
     st.rows.forEach(function (r) { if (r.team) taken[r.team.toLowerCase()] = 1; });
-    var key = (needsRestart ? 'R' : '') + (editing ? 'E' : '') + st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
+    var sets = DL.assets ? Object.keys(DL.assets.index().sets).sort() : [], activeSet = DL.assets ? DL.assets.active('sets') : '';
+    var key = (needsRestart() ? 'R' : '') + (editing ? 'E' : '') + activeSet + '~' +
+      sets.map(function (id) { return id + '=' + DL.assets.name('sets', id); }).join('~') + '~' + st.teams.join('|') + '#' + Object.keys(taken).sort().join('|') + '#' + (h ? h.id : '') + '#' +
       st.teams.map(function (t) { return DL.teamLogo(t) ? 1 : 0; }).join('');
     if (key === boardKey) return;
     boardKey = key;
@@ -384,17 +409,37 @@
       stop.type = 'button';
       stop.addEventListener('click', function () { DL.stopHype(); DL.render(); });
       head.appendChild(stop);
-    } else if (needsRestart) {
+    } else if (needsRestart()) {
       // Say so here, or hype would quietly show no card.
-      head.appendChild(el('span', 'hb-warn', 'Restart OBS to show the card picture'));
+      head.appendChild(el('span', 'hb-warn', 'Restart OBS to show card pictures'));
     } else {
       head.appendChild(el('span', 'hb-hint', 'Click a team that is still available'));
     }
-    // Card pictures are managed on their own page in the normal browser,
-    // where files can be chosen or dropped (a dock has no file picker).
-    var pics = el('button', 'btn btn-mini hb-pics', 'Card pictures');
+    // Which card set hype shows. One choice for every break (a break can
+    // hold several products, so this belongs to hype, not to the break).
+    if (sets.length) {
+      var pick = document.createElement('select');
+      pick.className = 'hb-set';
+      pick.title = 'The card set hype shows';
+      sets.forEach(function (id) {
+        var o = document.createElement('option');
+        o.value = id; o.textContent = DL.assets.name('sets', id);
+        if (id === activeSet) o.selected = true;
+        pick.appendChild(o);
+      });
+      pick.addEventListener('change', function () {
+        s.hypeSet = pick.value;
+        DL.saveSettings();
+        assetsChanged();
+        DL.render();
+      });
+      head.appendChild(pick);
+    }
+    // Cards are managed in the image manager, in the normal browser, where
+    // files can be chosen or dropped (a dock has no file picker).
+    var pics = el('button', 'btn btn-mini hb-pics', sets.length ? 'Edit cards' : 'Add cards');
     pics.type = 'button';
-    pics.title = 'Add or change the card shown for each team (opens in your browser)';
+    pics.title = 'Add or change the cards shown for each team (opens the image manager in your browser)';
     pics.addEventListener('click', function () { DL.openInBrowser('view=pictures'); });
     head.appendChild(pics);
     main.appendChild(head);
@@ -706,12 +751,10 @@
 
   DL.hypeUI = {
     render: function () {
-      if (keys === null) { keys = {}; loadKeys(); }
-      warmAll(); // cheap after the first time: picks up logos as they arrive
+      warmAll(); // cheap after the first time: picks up logos and cards as they arrive
       renderStage();
       renderBoard();
     },
-    reloadPictures: loadKeys,
     config: config
   };
 })();

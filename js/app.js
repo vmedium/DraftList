@@ -186,6 +186,7 @@
     if (DL.view === 'pictures') { DL.pictures.start(); return; } // hype card pictures, in a real browser
     DL.settingsUI.build();
     DL.booted = true;
+    if (DL.view !== 'marquee') DL.assets.start(); // the host's own logos and cards
     if (DL.view !== 'marquee') DL.logos.start(); // fetch, verify and cache team logos (retries until done)
     DL.preloadLogos();
     DL.applyStyles();
@@ -219,6 +220,8 @@
       });
     });
     document.getElementById('panel-close').addEventListener('click', function () { DL.togglePanel(false); });
+    // Image manager: in the normal browser, where files can be chosen and dropped.
+    document.getElementById('images-btn').addEventListener('click', function () { DL.openInBrowser('view=pictures'); });
     // Arrows in the Show row: just the move and size options.
     document.getElementById('layout-btn').addEventListener('click', function () {
       if (body.classList.contains('panel-open') && body.classList.contains('panel-sub')) DL.togglePanel(false);
