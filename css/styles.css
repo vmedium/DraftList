@@ -1595,3 +1595,7 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
 /* A team with no card picture: a plain grey card, the same size and shape
    as a real one (340 wide, trading-card proportions). */
 .hype-card-blank { width: 340px; aspect-ratio: 5 / 7; background: #6b6b6b; }
+
+/* The team board fades out quickly while a team is hyped, and back in after. */
+.teamsleft { transition: opacity 0.18s ease-out; }
+body.hype-on .teamsleft { opacity: 0; }

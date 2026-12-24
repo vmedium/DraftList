@@ -25,7 +25,7 @@
 
   var keys = null;          // { key: 1 } pictures the plugin has; null = not asked yet
   var needsRestart = false; // the running plugin is older than its pictures feature
-  var boardKey = '', shownId = '', endTimer = null;
+  var boardKey = '', shownId = '', endTimer = null, boardTimer = null;
 
   /* ---------- animation model ---------- */
 
@@ -241,6 +241,17 @@
     if (!node) return;
     var h = DL.hypeNow();
     clearTimeout(endTimer);
+    // The team board steps aside while a team is being hyped: it fades out
+    // as the hype arrives and comes back as the hype starts to leave.
+    clearTimeout(boardTimer);
+    if (h) {
+      var cfg0 = config(), age = Date.now() - Date.parse(h.t);
+      var leaveAt = Math.max(inLength(cfg0), DL.hypeMs() - outLength(cfg0));
+      document.body.classList.toggle('hype-on', age < leaveAt);
+      if (age < leaveAt) boardTimer = setTimeout(function () { document.body.classList.remove('hype-on'); }, leaveAt - age);
+    } else {
+      document.body.classList.remove('hype-on');
+    }
     if (!h) {
       if (node.getAnimations) node.getAnimations().forEach(function (a) { a.cancel(); });
       var was = !node.hidden;
