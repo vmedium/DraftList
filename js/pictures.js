@@ -39,6 +39,7 @@
   var sel = { sets: '', logos: '' }; // the folder being edited in each tab
   var working = '';             // progress line while importing / exporting
   var note = '';                // result of the last import
+  var dragging = null;          // a card being dragged to another spot: { set, key, n }
 
   /* ---------- talking to the plugin ---------- */
 
@@ -111,6 +112,35 @@
         .then(function () { return clearOthers('sets', setId, key + '-' + n, name, n === 1 ? key : ''); });
     });
     return chain.then(reload, fail);
+  }
+  // Move a card to another spot (the order of the spots is the order the
+  // cards take their turn at the front). If that spot has a card, the two
+  // change places. The plugin has no "rename", so the pictures are read
+  // and saved again under their new names.
+  var TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp' };
+  function moveCard(setId, key, from, to) {
+    var slots = A.slots(setId, key), fa = slots[from], fb = slots[to];
+    if (!fa || from === to) return Promise.resolve();
+    function read(file) {
+      return fetch(A.url('sets', setId, file), { cache: 'no-store' }).then(function (r) {
+        if (!r.ok) throw new Error('Could not read ' + file + '.');
+        return r.arrayBuffer();
+      });
+    }
+    function ext(file) { return file.split('.').pop(); }
+    var na = key + '-' + to + '.' + ext(fa), nb = fb ? key + '-' + from + '.' + ext(fb) : '';
+    return Promise.all([read(fa), fb ? read(fb) : null]).then(function (bytes) {
+      return put('sets', setId, na, bytes[0], TYPES[ext(fa)]).then(function () {
+        return fb ? put('sets', setId, nb, bytes[1], TYPES[ext(fb)]) : null;
+      });
+    }).then(function () {
+      // Take away the old names that were not just written over.
+      var jobs = [];
+      [fa, fb].forEach(function (old) {
+        if (old && old !== na && old !== nb) jobs.push(del('sets/' + setId + '/' + old));
+      });
+      return Promise.all(jobs);
+    }).then(reload, fail);
   }
   function addLogo(packId, key, file) {
     var name = key + '.png';
@@ -403,12 +433,43 @@
         x.title = 'Remove this card';
         x.addEventListener('click', function (e) { e.stopPropagation(); removeFile('sets', setId, file, 'card ' + n + ' for ' + label); });
         spot.appendChild(x);
-        spot.title = 'Click to replace, or drop a picture here';
+        spot.title = 'Drag to another spot to change the order. Click to replace, or drop a picture here.';
+        // Drag a card to another of this team's spots to reorder.
+        spot.draggable = true;
+        spot.addEventListener('dragstart', function (e) {
+          dragging = { set: setId, key: key, n: n };
+          e.dataTransfer.effectAllowed = 'move';
+          try { e.dataTransfer.setData('text/plain', label + ' card ' + n); } catch (err) { /* not needed */ }
+          t.classList.add('sorting');
+        });
+        spot.addEventListener('dragend', function () { dragging = null; t.classList.remove('sorting'); });
+        // And arrows, for anyone who would rather click.
+        [[-1, '‹', 'im-left', 'Move earlier'], [1, '›', 'im-right', 'Move later']].forEach(function (a) {
+          var target = n + a[0];
+          if (target < 1 || target > 3) return;
+          var b = el('button', 'im-move ' + a[2], a[1]);
+          b.type = 'button';
+          b.title = a[3];
+          b.addEventListener('click', function (e) { e.stopPropagation(); t.classList.add('busy'); moveCard(setId, key, n, target); });
+          spot.appendChild(b);
+        });
       } else {
         spot.appendChild(el('span', 'im-plus', '+'));
         spot.title = 'Click to add a card, or drop a picture here';
       }
       spot.addEventListener('click', function () { input.click(); });
+      // A card dragged here from one of this team's other spots.
+      spot.addEventListener('drop', function (e) {
+        var d = dragging;
+        if (!d) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        spot.classList.remove('over');
+        dragging = null;
+        if (d.set !== setId || d.key !== key || d.n === n) return; // only within one team
+        t.classList.add('busy');
+        moveCard(setId, key, d.n, n);
+      });
       droppable(spot, function (files) { t.classList.add('busy'); addCards(setId, key, n, files); });
       row.appendChild(spot);
     });
@@ -474,7 +535,7 @@
   }
 
   function drawCards(root) {
-    root.appendChild(el('p', 'pp-lead', 'The cards shown beside a team when you hype it: up to three per team. With more than one they sit fanned out and take turns at the front. ' +
+    root.appendChild(el('p', 'pp-lead', 'The cards shown beside a team when you hype it: up to three per team. With more than one they sit fanned out and take turns at the front, in this order; drag a card to another spot (or use its arrows) to change the order. ' +
       'A team with no cards uses the ones under "Any team without its own"; with none there either, it shows a plain grey card.'));
     root.appendChild(folderBar('sets'));
     var id = current('sets');

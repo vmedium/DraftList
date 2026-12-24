@@ -1740,3 +1740,12 @@ body.view-pictures #stepcard, body.view-pictures #hypeboard { display: none !imp
 }
 #hypeboard .hb-set option, .im-pick option { color: #262626; background: #fff; }
 .im-pick { background-color: #1d1d1d; }
+
+/* Image manager: reordering a team's cards. */
+.im-slot.has { cursor: grab; }
+.im-move { position: absolute; bottom: 3px; width: 20px; height: 20px; border-radius: 50%; border: 0; padding: 0; font: 700 15px/19px sans-serif; color: #fff; background: rgba(0, 0, 0, 0.7); cursor: pointer; opacity: 0; }
+.im-move.im-left { left: 3px; }
+.im-move.im-right { right: 3px; }
+.im-slot:hover .im-move, .im-move:focus { opacity: 1; }
+.im-move:hover { background: #e8a23a; color: #1a1205; }
+.im-cards.sorting .im-slot { border-color: #e8a23a; }
