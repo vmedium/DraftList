@@ -174,6 +174,7 @@
         (j.keys || []).forEach(function (k) { keys[k] = 1; });
         shownId = ''; // redraw with the picture if a hype is already up
         boardKey = '';
+        warmAll();
         if (DL.booted) DL.render();
       }, function () { keys = {}; });
   }
@@ -184,6 +185,39 @@
     var k = DL.hypeKey(team);
     if (keys[k]) return 'hype/' + k;
     return keys['default'] ? 'hype/default' : '';
+  }
+
+  /* ---------- warm pictures ----------
+   * The first time a picture is shown the browser has to fetch and decode
+   * it, and doing that in the middle of the entrance made the first hype
+   * stutter. So the card pictures and team logos are fetched and decoded
+   * ahead of time, and the very same decoded image elements are put on
+   * screen when a team is hyped. */
+  var warmed = {}; // url -> { img, ready, done (promise) }
+  function warm(url) {
+    if (!url) return null;
+    if (warmed[url]) return warmed[url];
+    var img = new Image();
+    img.alt = '';
+    img.decoding = 'sync';
+    img.src = url;
+    var w = warmed[url] = { img: img, ready: false, done: null };
+    var p = img.decode ? img.decode() : new Promise(function (res) { img.onload = img.onerror = res; });
+    w.done = p.then(function () { w.ready = true; }, function () { w.ready = true; });
+    return w;
+  }
+  function warmAll() {
+    if (DL.view === 'marquee' || !keys) return;
+    var st = DL.store.state;
+    st.teams.forEach(function (t) {
+      warm(pictureFor(t));
+      warm(DL.teamLogo(t));
+    });
+  }
+  // Fetch the card pictures afresh (the host may have replaced a file).
+  function rewarmPictures() {
+    Object.keys(warmed).forEach(function (u) { if (u.indexOf('hype/') === 0) delete warmed[u]; });
+    warmAll();
   }
 
   function logo(team, cls) {
@@ -205,7 +239,9 @@
     clearTimeout(endTimer);
     if (!h) {
       if (node.getAnimations) node.getAnimations().forEach(function (a) { a.cancel(); });
+      var was = !node.hidden;
       node.hidden = true; node.textContent = ''; shownId = '';
+      if (was) rewarmPictures(); // ready, and up to date, for the next one
       return;
     }
     // Come back when it is over, to take it down.
@@ -219,25 +255,46 @@
     shownId = sig;
 
     node.textContent = '';
-    var pic = pictureFor(h.team);
+    var pic = pictureFor(h.team), waits = [];
     node.classList.toggle('no-card', !pic);
     if (pic) {
       var card = el('div', 'hype-card');
-      var img = document.createElement('img');
-      img.alt = '';
-      img.src = pic;
-      img.onerror = function () { node.classList.add('no-card'); card.remove(); };
-      card.appendChild(img);
+      var wp = warm(pic);
+      wp.img.className = '';
+      wp.img.onerror = function () { node.classList.add('no-card'); card.remove(); };
+      card.appendChild(wp.img); // the already-decoded element itself
       card.appendChild(el('div', 'hype-sheen'));
       node.appendChild(card);
+      if (!wp.ready) waits.push(wp.done);
     }
     var info = el('div', 'hype-info');
-    var lg = logo(h.team, 'hype-logo');
-    if (lg) info.appendChild(lg);
+    var wl = warm(DL.teamLogo(h.team));
+    if (wl) {
+      wl.img.className = 'hype-logo';
+      info.appendChild(wl.img);
+      if (!wl.ready) waits.push(wl.done);
+    }
     info.appendChild(el('div', 'hype-team', h.team));
     info.appendChild(el('div', 'hype-line', 'Still on the board'));
     node.appendChild(info);
-    animate(node, Math.max(0, Date.now() - Date.parse(h.t)));
+
+    // Where in the hype this view is now. If it then has to wait a moment
+    // for a picture, it still plays from this point, not from further on:
+    // better a whole entrance a beat late than one with its start missing.
+    var at = Math.max(0, Date.now() - Date.parse(h.t));
+    function go() {
+      if (shownId !== sig) return; // replaced meanwhile
+      node.style.visibility = '';
+      animate(node, at);
+    }
+    if (!waits.length) { go(); return; }
+    // A picture isn't decoded yet (it was only just asked for): hold the
+    // entrance a moment for it, but never long.
+    node.style.visibility = 'hidden';
+    var started = false;
+    function once() { if (!started) { started = true; go(); } }
+    Promise.all(waits).then(once);
+    setTimeout(once, 250);
   }
 
   /* ---------- hype board (editor) ---------- */
@@ -601,6 +658,7 @@
   DL.hypeUI = {
     render: function () {
       if (keys === null) { keys = {}; loadKeys(); }
+      warmAll(); // cheap after the first time: picks up logos as they arrive
       renderStage();
       renderBoard();
     },

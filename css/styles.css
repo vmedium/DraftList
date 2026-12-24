@@ -1563,3 +1563,7 @@ html:not(.theme-dark) .cv-path { stroke: #1f1f1f; }
 }
 .hype-card img { backface-visibility: hidden; border-radius: 14px; }
 .hype-logo, .hype-card img { image-rendering: auto; }
+
+/* Hype: each moving piece on its own layer from the start, so nothing has to
+   be set up in the middle of the entrance. */
+.hype, .hype-card, .hype-sheen, .hype-logo, .hype-team, .hype-line { will-change: transform, opacity; }
