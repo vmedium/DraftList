@@ -240,12 +240,12 @@
   }
 
   /* ---------- the rush ----------
-   * As the hype arrives, about fifty copies of the team's logo rush up the
-   * frame behind the window. Big enough and slow enough to read which team
+   * As the hype arrives, about fifty copies of the team's logo rush upward
+   * behind the window: each appears just below it and leaves just above. Big enough and slow enough to read which team
    * it is, staggered so it feels like a surge and not a wall. Where and
    * when each one flies is worked out from the hype's id, so the stream and
    * any preview show the very same rush. */
-  var RUSH = { count: 50, spread: 1500, minDur: 1000, maxDur: 1700, minSize: 150, maxSize: 300 };
+  var RUSH = { count: 50, spread: 1500, minDur: 700, maxDur: 1200, minSize: 150, maxSize: 300 };
   function seeded(text) {
     var a = 2166136261;
     for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
@@ -275,6 +275,9 @@
     if (!src || !layer.animate) return;
     var s = DL.store.settings, W = s.canvasW || 1080, H = s.canvasH || 1920;
     var rnd = seeded(String(h.id)), cols = 10;
+    // The hype window's top and bottom edges on the frame (it is centred on
+    // its own position, so half its height either side).
+    var top = node.offsetTop - node.offsetHeight / 2, bottom = node.offsetTop + node.offsetHeight / 2;
     for (var i = 0; i < RUSH.count; i++) {
       var size = Math.round(RUSH.minSize + rnd() * rnd() * (RUSH.maxSize - RUSH.minSize) + rnd() * 40);
       // Spread evenly across the width (a column each, shuffled by a jitter)
@@ -290,12 +293,18 @@
       img.style.width = img.style.height = size + 'px';
       img.style.left = Math.round(x) + 'px';
       layer.appendChild(img);
+      var y0 = bottom + 24, y1 = top - 24 - size;
+      var at = (function (tilt, drift, y0, y1) {
+        return function (o, opacity) {
+          return { offset: o, opacity: opacity,
+            transform: 'translate(' + (drift * o) + 'px, ' + (y0 + (y1 - y0) * o) + 'px) rotate(' + (tilt - tilt * 1.4 * o) + 'deg)' };
+        };
+      })(tilt, drift, y0, y1);
       img.animate([
-        // From just below the frame, invisible, quickly up to full strength,
-        // then at one steady speed to just above it.
-        { opacity: 0, transform: 'translate(0px, ' + (H + 10) + 'px) rotate(' + tilt + 'deg)' },
-        { opacity: 1, offset: 0.1, transform: 'translate(' + (drift * 0.1) + 'px, ' + (H + 10 - (H + size + 20) * 0.1) + 'px) rotate(' + (tilt - tilt * 1.4 * 0.1) + 'deg)' },
-        { opacity: 1, transform: 'translate(' + drift + 'px, ' + (-size - 10) + 'px) rotate(' + (-tilt * 0.4) + 'deg)' }
+        // From just below the hype window, invisible, quickly up to full
+        // strength, at one steady speed behind the window to just above
+        // it, and quickly off again.
+        at(0, 0), at(0.12, 1), at(0.86, 1), at(1, 0)
       ], { duration: dur, delay: delay - elapsed, easing: 'linear', fill: 'both' });
     }
   }
