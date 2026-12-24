@@ -245,7 +245,7 @@
    * it is, staggered so it feels like a surge and not a wall. Where and
    * when each one flies is worked out from the hype's id, so the stream and
    * any preview show the very same rush. */
-  var RUSH = { count: 50, minDur: 380, maxDur: 620, minSize: 150, maxSize: 300, reach: 200 };
+  var RUSH = { count: 50, spawn: 200, minDur: 380, maxDur: 620, minSize: 150, maxSize: 300, reach: 200 };
   function seeded(text) {
     var a = 2166136261;
     for (var i = 0; i < text.length; i++) { a ^= text.charCodeAt(i); a = Math.imul(a, 16777619); }
@@ -275,10 +275,8 @@
     if (!src || !layer.animate) return;
     var s = DL.store.settings, W = s.canvasW || 1080, H = s.canvasH || 1920;
     var rnd = seeded(String(h.id)), cols = 10;
-    // They only set off while the window is making its entrance (the
-    // longest IN of its pieces, the sheen aside); none start after that.
-    var cfg = config(), spread = 0;
-    ITEMS.forEach(function (it) { if (it.key !== 'sheen') spread = Math.max(spread, cfg[it.key].in.delay + cfg[it.key].in.dur); });
+    // They all set off right at the start, within the first moments.
+    var spread = RUSH.spawn;
     // The hype window's top and bottom edges on the frame (it is centred on
     // its own position, so half its height either side).
     var top = node.offsetTop - node.offsetHeight / 2, bottom = node.offsetTop + node.offsetHeight / 2;
